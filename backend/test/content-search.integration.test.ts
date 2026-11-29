@@ -17,7 +17,7 @@ test(
       "INSERT INTO textbooks (title, author) VALUES ('Zq514 Algebra', 'Strang') RETURNING id",
     );
     const log = await pool.query<{ id: string }>(
-      "INSERT INTO study_logs (study_date, memo, status) VALUES ('2026-11-10', 'zq514 proofs and algebra', 'done') RETURNING id",
+      "INSERT INTO study_logs (study_date, start_time, end_time, duration_minutes, memo, status) VALUES ('2026-11-10', '09:00', '10:30', 90, 'zq514 proofs and algebra', 'done') RETURNING id",
     );
     await withApi(pool, async (call) => {
       const found = (await call('/api/search?q=ZQ514')).data.results as Result[];
