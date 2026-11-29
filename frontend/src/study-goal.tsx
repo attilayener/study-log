@@ -34,7 +34,7 @@ export function StudyGoal() {
       ) : (
         <>
           <p className="status m-0">{goal.date}</p>
-          <p className="m-0 mt-2 text-[26px] font-semibold" data-goal-rate>
+          <p className="text-stat m-0 mt-2" data-goal-rate>
             {goal.achievementRate}%
           </p>
           <p className="status m-0 mb-2">
@@ -46,7 +46,7 @@ export function StudyGoal() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(100, percent)}
-            className="h-2 overflow-hidden rounded-[4px] bg-muted"
+            className="h-2 overflow-hidden rounded-sm bg-muted"
           >
             <div className="h-full bg-primary" style={{ width: `${Math.min(100, percent)}%` }} />
           </div>

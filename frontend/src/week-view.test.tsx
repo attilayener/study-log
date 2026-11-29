@@ -156,7 +156,7 @@ test('the 12-week captions are never smaller than 13px', async () => {
   render(<TwelveWeekView today={today} />);
   await screen.findAllByRole('listitem');
   expect(document.querySelectorAll('.text-xs')).toHaveLength(0);
-  expect(screen.getAllByText(/of 7 days/)[0]).toHaveClass('text-[13px]');
+  expect(screen.getAllByText(/of 7 days/)[0]).toHaveClass('text-body-sm');
 });
 
 test('the week card has its own landmark name, not the page name', async () => {

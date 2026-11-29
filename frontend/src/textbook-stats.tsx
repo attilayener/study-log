@@ -42,7 +42,7 @@ export function TextbookStats() {
   return (
     <section className="card" aria-label="Textbooks and schedules">
       <h2>Textbooks and schedules</h2>
-      <label className="mb-4 grid max-w-80 grid-cols-[minmax(0,1fr)] gap-1.5 text-[13px] font-medium">
+      <label className="mb-4 grid max-w-80 grid-cols-[minmax(0,1fr)] gap-2 text-body-sm font-medium">
         Textbook
         <NativeSelect
           className="w-full min-w-0"
@@ -100,17 +100,17 @@ export function TextbookStats() {
           {stats.textbooks.length === 0 ? (
             <p className="status m-0">No textbooks registered yet</p>
           ) : (
-            <ul className="m-0 grid list-none gap-3.5 p-0">
+            <ul className="m-0 grid list-none gap-4 p-0">
               {stats.textbooks.map((book) => (
                 <li key={book.id}>
-                  <p className="m-0 mb-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1">
+                  <p className="m-0 mb-2 flex flex-wrap justify-between gap-x-3 gap-y-1">
                     <span className="log-studied">{book.title}</span>
                     <span className="status">{progressLabel(book)}</span>
                   </p>
                   {progressTotal(book) > 0 && (
                     <div
                       role="progressbar"
-                      className="h-2 overflow-hidden rounded-[4px] bg-muted"
+                      className="h-2 overflow-hidden rounded-sm bg-muted"
                       aria-label={`${book.title} ${progressNoun(book)} finished`}
                       aria-valuemin={0}
                       aria-valuemax={100}

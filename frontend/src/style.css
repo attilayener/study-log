@@ -4,7 +4,7 @@
  * the common shell and components keep their own look. Colours come only from tokens.
  */
 :where(.legacy) {
-  @apply text-[14px];
+  @apply text-body-sm;
   font-synthesis: none;
 }
 :where(.legacy) :is(button, a, input, select, textarea):focus-visible {
@@ -15,7 +15,7 @@
   font: inherit;
 }
 :where(.legacy) textarea {
-  @apply text-base md:text-[14px];
+  @apply text-body md:text-body-sm;
 }
 :where(.legacy) button {
   @apply inline-flex cursor-pointer items-center gap-2;
@@ -24,19 +24,19 @@
   @apply cursor-wait opacity-50;
 }
 .card {
-  @apply rounded-[var(--radius)] border border-border bg-card p-6;
+  @apply rounded-lg border border-border bg-card p-6;
 }
 .status {
   @apply text-muted-foreground;
 }
 .error {
-  @apply rounded-[var(--radius)] bg-destructive/10 px-4 py-3;
+  @apply rounded-lg bg-destructive/10 px-4 py-3;
 }
 :is(.study-logs, .textbooks, .stats, .retrospectives, .schedules, .reviews) {
   @apply grid max-w-[960px] grid-cols-[minmax(0,1fr)] gap-5;
 }
 :is(.study-logs, .textbooks, .stats, .retrospectives, .schedules, .reviews) h2 {
-  @apply mt-0 mb-4 text-[16px];
+  @apply mt-0 mb-4 text-body;
 }
 :is(.study-logs, .textbooks, .retrospectives, .schedules, .reviews) {
   :is([role='status'], [role='alert']) {
@@ -50,20 +50,20 @@
   @apply mt-4;
 }
 .log-form {
-  @apply grid grid-cols-4 gap-[14px];
+  @apply grid grid-cols-4 gap-4;
 }
 .log-form label {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 .log-form .combo-field {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 /* A date or time field with its text above it (picker-fields.tsx, #447). */
 .picker-field {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 .log-form textarea {
-  @apply w-full resize-y rounded-[calc(var(--radius)-2px)] border border-border bg-card px-2.5 py-[9px] text-foreground;
+  @apply w-full resize-y rounded-md border border-border bg-card px-3 py-2 text-foreground;
 }
 .log-form .wide {
   @apply col-span-full;
@@ -100,7 +100,7 @@
   @apply mb-3 flex items-center justify-between gap-3;
 }
 .contents-head h3 {
-  @apply m-0 text-[15px];
+  @apply m-0 text-body;
 }
 .content-form,
 .exercise-picker,
@@ -109,7 +109,7 @@
 }
 /* Pasting a table of contents (#23): the preview scrolls on its own so a long book stays usable. */
 .toc-preview {
-  @apply max-h-[360px] overflow-auto rounded-[calc(var(--radius)-2px)] border border-dashed border-border px-3 py-2;
+  @apply max-h-[360px] overflow-auto rounded-md border border-dashed border-border px-3 py-2;
 }
 .toc-paste ul.error {
   @apply m-0 pl-[1.2em];
@@ -121,43 +121,43 @@
   @apply m-0 font-semibold;
 }
 .content-tree {
-  @apply m-0 grid list-none gap-1.5 p-0;
+  @apply m-0 grid list-none gap-2 p-0;
 }
 .content-tree .content-tree {
-  @apply mt-1.5 border-l border-border pl-5;
+  @apply mt-2 border-l border-border pl-5;
 }
 .content-row {
-  @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[var(--radius)] border border-border px-3 py-2;
+  @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-border px-3 py-2;
 }
 .content-row.editing,
 .log-list > li.editing {
   @apply border-ring;
 }
 .exercise-form .check {
-  @apply flex min-h-[38px] items-center gap-2 self-end;
+  @apply flex min-h-10 items-center gap-2 self-end;
 }
 /* Reading problems or answers from a file (#30). */
 .exercise-extraction {
-  @apply mb-3 rounded-[var(--radius)] border border-dashed border-border p-3;
+  @apply mb-3 rounded-lg border border-dashed border-border p-3;
 }
 .exercise-extraction fieldset {
-  @apply m-0 min-w-0 rounded-[calc(var(--radius)-2px)] border border-border p-2.5;
+  @apply m-0 min-w-0 rounded-md border border-border p-3;
 }
 .exercise-extraction legend {
-  @apply px-1 text-[13px] font-semibold;
+  @apply px-1 text-body-sm font-semibold;
 }
 .exercise-extraction .extraction-kind {
   @apply grid gap-2;
 }
 .exercise-extraction .check {
-  @apply flex items-center gap-2 text-[13px];
+  @apply flex items-center gap-2 text-body-sm;
 }
 .exercise-form .check input,
 .exercise-extraction .check input {
   @apply w-auto;
 }
 .extraction-review {
-  @apply grid gap-2.5;
+  @apply grid gap-3;
 }
 .extraction-review .log-list {
   @apply m-0 list-none p-0;
@@ -166,38 +166,38 @@
   @apply m-0 [overflow-wrap:anywhere] whitespace-pre-wrap;
 }
 .exercise-answer {
-  @apply mt-2 grid justify-items-start gap-1.5 border-t border-dashed border-border pt-2;
+  @apply mt-2 grid justify-items-start gap-2 border-t border-dashed border-border pt-2;
 }
 .exercise-answer .answer-form {
   @apply w-full;
 }
 .answer-label {
-  @apply m-0 text-[13px] text-muted-foreground;
+  @apply m-0 text-body-sm text-muted-foreground;
 }
 .detail {
   @apply mx-0 mt-0 mb-4 grid gap-3;
 }
 .detail dt,
 .retro-summary dt {
-  @apply text-[13px] text-muted-foreground;
+  @apply text-body-sm text-muted-foreground;
 }
 .detail dd {
-  @apply mt-0.5 mb-0 [overflow-wrap:anywhere];
+  @apply mt-1 mb-0 [overflow-wrap:anywhere];
 }
 .log-list {
-  @apply m-0 grid list-none gap-2.5 p-0;
+  @apply m-0 grid list-none gap-3 p-0;
 }
 .log-list > li {
-  @apply grid gap-2 rounded-[var(--radius)] border border-border px-4 py-3.5;
+  @apply grid gap-2 rounded-lg border border-border px-4 py-4;
 }
 .log-head {
-  @apply flex flex-wrap items-center gap-x-3.5 gap-y-1.5;
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2;
 }
 .log-date {
   @apply font-semibold [overflow-wrap:anywhere];
 }
 .badge {
-  @apply rounded-full bg-muted px-2.5 py-0.5 text-[13px];
+  @apply rounded-full bg-muted px-3 py-1 text-body-sm;
 }
 .badge.done {
   @apply bg-primary text-primary-foreground;
@@ -233,10 +233,10 @@
 }
 /* The days of a schedule (#35). */
 .schedule-days {
-  @apply m-0 list-none rounded-[var(--radius)] border border-border p-0;
+  @apply m-0 list-none rounded-lg border border-border p-0;
 }
 .schedule-days li {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5;
+  @apply flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3;
 }
 .schedule-days li + li {
   @apply border-t border-border;
@@ -257,17 +257,17 @@
   @apply bg-muted font-semibold;
 }
 .schedule-day {
-  @apply grid min-w-0 gap-0.5 [overflow-wrap:anywhere];
+  @apply grid min-w-0 gap-1 [overflow-wrap:anywhere];
 }
 .schedule-move {
   @apply flex flex-[1_1_100%] flex-wrap items-end gap-x-3 gap-y-2;
 }
 .schedule-move label,
 .schedule-rename label {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 .schedule-rename input {
-  @apply rounded-[calc(var(--radius)-2px)] border border-border bg-card px-2.5 py-[9px] text-foreground;
+  @apply rounded-md border border-border bg-card px-3 py-2 text-foreground;
 }
 .schedule-move .schedule-later {
   @apply flex min-h-11 cursor-pointer items-center gap-2;
@@ -283,7 +283,7 @@
   @apply m-0 flex-[1_1_100%];
 }
 .schedule-rename input {
-  @apply min-w-0 text-[14px];
+  @apply min-w-0 text-body-sm;
 }
 .schedules .schedule-book {
   @apply -mt-2 mb-4 [overflow-wrap:anywhere];
@@ -292,7 +292,7 @@
   @apply mx-0 mt-0 mb-4 grid grid-cols-4 gap-3;
 }
 .retro-summary dd {
-  @apply mt-0.5 mb-0 font-semibold;
+  @apply mt-1 mb-0 font-semibold;
 }
 .retro-preview {
   @apply line-clamp-2 whitespace-pre-wrap;
@@ -308,7 +308,7 @@
   @apply mb-0;
 }
 .memo :is(p, ul, ol, pre, blockquote, h1, h2, h3, h4, h5, h6) {
-  @apply mx-0 mt-0 mb-1.5;
+  @apply mx-0 mt-0 mb-2;
 }
 /* Memos written before Markdown (#16) broke lines with a single Enter; keep those breaks. */
 .memo p {
@@ -327,10 +327,10 @@
   @apply list-decimal;
 }
 .memo code {
-  @apply rounded-[4px] bg-muted px-1 py-0 font-mono text-[0.92em];
+  @apply rounded-sm bg-muted px-1 py-0 font-mono text-[0.92em];
 }
 .memo pre {
-  @apply overflow-x-auto rounded-[calc(var(--radius)-2px)] bg-muted px-2.5 py-2;
+  @apply overflow-x-auto rounded-md bg-muted px-3 py-2;
 }
 .memo pre code {
   @apply p-0;
@@ -348,14 +348,14 @@
   @apply max-h-[6.2em] overflow-hidden;
 }
 .hint {
-  @apply mx-0 -mt-1 mb-0 text-[13px] text-muted-foreground;
+  @apply mx-0 -mt-1 mb-0 text-body-sm text-muted-foreground;
 }
 .memo-preview {
-  @apply rounded-[calc(var(--radius)-2px)] border border-dashed border-border px-3 py-2;
+  @apply rounded-md border border-dashed border-border px-3 py-2;
 }
 .toc-preview h4,
 .memo-preview h3 {
-  @apply mt-0 mb-1.5 text-[13px] text-muted-foreground;
+  @apply mt-0 mb-2 text-body-sm text-muted-foreground;
 }
 @media (max-width: 760px) {
   .log-form,
@@ -393,10 +393,10 @@
   @apply grid gap-3;
 }
 .coding-today {
-  @apply m-0 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-muted-foreground;
+  @apply m-0 flex flex-wrap gap-x-4 gap-y-1 text-body-sm font-medium text-muted-foreground;
 }
 .coding-find {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 .coding-pick,
 .coding-choices {
@@ -420,16 +420,16 @@
   @apply grid gap-3;
 }
 .coding-goals label {
-  @apply grid gap-1.5 text-[13px] font-medium;
+  @apply grid gap-2 text-body-sm font-medium;
 }
 .coding-columns {
   @apply m-0 grid grid-cols-1 gap-3 border-0 p-0 sm:grid-cols-2;
 }
 .coding-columns legend {
-  @apply mb-2 p-0 text-[13px] font-medium;
+  @apply mb-2 p-0 text-body-sm font-medium;
 }
 .coding-plan {
-  @apply grid gap-2 rounded-[calc(var(--radius)-2px)] border border-border p-3;
+  @apply grid gap-2 rounded-md border border-border p-3;
 }
 .coding-plan p {
   @apply m-0 [overflow-wrap:anywhere];
@@ -442,7 +442,7 @@
   @apply m-0;
 }
 .goal-bar {
-  @apply h-2.5 w-full overflow-hidden rounded-full bg-muted;
+  @apply h-3 w-full overflow-hidden rounded-full bg-muted;
 }
 .goal-bar > div {
   @apply h-full rounded-full bg-primary;

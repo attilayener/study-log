@@ -105,7 +105,7 @@ export function Calendar({ today, reloadKey }: { today: string; reloadKey?: numb
           {weekdays.map((name) => (
             <span
               key={name}
-              className="text-center text-[13px] text-muted-foreground"
+              className="text-center text-body-sm text-muted-foreground"
               aria-hidden="true"
             >
               {name}
@@ -116,17 +116,17 @@ export function Calendar({ today, reloadKey }: { today: string; reloadKey?: numb
               <button
                 key={day.date}
                 type="button"
-                className={`flex min-h-[52px] flex-col items-center gap-0.5 rounded-[calc(var(--radius)-2px)] border border-border px-0.5 py-1.5 text-foreground aria-pressed:border-primary aria-pressed:shadow-[inset_0_0_0_1px_var(--primary)] ${day.minutes > 0 ? 'bg-muted' : 'bg-card'}`}
+                className={`flex min-h-[52px] flex-col items-center gap-1 rounded-md border border-border px-1 py-2 text-foreground aria-pressed:border-primary aria-pressed:shadow-[inset_0_0_0_1px_var(--primary)] ${day.minutes > 0 ? 'bg-muted' : 'bg-card'}`}
                 aria-pressed={day.date === selected}
                 aria-label={describe(day)}
                 onClick={() => setSelected(day.date)}
               >
                 <span
-                  className={`text-[13px] ${day.date === today ? 'font-bold text-primary' : ''}`}
+                  className={`text-body-sm ${day.date === today ? 'font-bold text-primary' : ''}`}
                 >
                   {Number(day.date.slice(8))}
                 </span>
-                <span className="text-center text-[13px] leading-tight text-primary">
+                <span className="text-center text-body-sm leading-tight text-primary">
                   {shortMinutes(day.minutes)}
                 </span>
               </button>
@@ -137,7 +137,7 @@ export function Calendar({ today, reloadKey }: { today: string; reloadKey?: numb
         </div>
       )}
       <div>
-        <h3 className="mt-4 mb-2 text-[14px]">Logs for {selected}</h3>
+        <h3 className="mt-4 mb-2 text-body-sm">Logs for {selected}</h3>
         {logsError ? (
           <p role="alert" className="error">
             Could not load the logs: {logsError}

@@ -233,7 +233,7 @@ test('metric values stay on one line and shrink on a phone (#436)', async () => 
   const values = document.querySelectorAll('[data-metric-value]');
   expect(values.length).toBeGreaterThan(0);
   for (const value of values) {
-    expect(value).toHaveClass('whitespace-nowrap', 'text-[20px]', 'sm:text-[26px]');
+    expect(value).toHaveClass('whitespace-nowrap', 'text-stat');
   }
 });
 
@@ -313,7 +313,7 @@ test('the heatmap scroll area is a named region that takes keyboard focus', asyn
 });
 
 // #411: the labels are 13px, and only every other weekday is named so they fit beside 11px rows.
-test('the heatmap labels are 13px and name every other weekday', async () => {
+test('the heatmap labels are at least 13px (text-body-sm) and name every other weekday', async () => {
   await openStats({ heatmap: twoWeeks });
   const region = await screen.findByRole('region', {
     name: 'Heatmap of the last year, scrolls sideways',
@@ -324,8 +324,8 @@ test('the heatmap labels are 13px and name every other weekday', async () => {
   expect(
     labels.map((node) => node.textContent).filter((text) => /^[A-Z][a-z]{2}$/.test(text)),
   ).toEqual(['Mon', 'Wed', 'Fri']);
-  expect(region.querySelector('[class*="text-[13px]"]')).not.toBeNull();
-  expect(region.innerHTML).not.toMatch(/text-\[1[0-2]px\]/);
+  expect(region.querySelector('.text-body-sm')).not.toBeNull();
+  expect(region.innerHTML).not.toMatch(/text-meta|text-\[1[0-2]px\]/);
   expect(region.textContent).not.toMatch(/Tue|Thu|Sat|Sun/);
 });
 

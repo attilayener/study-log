@@ -37,7 +37,7 @@ export function FinishedChart({
   }[unit];
 
   return (
-    <section className="card grid min-w-0 gap-2.5" aria-labelledby="finished-chart-heading">
+    <section className="card grid min-w-0 gap-3" aria-labelledby="finished-chart-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="finished-chart-heading" className="m-0">
           Finished trend
@@ -103,14 +103,14 @@ export function FinishedChart({
                 </R.BarChart>
               </R.ResponsiveContainer>
               <ul
-                className="m-0 mt-2 flex list-none gap-4 p-0 text-[13px] text-muted-foreground"
+                className="m-0 mt-2 flex list-none gap-4 p-0 text-body-sm text-muted-foreground"
                 aria-label="Bar colours"
               >
-                <li className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-[2px] bg-primary" /> Chapters
+                <li className="flex items-center gap-2">
+                  <span className="size-3 rounded-xs bg-primary" /> Chapters
                 </li>
-                <li className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-[2px] bg-ring" /> Sections
+                <li className="flex items-center gap-2">
+                  <span className="size-3 rounded-xs bg-ring" /> Sections
                 </li>
               </ul>
             </div>

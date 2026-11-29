@@ -63,7 +63,7 @@ export function WeekView({ today }: { today: string }) {
           <ul className="m-0 list-none p-0">
             {days.map((day, index) => (
               <li key={day.date} className="border-t border-border py-2">
-                <h3 className="m-0 text-[14px]">
+                <h3 className="m-0 text-body-sm">
                   {weekdayNames[index]} {day.date} ·{' '}
                   {finishedLabel(finishedOn(day.date) ?? { chapters: 0, sections: 0 })}
                 </h3>
@@ -72,7 +72,7 @@ export function WeekView({ today }: { today: string }) {
                 ) : (
                   <ul className="m-0 list-none p-0">
                     {day.logs.map((log) => (
-                      <li key={log.id} className="text-[14px]">
+                      <li key={log.id} className="text-body-sm">
                         {log.startTime}–{log.endTime}
                         {studiedLabel(log) ? ` · ${studiedLabel(log)}` : ''}
                         {log.status === 'planned' ? ' · Planned' : ''}

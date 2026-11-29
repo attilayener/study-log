@@ -2,17 +2,7 @@
 import './validation-messages';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  BookOpen,
-  CalendarCheck,
-  CalendarDays,
-  ChartColumn,
-  Code,
-  History as HistoryIcon,
-  NotebookPen,
-  NotebookText,
-  Settings2,
-} from 'lucide-react';
+import { BookOpen, CalendarCheck, Code, History as HistoryIcon, ScrollText } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
@@ -24,6 +14,7 @@ import { Dashboard } from './dashboard';
 import { DataExport } from './data-export';
 import { useServiceDate } from './date';
 import { type Health, healthText, useHealth } from './health';
+import { CalendarIcon, DashboardIcon, DayLogIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import { Retrospectives } from './retrospectives';
 import { ReviewBadge } from './review-badge';
@@ -50,15 +41,15 @@ const pages = {
 // Main menu (LNB) items, in display order (central menu rule, sirloinbh/project-standards#1128):
 // the day log, History, the app's other pages, Dashboard (with the Week and 12 weeks views), Settings last.
 const nav: NavItem[] = [
-  { to: pages.logs, label: 'Study log', icon: NotebookPen },
+  { to: pages.logs, label: 'Study log', icon: DayLogIcon },
   { to: pages.history, label: 'History', icon: HistoryIcon },
-  { to: pages.schedules, label: 'Schedules', icon: CalendarDays },
+  { to: pages.schedules, label: 'Schedules', icon: CalendarIcon },
   { to: pages.reviews, label: 'Reviews', icon: CalendarCheck },
   { to: pages.textbooks, label: 'Textbooks', icon: BookOpen },
   { to: pages.coding, label: 'Algorithms', icon: Code },
-  { to: pages.retrospectives, label: 'Retrospectives', icon: NotebookText },
-  { to: pages.dashboard, label: 'Dashboard', icon: ChartColumn },
-  { to: pages.settings, label: 'Settings', icon: Settings2 },
+  { to: pages.retrospectives, label: 'Retrospectives', icon: ScrollText },
+  { to: pages.dashboard, label: 'Dashboard', icon: DashboardIcon },
+  { to: pages.settings, label: 'Settings', icon: SettingsIcon },
 ];
 
 // Page heading and server status. The body does not wait for /api/health: the service date comes
