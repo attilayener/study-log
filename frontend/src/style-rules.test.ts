@@ -17,7 +17,7 @@ describe('style rules', () => {
 
   // #396: below 16px iOS zooms the page when a field is focused; text under 13px is too small to read.
   test('text areas are 16px on a phone and no page text rule is under 13px', () => {
-    expect(ruleBody(':where(.legacy) textarea')).toMatch(/text-base/);
+    expect(ruleBody(':where(.legacy) textarea')).toMatch(/text-body(?!-)/);
     expect(css).not.toMatch(/text-\[1[0-2]px\]/);
   });
 });

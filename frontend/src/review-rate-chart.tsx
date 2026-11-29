@@ -60,7 +60,7 @@ export function ReviewRateChart({ period }: { period: StatPeriod }) {
   const error = query.error?.message;
 
   return (
-    <section className="card grid min-w-0 gap-2.5" aria-labelledby="review-chart-heading">
+    <section className="card grid min-w-0 gap-3" aria-labelledby="review-chart-heading">
       <h2 id="review-chart-heading">Review completion rate</h2>
       {error ? (
         <p role="alert" className="error">
@@ -72,10 +72,7 @@ export function ReviewRateChart({ period }: { period: StatPeriod }) {
         <p className="status">No reviews were scheduled for {periodLabels[period].toLowerCase()}</p>
       ) : (
         <>
-          <p
-            className="m-0 mb-1.5 text-[20px] font-semibold whitespace-nowrap sm:text-[26px]"
-            data-metric-value
-          >
+          <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
             {stats.completionRate}%
           </p>
           <p className="status">

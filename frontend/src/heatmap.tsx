@@ -12,11 +12,11 @@ import { apiKey, useApiQuery } from './lib/query';
 import { Loading } from './loading';
 import { heatCellStyle, heatWeeks, monthLabel } from './study-stats';
 
-const cellBase = 'block size-[11px] rounded-[2px]';
+const cellBase = 'block size-[11px] rounded-xs';
 // Weekday names and weeks are columns of one month-label row and seven days.
 const column = 'grid grid-rows-[16px_repeat(7,11px)] gap-[3px]';
 const monthLabelClass =
-  'w-[11px] overflow-visible whitespace-nowrap text-[13px] leading-[16px] text-muted-foreground';
+  'w-[11px] overflow-visible whitespace-nowrap text-body-sm leading-[16px] text-muted-foreground';
 
 // Rows run Sunday to Saturday (#96); Monday, Wednesday and Friday are labelled.
 const weekdays = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
@@ -74,7 +74,7 @@ export function Heatmap() {
               aria-label={`${data.from} to ${data.to}: ${summary}`}
             >
               <div
-                className={`${column} sticky left-0 z-[1] bg-card pr-1 text-[13px] leading-[11px] text-muted-foreground shadow-[-4px_0_0_var(--card)]`}
+                className={`${column} sticky left-0 z-[1] bg-card pr-1 text-body-sm leading-[11px] text-muted-foreground shadow-[-4px_0_0_var(--card)]`}
                 aria-hidden="true"
               >
                 <span className={monthLabelClass} />
@@ -106,11 +106,11 @@ export function Heatmap() {
             </div>
           </div>
           <ul
-            className="mx-0 mt-3 mb-0 flex list-none flex-wrap gap-x-[14px] gap-y-1.5 p-0 text-[13px] text-muted-foreground"
+            className="mx-0 mt-3 mb-0 flex list-none flex-wrap gap-x-[14px] gap-y-2 p-0 text-body-sm text-muted-foreground"
             aria-label="Intensity levels"
           >
             {finishedHeatBands.map((band) => (
-              <li key={band.level} className="flex items-center gap-1.5">
+              <li key={band.level} className="flex items-center gap-2">
                 <span
                   data-level={band.level}
                   className={`${cellBase} ${heatCellStyle[band.level]}`}

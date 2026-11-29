@@ -33,7 +33,7 @@ export function FileField({
   }, [file]);
 
   return (
-    <div className={`grid gap-1.5 text-[13px] font-medium ${className ?? ''}`}>
+    <div className={`grid gap-2 text-body-sm font-medium ${className ?? ''}`}>
       <label htmlFor={id}>{label}</label>
       {/* The button shows the keyboard focus of the hidden input. */}
       <div className="flex min-w-0 items-center gap-2 has-[input:focus-visible]:[&_button]:ring-[3px] has-[input:focus-visible]:[&_button]:ring-ring/50">

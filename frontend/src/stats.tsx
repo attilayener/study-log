@@ -56,7 +56,7 @@ export function Stats() {
         ))}
       </div>
       {/* Named apart from the textbook filter of "Textbooks and schedules" below, which covers only that card. */}
-      <label className="mb-4 grid max-w-80 grid-cols-[minmax(0,1fr)] gap-1.5 text-[13px] font-medium">
+      <label className="mb-4 grid max-w-80 grid-cols-[minmax(0,1fr)] gap-2 text-body-sm font-medium">
         Textbook
         <NativeSelect
           aria-label="Finished counts textbook"
@@ -89,68 +89,56 @@ export function Stats() {
           aria-label="Finished metrics"
         >
           <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-[13px] font-medium text-muted-foreground">
+            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">
               Finished so far
             </h2>
-            <p
-              className="m-0 mb-1.5 text-[20px] font-semibold whitespace-nowrap sm:text-[26px]"
-              data-metric-value
-            >
+            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
               {plural(stats.cumulativeChapters, 'chapter')}
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               {plural(stats.cumulativeSections, 'section')}
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               Of {plural(stats.totalChapters, 'chapter')} and{' '}
               {plural(stats.totalSections, 'section')}
               {bookTitle && ` · ${bookTitle}`}
             </p>
           </article>
           <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-[13px] font-medium text-muted-foreground">Today</h2>
-            <p
-              className="m-0 mb-1.5 text-[20px] font-semibold whitespace-nowrap sm:text-[26px]"
-              data-metric-value
-            >
+            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">Today</h2>
+            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
               {plural(stats.todayChapters, 'chapter')}
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               {plural(stats.todaySections, 'section')}
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">{stats.to}</p>
+            <p className="status m-0 text-body-sm [word-break:keep-all]">{stats.to}</p>
           </article>
           <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-[13px] font-medium text-muted-foreground">{label}</h2>
-            <p
-              className="m-0 mb-1.5 text-[20px] font-semibold whitespace-nowrap sm:text-[26px]"
-              data-metric-value
-            >
+            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">{label}</h2>
+            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
               {plural(stats.chapters, 'chapter')}
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               {plural(stats.sections, 'section')}
             </p>
             {/* Breaks only around "~", never inside a date. */}
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               <span className="whitespace-nowrap">{stats.from}</span> ~{' '}
               <span className="whitespace-nowrap">{stats.to}</span>
             </p>
           </article>
           <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-[13px] font-medium text-muted-foreground">
+            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">
               Daily average
             </h2>
-            <p
-              className="m-0 mb-1.5 text-[20px] font-semibold whitespace-nowrap sm:text-[26px]"
-              data-metric-value
-            >
+            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
               {perDay(stats.chapters + stats.sections, stats.days)} a day
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">
+            <p className="status m-0 text-body-sm [word-break:keep-all]">
               Chapters and sections together
             </p>
-            <p className="status m-0 text-[13px] [word-break:keep-all]">Based on {label}</p>
+            <p className="status m-0 text-body-sm [word-break:keep-all]">Based on {label}</p>
           </article>
         </section>
       )}

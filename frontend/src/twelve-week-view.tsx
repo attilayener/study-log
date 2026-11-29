@@ -35,22 +35,22 @@ export function TwelveWeekView({ today }: { today: string }) {
               <li
                 key={week.start}
                 aria-current={current ? 'date' : undefined}
-                className="grid grid-cols-[112px_minmax(0,1fr)_96px] items-center gap-2 text-[13px]"
+                className="grid grid-cols-[112px_minmax(0,1fr)_96px] items-center gap-2 text-body-sm"
               >
                 <span className="whitespace-nowrap">
                   {week.start.slice(5)} – {week.end.slice(5)}
                   {(showYear || current) && (
-                    <span className="block text-[13px] text-muted-foreground">
+                    <span className="block text-body-sm text-muted-foreground">
                       {[showYear ? year : '', current ? 'This week' : '']
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
                   )}
                 </span>
-                <span className="h-2.5 rounded-[3px] bg-muted" aria-hidden="true">
+                <span className="h-3 rounded-xs bg-muted" aria-hidden="true">
                   <span
                     data-bar
-                    className="block h-full rounded-[3px] bg-ring"
+                    className="block h-full rounded-xs bg-ring"
                     style={{
                       width: barWidth(
                         finishedTotal(week),
@@ -62,7 +62,7 @@ export function TwelveWeekView({ today }: { today: string }) {
                 <span className="whitespace-nowrap">
                   {plural(week.chapters, 'chapter')}
                   <span className="block">{plural(week.sections, 'section')}</span>
-                  <span className="block text-[13px] text-muted-foreground">
+                  <span className="block text-body-sm text-muted-foreground">
                     {week.finishedDays} of 7 days
                   </span>
                 </span>

@@ -27,7 +27,7 @@ export function StudyPattern({
 
   return (
     <section className="mt-5 border-t border-border pt-4" aria-label="Study pattern">
-      <h3 className="m-0 mb-2 text-[14px]">Study pattern</h3>
+      <h3 className="m-0 mb-2 text-body-sm">Study pattern</h3>
       {failed ? (
         <p role="alert" className="error">
           Could not load the study pattern: {failed}
@@ -50,13 +50,13 @@ export function StudyPattern({
             {pattern.byWeekday.map((minutes, day) => (
               <div
                 key={day}
-                className="grid grid-cols-[20px_minmax(0,1fr)_84px] items-center gap-2 text-[13px]"
+                className="grid grid-cols-[20px_minmax(0,1fr)_84px] items-center gap-2 text-body-sm"
               >
                 <span>{weekdayNames[day]}</span>
-                <span className="h-2.5 rounded-[3px] bg-muted" aria-hidden="true">
+                <span className="h-3 rounded-xs bg-muted" aria-hidden="true">
                   <span
                     data-bar
-                    className="block h-full rounded-[3px] bg-ring"
+                    className="block h-full rounded-xs bg-ring"
                     style={{ width: barWidth(minutes, pattern.byWeekday) }}
                   />
                 </span>
@@ -69,7 +69,7 @@ export function StudyPattern({
           {/* Twenty-four thin columns, midnight first. The bars are for sight; the values are in a
               list for screen readers and touch users, who have no tooltip. */}
           <div
-            className="grid h-16 grid-cols-[repeat(24,minmax(0,1fr))] items-end gap-0.5 border-b border-border"
+            className="grid h-16 grid-cols-[repeat(24,minmax(0,1fr))] items-end gap-1 border-b border-border"
             aria-hidden="true"
           >
             {pattern.byHour.map((minutes, hour) => (
@@ -91,7 +91,7 @@ export function StudyPattern({
             ))}
           </ul>
           <div
-            className="flex justify-between text-[13px] text-muted-foreground"
+            className="flex justify-between text-body-sm text-muted-foreground"
             aria-hidden="true"
           >
             <span>00:00</span>
