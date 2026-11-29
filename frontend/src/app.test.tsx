@@ -5,6 +5,13 @@ import { App } from './app';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
+// jsdom has no ResizeObserver; the Radix checkbox on the Algorithms page measures itself with one.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 const failing = { status: 500, body: { error: 'Test server' } };
 
 // /api/health answers with the server date; the pages' own endpoints fail, so pages show their
@@ -15,6 +22,10 @@ function server(health: { body: object; status?: number }) {
     ...Object.fromEntries(
       [
         '/api/calendar-sync/status',
+        '/api/coding/goals',
+        '/api/coding/problems',
+        '/api/coding/problems?limit=6',
+        '/api/coding/summary',
         '/api/retrospectives/period',
         '/api/retrospectives',
         '/api/reviews/today',
@@ -66,6 +77,37 @@ test('each page has its own address and is marked in the main menu', async () =>
     expect(window.location.pathname).toBe(path);
     expect(await screen.findByRole('heading', { level: 1, name: label })).toBeInTheDocument();
     expect(within(menu).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
+  }
+});
+
+// #535: the page container rule in style.css gives cards a 960px width, a 20px gap and 16px headings.
+// Algorithms, Settings and the Week and 12 weeks views were outside it, so their cards touched.
+const pageContainer =
+  '.study-logs, .textbooks, .stats, .retrospectives, .schedules, .reviews, .coding, .settings, .dashboard-view';
+
+test('every page puts its cards inside a page container (#535)', async () => {
+  server({ body: { today: '2026-10-26' } });
+  for (const [path, title] of [
+    ['/', 'Study log'],
+    ['/schedules', 'Schedules'],
+    ['/reviews', 'Reviews'],
+    ['/textbooks', 'Textbooks'],
+    ['/coding', 'Algorithms'],
+    ['/retrospectives', 'Retrospectives'],
+    ['/dashboard', 'Dashboard'],
+    ['/dashboard?view=week', 'Dashboard'],
+    ['/dashboard?view=twelve-weeks', 'Dashboard'],
+    ['/settings', 'Settings'],
+  ]) {
+    window.history.replaceState(null, '', path);
+    const { unmount } = render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelectorAll('main .card').length).toBeGreaterThan(0));
+    const outside = [...document.querySelectorAll('main .card')].filter(
+      (card) => !card.closest(pageContainer),
+    );
+    expect(outside, path).toEqual([]);
+    unmount();
   }
 });
 

@@ -35,9 +35,13 @@ export function Dashboard({ today }: { today: string }) {
         className="mb-4"
       />
       {view === 'week' ? (
-        <WeekView today={today} />
+        <div className="dashboard-view">
+          <WeekView today={today} />
+        </div>
       ) : view === 'twelve-weeks' ? (
-        <TwelveWeekView today={today} />
+        <div className="dashboard-view">
+          <TwelveWeekView today={today} />
+        </div>
       ) : (
         <Stats />
       )}

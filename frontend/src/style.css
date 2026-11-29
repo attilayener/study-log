@@ -32,11 +32,38 @@
 .error {
   @apply rounded-lg bg-destructive/10 px-4 py-3;
 }
-:is(.study-logs, .textbooks, .stats, .retrospectives, .schedules, .reviews) {
+/* Page container: cards 960px wide at most, 20px apart, with 16px headings (#535 added the last three). */
+:is(
+  .study-logs,
+  .textbooks,
+  .stats,
+  .retrospectives,
+  .schedules,
+  .reviews,
+  .coding,
+  .settings,
+  .dashboard-view
+) {
   @apply grid max-w-[960px] grid-cols-[minmax(0,1fr)] gap-5;
 }
-:is(.study-logs, .textbooks, .stats, .retrospectives, .schedules, .reviews) h2 {
+:is(
+    .study-logs,
+    .textbooks,
+    .stats,
+    .retrospectives,
+    .schedules,
+    .reviews,
+    .coding,
+    .settings,
+    .dashboard-view
+  )
+  h2 {
   @apply mt-0 mb-4 text-body;
+}
+.coding > [role='status']:empty {
+  /* Algorithms keeps its status line mounted so screen readers announce it. While empty it leaves
+     the grid so it adds no gap above the first card (#535). */
+  @apply absolute;
 }
 :is(.study-logs, .textbooks, .retrospectives, .schedules, .reviews) {
   :is([role='status'], [role='alert']) {
