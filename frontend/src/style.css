@@ -32,7 +32,8 @@
 .error {
   @apply rounded-lg bg-destructive/10 px-4 py-3;
 }
-/* Page container: cards 960px wide at most, 20px apart, with 16px headings (#535 added the last three). */
+/* Page container: cards 960px wide at most, 20px apart, with 16px headings (#535 added the last three).
+   Keep this list and the h2 list below the same; style-rules.test.ts checks both. */
 :is(
   .study-logs,
   .textbooks,

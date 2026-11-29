@@ -21,8 +21,12 @@ On Algorithms, Settings and the Week and 12 weeks views of the Dashboard, cards 
 
 ## Browser check
 
-Before merging, on the live site at 1440 wide, the new rules were added to the page from the browser (copied from the deployed rule with the three classes added) and the wrappers were added by hand. Algorithms: six cards 960px wide, 20px apart, 16px headings, first card at the same top (169px) as the other pages. Settings: two cards 960px, 20px apart, 16px headings. Week view: card 960px, 16px heading. After the merge deploys, the real build is checked at 1440 and 390 wide; that result goes in the daily note.
+Before merging, on the live site at 1440 wide, the new rules were added to the page from the browser (copied from the deployed rule with the three classes added) and the wrappers were added by hand. Algorithms: six cards 960px wide, 20px apart, 16px headings, first card at the same top (169px) as the other pages. Settings: two cards 960px, 20px apart, 16px headings. Week view: card 960px, 16px heading. The 12 weeks view uses the same wrapper and was not measured before the merge. After the merge deploys, the real build is checked at 1440 and 390 wide; that result goes in the daily note.
 
 ## Checks
 
 `npm run check`: passed. Prettier and eslint clean, typecheck and build passed. Frontend 828 passed, 3 skipped; backend 277 passed, 0 failed, 55 skipped (DB integration tests: no test DB on this Mac); skill tests passed.
+
+## Review
+
+- Round 1: no blocking findings. Applied: a comment that the container list and the `h2` list must stay the same, and the note above that the 12 weeks view was not measured before the merge. Not changed: the Level page (#533, #534) uses the shared `Card` component with its own header instead of the `.card` class, so it is outside this rule; it is looked at in the deployed check. The style-rule helper that finds a rule by its utilities, the duplicated `ResizeObserver` stub (the shared `standard-setup.ts` is not loaded by `setup.ts`), and the 28px under the heading in the `grid gap-3` Algorithms cards are left as they are.
