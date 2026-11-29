@@ -349,6 +349,21 @@ describe('coding problem log', () => {
     ]);
   });
 
+  // #537: the card held both import buttons but its heading named only solved.ac.
+  test('the import card names both solved.ac and LeetCode', async () => {
+    server();
+    render(<CodingProblems today={today} />);
+    const card = await screen.findByRole('region', { name: 'Import' });
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(
+      'Import from solved.ac and LeetCode',
+    );
+    expect(card).toHaveTextContent(/solved\.ac account .* recent accepted LeetCode submissions/);
+    expect(within(card).getByRole('button', { name: 'Import solved problems' })).toBeTruthy();
+    expect(
+      within(card).getByRole('button', { name: 'Import recent LeetCode submissions' }),
+    ).toBeTruthy();
+  });
+
   test('imports recent LeetCode submissions and shows the difficulty in the list', async () => {
     const api = server([
       {
