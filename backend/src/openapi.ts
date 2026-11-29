@@ -11,6 +11,7 @@ import {
   problemListQuery,
   problemUpdateInput,
 } from './coding-problems.js';
+import { contentSearchQuery } from './content-search.js';
 import { attemptInput } from './exercise-attempts.js';
 import { feedbackInput } from './exercise-feedback-routes.js';
 import {
@@ -139,6 +140,13 @@ export const operations: Record<string, Operation> = {
   'DELETE /api/calendar-sync': {
     summary: 'Disconnect Google Calendar and revoke the access (the calendar stays in Google)',
     status: [204, 404],
+  },
+
+  'GET /api/search': {
+    summary:
+      'Search study logs, textbooks, contents, exercises, retrospectives, coding problems and schedules for every word of q (1-100 characters, ignoring case); at most 20 records, newest first; answers { results } of { title, href, kind, snippet }',
+    query: contentSearchQuery,
+    status: [200, 400],
   },
 
   'GET /api/export/study-logs.csv': {

@@ -29,6 +29,7 @@ import { Retrospectives } from './retrospectives';
 import { ReviewBadge } from './review-badge';
 import { Reviews } from './reviews';
 import { Schedules } from './schedules';
+import { searchContent } from './search-content';
 import { AccountActions, SignInGate } from './sign-in';
 import { StudyHistoryPage, StudyLogPage } from './study-log-pages';
 import { Textbooks } from './textbooks';
@@ -105,6 +106,7 @@ function AppBody() {
         <AppShell
           appName="Study Log"
           nav={nav}
+          searchContent={searchContent}
           actions={
             <>
               <ReviewBadge to={pages.reviews} version={reviewVersion} day={today} />

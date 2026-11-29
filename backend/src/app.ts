@@ -17,6 +17,7 @@ import { codingGoalRoutes, type WorkbookReader } from './coding-goals.js';
 import { leetCodeRoutes } from './coding-leetcode.js';
 import { codingRoutes } from './coding-problems.js';
 import { solvedAcRoutes } from './coding-solvedac.js';
+import { contentSearchRoutes } from './content-search.js';
 import { refuseCrossSiteWrites } from './cross-site.js';
 import { attemptRoutes, exerciseAttemptRoutes } from './exercise-attempts.js';
 import { claudeFeedbacker, type Feedbacker } from './exercise-feedback.js';
@@ -170,6 +171,7 @@ export function createApp(
     codingGoalRoutes(pool, options.workbookReader ?? readWorkbook, today),
   );
   app.use('/api/coding', codingRoutes(pool, today));
+  app.use('/api/search', contentSearchRoutes(pool));
   // Before the stats routes, so '/goal' is not looked up there.
   app.use('/api/stats/goal', studyGoalRoutes(pool, today));
   app.use('/api/stats', statsRoutes(pool, today));
