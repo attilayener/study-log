@@ -18,4 +18,11 @@ The docs still said Claude in Chrome was not connected on the Mac. On 2026-11-29
 
 ## Validation
 
-No app code changed, so no app tests were added. `npm run check` was run; results are in the PR.
+No app code changed, so no app tests were added.
+
+- `npm run check`: passed. Prettier and eslint clean, typecheck and build passed. Frontend 822 passed, 3 skipped; backend 270 passed, 0 failed, 54 skipped (DB integration tests: no test DB on this Mac); skill tests passed.
+- `node .standards/check.mjs`: passed.
+
+## Review
+
+- Round 1: no blocking findings. Applied two clarity suggestions (who asks which browser to use; the daily note no longer says "item 1" after the renumbering) and recorded the check results here.

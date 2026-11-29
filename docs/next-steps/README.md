@@ -50,7 +50,7 @@ What the user decided on 2026-11-04:
 
 ## Browser checks
 
-Claude in Chrome works on the Mac (checked on 2026-11-29, #528), so screen changes can be checked in the user's real Chrome with the extension. Before that, they were checked with headless Chrome (the DevTools protocol). Two browsers are linked to the Claude account: "MacBook Air" (macOS, this computer) and "Browser 2" (Windows, the earlier PC). Each session asks which one to use; pick MacBook Air.
+Claude in Chrome works on the Mac (checked on 2026-11-29, #528), so screen changes can be checked in the user's real Chrome with the extension. Before that, they were checked with headless Chrome (the DevTools protocol). Two browsers are linked to the Claude account: "MacBook Air" (macOS, this computer) and "Browser 2" (Windows, the earlier PC). When a browser tool reports that several browsers are connected and none is selected, the agent asks the user, and the user picked MacBook Air on 2026-11-29 (`select_browser`).
 
 ## Local environment status
 
