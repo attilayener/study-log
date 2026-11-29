@@ -187,10 +187,10 @@ function AppBody() {
               element={
                 <Page title="Settings" health={health} today={today}>
                   {() => (
-                    <>
+                    <div className="settings">
                       <CalendarSync />
                       <DataExport />
-                    </>
+                    </div>
                   )}
                 </Page>
               }
