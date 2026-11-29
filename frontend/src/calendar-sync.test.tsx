@@ -55,6 +55,8 @@ test('when connected it shows the state, syncs on request and reports the counts
   });
   render(<CalendarSync />);
   expect(await screen.findByText(/1 event on it/)).toBeInTheDocument();
+  // #536: the service date style in Asia/Seoul (01:00 UTC is 10:00 in Seoul), not the browser locale.
+  expect(screen.getByText(/1 event on it/)).toHaveTextContent('Last synced 2026-11-24 10:00.');
   fireEvent.click(screen.getByRole('button', { name: 'Sync now' }));
   expect(await screen.findByText('Synced: 2 added, 1 moved, 0 removed')).toBeInTheDocument();
   expect(api.sent).toEqual([{ method: 'POST', path: '/api/calendar-sync/sync' }]);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { serviceDateTime } from './date';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { Loading } from './loading';
@@ -24,8 +25,6 @@ const returned: Record<string, { kind: 'status' | 'alert'; text: string }> = {
   declined: { kind: 'alert', text: 'Google sign-in was cancelled, so nothing was connected' },
   failed: { kind: 'alert', text: 'Connecting to Google did not work. Try again' },
 };
-
-const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { hour12: false });
 
 // Google Calendar sync (#366): one way, from this app to a "Study log" calendar. Schedule days and
 // review due dates become all-day events that move or disappear when the app changes them; nothing is
@@ -75,7 +74,9 @@ export function CalendarSync({
           <p>
             Connected to the “{status.calendarName}” calendar. {status.events} event
             {status.events === 1 ? '' : 's'} on it.{' '}
-            {status.lastSyncedAt ? `Last synced ${when(status.lastSyncedAt)}.` : 'Not synced yet.'}
+            {status.lastSyncedAt
+              ? `Last synced ${serviceDateTime(status.lastSyncedAt)}.`
+              : 'Not synced yet.'}
           </p>
           {status.lastError && (
             <p role="alert" className="error">

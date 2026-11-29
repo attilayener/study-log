@@ -10,6 +10,14 @@ const seoulOffsetMs = 9 * 60 * 60 * 1000; // no daylight saving time
 // "YYYY-MM-DD" in Asia/Seoul.
 export const serviceDate = (now: Date = new Date()): string => serviceToday(now);
 
+// A moment as "YYYY-MM-DD HH:MM" in Asia/Seoul (#536), for times such as the last calendar sync.
+// Text that is not a time is returned unchanged, so a bad value shows instead of "Invalid Date".
+export function serviceDateTime(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso;
+  return new Date(ms + seoulOffsetMs).toISOString().slice(0, 16).replace('T', ' ');
+}
+
 // Milliseconds from `now` until the next midnight in Asia/Seoul.
 export function msUntilMidnight(now: Date = new Date()): number {
   const day = 24 * 60 * 60 * 1000;
