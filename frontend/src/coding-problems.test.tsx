@@ -357,7 +357,7 @@ describe('coding problem log', () => {
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(
       'Import from solved.ac and LeetCode',
     );
-    expect(card).toHaveTextContent(/solved\.ac account .* recent LeetCode submissions/);
+    expect(card).toHaveTextContent(/solved\.ac account .* recent accepted LeetCode submissions/);
     expect(within(card).getByRole('button', { name: 'Import solved problems' })).toBeTruthy();
     expect(
       within(card).getByRole('button', { name: 'Import recent LeetCode submissions' }),

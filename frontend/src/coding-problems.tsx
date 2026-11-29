@@ -166,8 +166,8 @@ export function CodingProblems({
       <section className="card" aria-label="Import">
         <h2>Import from solved.ac and LeetCode</h2>
         <p className="status">
-          Adds the Baekjoon problems your solved.ac account has solved, or your recent LeetCode
-          submissions. Problems already recorded are skipped, so you can run either again.
+          Adds the Baekjoon problems your solved.ac account has solved, or your recent accepted
+          LeetCode submissions. Problems already recorded are skipped, so you can run either again.
         </p>
         <div className="actions">
           <Button
