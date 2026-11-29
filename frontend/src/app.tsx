@@ -2,7 +2,14 @@
 import './validation-messages';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BookOpen, CalendarCheck, Code, History as HistoryIcon, ScrollText } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarCheck,
+  Code,
+  History as HistoryIcon,
+  Milestone,
+  ScrollText,
+} from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
@@ -14,6 +21,7 @@ import { Dashboard } from './dashboard';
 import { DataExport } from './data-export';
 import { useServiceDate } from './date';
 import { type Health, healthText, useHealth } from './health';
+import { LevelPage } from './level/level-page';
 import { CalendarIcon, DashboardIcon, DayLogIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
 import { Retrospectives } from './retrospectives';
@@ -35,11 +43,12 @@ const pages = {
   coding: '/coding',
   retrospectives: '/retrospectives',
   dashboard: '/dashboard',
+  level: '/level',
   settings: '/settings',
 } as const;
 
 // Main menu (LNB) items, in display order (central menu rule, sirloinbh/project-standards#1128):
-// the day log, History, the app's other pages, Dashboard (with the Week and 12 weeks views), Settings last.
+// the day log, History, the app's other pages, Dashboard (with the Week and 12 weeks views), Level, Settings last.
 const nav: NavItem[] = [
   { to: pages.logs, label: 'Study log', icon: DayLogIcon },
   { to: pages.history, label: 'History', icon: HistoryIcon },
@@ -49,6 +58,7 @@ const nav: NavItem[] = [
   { to: pages.coding, label: 'Algorithms', icon: Code },
   { to: pages.retrospectives, label: 'Retrospectives', icon: ScrollText },
   { to: pages.dashboard, label: 'Dashboard', icon: DashboardIcon },
+  { to: pages.level, label: 'Level', icon: Milestone },
   { to: pages.settings, label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -170,6 +180,8 @@ function AppBody() {
                 </Page>
               }
             />
+            {/* LevelPage renders its own header, so it is not wrapped in Page (#533). */}
+            <Route path={pages.level} element={<LevelPage goal="Study and computer science" />} />
             <Route
               path={pages.settings}
               element={

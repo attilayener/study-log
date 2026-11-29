@@ -31,6 +31,7 @@ import {
 } from './retrospectives.js';
 import { dueDateInput } from './reviews.js';
 import { moveInput, scheduleCreateInput, scheduleUpdateInput } from './schedules.js';
+import { levelOperations } from './standard/level.js';
 import { buildOpenApi, type Operation } from './standard/openapi.js';
 import { finishedContentsQuery, patternQuery, statsPeriodQuery, textbookQuery } from './stats.js';
 import { studyLogInput, studyLogListQuery } from './study-logs.js';
@@ -487,6 +488,8 @@ export const operations: Record<string, Operation> = {
     summary: 'Translate an exercise and its answer with Claude and save the result',
     status: [200, 400, 404, 409, 415, 422, 429, 502, 503],
   },
+  // #533: the Level menu routes come with the central module (project-standards#1268).
+  ...levelOperations,
 };
 
 const statusText: Record<number, string> = {

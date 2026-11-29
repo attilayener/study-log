@@ -37,6 +37,7 @@ import { dailyCatchUp, scheduleRoutes } from './schedules.js';
 import { type SolvedAcClient, solvedAcClient } from './solvedac.js';
 import { setInt8Parser } from './standard/db.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
+import { registerLevelRoutes } from './standard/level.js';
 import { apiRateLimit } from './standard/rate-limit.js';
 import { registerToolRoutes } from './standard/tools.js';
 import { statsRoutes } from './stats.js';
@@ -215,6 +216,8 @@ export function createApp(
     publicKey: options.toolsPublicKey,
     requireBinding: true,
   });
+  // #533: the Level menu (central module, project-standards#1268).
+  registerLevelRoutes(app, pool);
   app.use('/api', notFound);
   app.use(errorHandler);
   return app;

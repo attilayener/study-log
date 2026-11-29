@@ -134,7 +134,7 @@ test('an unknown address falls back to the study log', async () => {
   expect(window.location.pathname).toBe('/');
 });
 
-test('the menu lists the day log, History, the other pages, Dashboard, and Settings last, with no Week or 12 weeks item', () => {
+test('the menu lists the day log, History, the other pages, Dashboard, Level, and Settings last, with no Week or 12 weeks item', () => {
   server({ body: { today: '2026-10-26' } });
   render(<App />);
   const menu = screen.getByRole('navigation', { name: 'Main menu' });
@@ -145,7 +145,7 @@ test('the menu lists the day log, History, the other pages, Dashboard, and Setti
   expect(labels).not.toContain('Week');
   expect(labels).not.toContain('12 weeks');
   expect(labels).toContain('Algorithms');
-  expect(labels.slice(-2)).toEqual(['Dashboard', 'Settings']);
+  expect(labels.slice(-3)).toEqual(['Dashboard', 'Level', 'Settings']);
 });
 
 test('Edit on the History page opens the Study log form with that log, and saving goes back', async () => {
