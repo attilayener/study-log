@@ -19,3 +19,7 @@ Settings, Google Calendar card: "Last synced 29/11/2026, 22:31:30." `calendar-sy
 ## Checks
 
 `npm run check`: passed. Frontend 828 passed, 3 skipped; backend 277 passed, 0 failed, 55 skipped (DB integration tests: no test DB on this Mac); prettier, eslint, typecheck, build and skill tests passed. The live Settings card is checked after the merge deploys; the result goes in the daily note.
+
+## Review
+
+- Round 1: no blocking findings. Confirmed the API sends `lastSyncedAt` as an ISO time ending in `Z` (from Postgres `now()`), which `serviceDateTime` relies on; a time without a zone would be read in the browser's time zone, but the API never sends one. No other screen shows a time with `toLocaleString`; the remaining `toLocaleDateString` and `Intl.DateTimeFormat` calls format date-only labels and are outside #536. Nothing changed.
