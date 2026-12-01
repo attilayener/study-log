@@ -25,13 +25,7 @@ test('invalid problems and attempts are rejected with English messages', async (
     [{ ...good, url: 'javascript:alert(1)' }, /must start with http/],
     [{ ...good, url: 'data:text/html,hi' }, /must start with http/],
     [{ ...good, attempt: { result: 'won' } }, /The result must be solved, partial, or failed/],
-    [{ ...good, attempt: { result: 'solved', minutes: 0 } }, /whole number from 1 to 1439/],
-    [{ ...good, attempt: { result: 'solved', minutes: 1.5 } }, /whole number from 1 to 1439/],
     [{ ...good, attempt: { result: 'solved', date: '2026-02-30' } }, /This date does not exist/],
-    [
-      { ...good, attempt: { result: 'solved', studyLog: { startTime: '09:00' } } },
-      /Enter the minutes to also record a study log/,
-    ],
     [['x'], /Send the problem as a JSON object/],
   ];
   await withApi(untouchedPool, async (call) => {
@@ -53,13 +47,10 @@ test('invalid problems and attempts are rejected with English messages', async (
     }
     const attempt = await call('/api/coding/problems/1/attempts', {
       method: 'POST',
-      body: { result: 'solved', studyLog: { startTime: '25:00' }, minutes: 5 },
+      body: { result: 'won' },
     });
     assert.equal(attempt.status, 400);
-    const edit = await call('/api/coding/attempts/1', {
-      method: 'PUT',
-      body: { result: 'solved', minutes: 1440 },
-    });
+    const edit = await call('/api/coding/attempts/1', { method: 'PUT', body: { result: 'won' } });
     assert.equal(edit.status, 400);
   });
 });

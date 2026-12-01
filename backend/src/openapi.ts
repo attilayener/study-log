@@ -239,7 +239,7 @@ export const operations: Record<string, Operation> = {
     status: [204, 400, 404],
   },
   'POST /api/coding/problems/:id/attempts': {
-    summary: 'Add an attempt; studyLog also records a study log of the same length',
+    summary: 'Add an attempt',
     body: ['CodingAttempt', codingAttemptInput],
     status: [201, 400, 404],
   },

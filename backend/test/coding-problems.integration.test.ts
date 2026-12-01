@@ -48,29 +48,16 @@ test(
       });
       assert.equal(again.status, 409, 'the same site and ID is one problem');
 
-      // A second try, with a study log of the same day (the form's checkbox).
+      // A second try. An old client's minutes and study log request are ignored (#554).
       const second = await call(`/api/coding/problems/${problem.id}/attempts`, {
         method: 'POST',
-        body: {
-          date: day,
-          result: 'solved',
-          minutes: 45,
-          studyLog: { startTime: '23:30' },
-        },
+        body: { date: day, result: 'solved', minutes: 45, studyLog: { startTime: '23:30' } },
       });
       assert.equal(second.status, 201);
       const attempt = second.data.attempt as Json;
-      assert.ok(attempt.studyLogId, 'the study log was made');
-      const logs = await pool.query(
-        `SELECT duration_minutes, to_char(end_time, 'HH24:MI') AS "end", status FROM study_logs
-         WHERE id = $1`,
-        [attempt.studyLogId],
-      );
-      assert.deepEqual(logs.rows[0], { duration_minutes: 45, end: '00:15', status: 'done' });
-      const reviews = await pool.query('SELECT 1 FROM reviews WHERE study_log_id = $1', [
-        attempt.studyLogId,
-      ]);
-      assert.equal(reviews.rowCount, 1, 'a done log gets its first review');
+      assert.deepEqual(Object.keys(attempt).sort(), ['date', 'id', 'language', 'notes', 'result']);
+      const studyLogsBefore = await pool.query(`SELECT 1 FROM study_logs WHERE memo LIKE '%9998%'`);
+      assert.equal(studyLogsBefore.rowCount, 0, 'no study log is made');
 
       const list = async (query: string) =>
         ((await call(`/api/coding/problems?${query}`)).data.problems as Json[]).filter(
@@ -78,7 +65,7 @@ test(
         );
       const [row] = await list('site=baekjoon');
       assert.equal(row.attemptCount, 2);
-      assert.equal(row.totalMinutes, 45);
+      assert.equal('totalMinutes' in row, false);
       assert.equal(row.lastResult, 'solved');
       assert.equal((await list('site=leetcode')).length, 0);
       assert.equal((await list('result=failed')).length, 0, 'the latest attempt decides');
@@ -87,7 +74,7 @@ test(
       // Edit the attempt, keep its date when none is sent, then delete the problem.
       const edited = await call(`/api/coding/attempts/${attempt.id}`, {
         method: 'PUT',
-        body: { result: 'partial', minutes: 50 },
+        body: { result: 'partial' },
       });
       assert.equal(edited.status, 200);
       assert.equal((edited.data.attempt as Json).date, day);
@@ -103,8 +90,6 @@ test(
         204,
       );
       assert.equal((await call(`/api/coding/problems/${problem.id}`)).status, 404);
-      const kept = await pool.query('SELECT 1 FROM study_logs WHERE id = $1', [attempt.studyLogId]);
-      assert.equal(kept.rowCount, 1, 'the study log stays');
 
       const audits = await pool.query(
         `SELECT DISTINCT entity FROM audit_log WHERE entity LIKE 'coding_%'`,
@@ -231,20 +216,20 @@ test(
       `INSERT INTO coding_problems (site, problem_key, title) VALUES ('other', $1, 'Summary') RETURNING id`,
       [key],
     );
-    const attempt = (date: string, result: string, minutes: number | null, language: string) =>
+    const attempt = (date: string, result: string, language: string) =>
       pool.query(
-        `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, minutes, notes)
-         VALUES ($1, $2, $3, $4, $5, '')`,
-        [rows[0]!.id, date, result, language, minutes],
+        `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, notes)
+         VALUES ($1, $2, $3, $4, '')`,
+        [rows[0]!.id, date, result, language],
       );
     // 2098-06-03 is a Wednesday: the week starts on Sunday 2098-05-31.
-    await attempt('2098-06-03', 'solved', 20, 'Python');
-    await attempt('2098-06-03', 'failed', 10, 'C++');
-    await attempt('2098-06-02', 'solved', null, '');
-    await attempt('2098-05-30', 'solved', 5, 'Go');
+    await attempt('2098-06-03', 'solved', 'Python');
+    await attempt('2098-06-03', 'failed', 'C++');
+    await attempt('2098-06-02', 'solved', '');
+    await attempt('2098-05-30', 'solved', 'Go');
     const summary = await codingSummary(pool, '2098-06-03');
-    assert.deepEqual(summary.today, { attempts: 2, solved: 1, minutes: 30 });
-    assert.deepEqual(summary.week, { attempts: 3, solved: 2, minutes: 30 });
+    assert.deepEqual(summary.today, { attempts: 2, solved: 1 });
+    assert.deepEqual(summary.week, { attempts: 3, solved: 2 });
     assert.equal(summary.streak, 2);
     assert.equal(summary.lastLanguage, 'C++');
   },

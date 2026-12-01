@@ -4,7 +4,7 @@ import { addDays, weekStart } from './stats.js';
 
 type Db = Pick<Pool | PoolClient, 'query'>;
 
-export type CodingPeriod = { attempts: number; solved: number; minutes: number };
+export type CodingPeriod = { attempts: number; solved: number };
 export type CodingSummary = {
   today: CodingPeriod;
   week: CodingPeriod;
@@ -36,8 +36,7 @@ export async function codingSummary(db: Db, today: string): Promise<CodingSummar
   const period = async (start: string): Promise<CodingPeriod> => {
     const { rows } = await db.query<CodingPeriod>(
       `SELECT count(*)::int AS attempts,
-              count(*) FILTER (WHERE result = 'solved')::int AS solved,
-              COALESCE(sum(minutes), 0)::int AS minutes
+              count(*) FILTER (WHERE result = 'solved')::int AS solved
        FROM coding_attempts WHERE attempt_date >= $1 AND attempt_date <= $2`,
       [start, today],
     );

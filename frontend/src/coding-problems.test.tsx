@@ -20,9 +20,7 @@ type Attempt = {
   date: string;
   result: string;
   language: string;
-  minutes: number | null;
   notes: string;
-  studyLogId: number | null;
 };
 type Problem = {
   id: number;
@@ -39,8 +37,8 @@ type Problem = {
 function server(
   initial: { problem: Problem; attempts: Attempt[] }[] = [],
   stats = {
-    today: { attempts: 0, solved: 0, minutes: 0 },
-    week: { attempts: 0, solved: 0, minutes: 0 },
+    today: { attempts: 0, solved: 0 },
+    week: { attempts: 0, solved: 0 },
     streak: 0,
     lastLanguage: '',
   },
@@ -55,7 +53,6 @@ function server(
       difficulty: null,
       ...row.problem,
       attemptCount: row.attempts.length,
-      totalMinutes: row.attempts.reduce((sum, a) => sum + (a.minutes ?? 0), 0),
       lastAttemptDate: latest?.date ?? null,
       lastResult: latest?.result ?? null,
     };
@@ -121,8 +118,7 @@ function server(
         ? [
             {
               id: nextId++,
-              studyLogId: null,
-              ...(input.attempt as Omit<Attempt, 'id' | 'studyLogId'>),
+              ...(input.attempt as Omit<Attempt, 'id'>),
             },
           ]
         : [];
@@ -136,8 +132,7 @@ function server(
       if (one[2] && method === 'POST' && input) {
         const attempt = {
           id: nextId++,
-          studyLogId: null,
-          ...(input as Omit<Attempt, 'id' | 'studyLogId'>),
+          ...(input as Omit<Attempt, 'id'>),
         };
         row.attempts.push(attempt);
         return { status: 201, body: { attempt } };
@@ -178,20 +173,18 @@ const first: Attempt = {
   date: '2026-11-20',
   result: 'failed',
   language: 'Python',
-  minutes: 30,
   notes: 'timed out',
-  studyLogId: null,
 };
 
 describe('coding problem log', () => {
-  test('lists problems with the attempt count, minutes and latest result', async () => {
+  test('lists problems with the attempt count and latest result', async () => {
     server([{ problem: baekjoon, attempts: [first] }]);
     render(<CodingProblems today={today} />);
     expect(await screen.findByText('Baekjoon 1000')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'A+B' }).getAttribute('href')).toBe(
       'https://www.acmicpc.net/problem/1000',
     );
-    expect(screen.getByText(/1 attempt, 30 min, latest 2026-11-20: Not solved/)).toBeTruthy();
+    expect(screen.getByText(/1 attempt, latest 2026-11-20: Not solved/)).toBeTruthy();
   });
 
   test('adds a problem with its first attempt, and a repeat shows the server message', async () => {
@@ -201,7 +194,8 @@ describe('coding problem log', () => {
     fireEvent.change(screen.getByLabelText('Problem ID'), { target: { value: '1000' } });
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'A+B' } });
     fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'Python' } });
-    fireEvent.change(screen.getByLabelText('Minutes spent'), { target: { value: '15' } });
+    expect(screen.queryByLabelText('Minutes spent')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Also record a study log' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
     expect(await screen.findByText('Baekjoon 1000')).toBeTruthy();
     const post = api.requests.find((r) => r.method === 'POST');
@@ -209,7 +203,7 @@ describe('coding problem log', () => {
       site: 'baekjoon',
       problemKey: '1000',
       title: 'A+B',
-      attempt: { date: today, result: 'solved', language: 'Python', minutes: 15, notes: '' },
+      attempt: { date: today, result: 'solved', language: 'Python', notes: '' },
     });
     expect(screen.getByLabelText<HTMLInputElement>('Problem ID').value).toBe('');
 
@@ -217,32 +211,6 @@ describe('coding problem log', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'A+B' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/already recorded/);
-  });
-
-  test('the study log box is off by default, needs minutes and a start time, and is sent when ticked', async () => {
-    const api = server();
-    render(<CodingProblems today={today} />);
-    await screen.findByText('No problems yet');
-    const box = screen.getByRole('checkbox', { name: 'Also record a study log' });
-    expect(box.getAttribute('aria-checked')).toBe('false');
-    fireEvent.change(screen.getByLabelText('Problem ID'), { target: { value: '1001' } });
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Sum' } });
-    fireEvent.click(box);
-    fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Enter the minutes to also record a study log',
-    );
-    expect(api.requests.some((r) => r.method === 'POST')).toBe(false);
-
-    fireEvent.change(screen.getByLabelText('Minutes spent'), { target: { value: '20' } });
-    fireEvent.change(screen.getByLabelText('Study log start time'), { target: { value: '09:30' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
-    await screen.findByText('Baekjoon 1001');
-    const post = api.requests.find((r) => r.method === 'POST');
-    expect((post?.body as { attempt: object }).attempt).toMatchObject({
-      minutes: 20,
-      studyLog: { startTime: '09:30' },
-    });
   });
 
   test('filters by site and result through the query string', async () => {
@@ -270,11 +238,8 @@ describe('coding problem log', () => {
     expect(await within(detail).findByText('timed out')).toBeTruthy();
 
     // Add a second attempt that solved it.
-    fireEvent.change(within(detail).getAllByLabelText('Minutes spent').at(-1)!, {
-      target: { value: '10' },
-    });
     fireEvent.click(within(detail).getByRole('button', { name: 'Add attempt' }));
-    await screen.findByText(/2 attempts, 40 min/);
+    await screen.findByText(/2 attempts, latest/);
 
     // Edit the first one.
     fireEvent.click(within(detail).getByRole('button', { name: '2026-11-20 attempt edit' }));
@@ -285,7 +250,7 @@ describe('coding problem log', () => {
     // Delete it, with a confirmation.
     fireEvent.click(within(detail).getByRole('button', { name: '2026-11-20 attempt delete' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-    await screen.findByText(/1 attempt, 10 min/);
+    await screen.findByText(/1 attempt, latest/);
   });
 
   test('deleting a problem asks first and removes it', async () => {
@@ -389,9 +354,9 @@ describe('coding problem log', () => {
 });
 
 describe('quick log of a solve', () => {
-  const week = { attempts: 4, solved: 3, minutes: 95 };
+  const week = { attempts: 4, solved: 3 };
   const stats = {
-    today: { attempts: 2, solved: 1, minutes: 40 },
+    today: { attempts: 2, solved: 1 },
     week,
     streak: 3,
     lastLanguage: 'C++',
@@ -400,7 +365,7 @@ describe('quick log of a solve', () => {
   test('shows today, the week and the streak above the form', async () => {
     server([{ problem: baekjoon, attempts: [first] }], stats);
     render(<CodingProblems today={today} />);
-    expect(await screen.findByText('Today: 1 solve, 40 min')).toBeTruthy();
+    expect(await screen.findByText('Today: 1 solve')).toBeTruthy();
     expect(screen.getByText('This week: 3 solves')).toBeTruthy();
     expect(screen.getByText('Streak: 3 days')).toBeTruthy();
   });
@@ -422,27 +387,25 @@ describe('quick log of a solve', () => {
       date: today,
       result: 'solved',
       language: 'C++',
-      minutes: null,
       notes: '',
     });
     // The pick is cleared so the next solve starts fresh.
     expect(within(quick).queryByRole('button', { name: 'Save solve' })).toBeNull();
   });
 
-  test('the result, language and minutes come from choices', async () => {
+  test('the result and language come from choices', async () => {
     const api = server([{ problem: baekjoon, attempts: [first] }], stats);
     render(<CodingProblems today={today} />);
     const quick = await screen.findByLabelText('Log a solve');
     fireEvent.click(await within(quick).findByRole('button', { name: 'A+B (1000)' }));
     fireEvent.click(within(quick).getByRole('radio', { name: 'Not solved' }));
     fireEvent.click(within(quick).getByRole('radio', { name: 'Python' }));
-    fireEvent.click(within(quick).getByRole('radio', { name: '45 min' }));
+    expect(within(quick).queryByRole('radio', { name: '45 min' })).toBeNull();
     fireEvent.click(within(quick).getByRole('button', { name: 'Save solve' }));
     await waitFor(() => expect(api.requests.some((r) => r.method === 'POST')).toBe(true));
     expect(api.requests.find((r) => r.method === 'POST')?.body).toMatchObject({
       result: 'failed',
       language: 'Python',
-      minutes: 45,
     });
   });
 

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import {
   type Attempt,
   attemptBody,
-  attemptIssue,
   draftOf,
   emptyAttempt,
   type ProblemRow,
@@ -29,14 +28,12 @@ export function CodingProblemDetail({
   busy,
   action,
   change,
-  onInvalid,
 }: {
   problem: ProblemRow;
   today: string;
   busy: boolean;
   action: string | undefined;
   change: Change;
-  onInvalid: (message: string) => void;
 }) {
   const detail = useApiQuery<{ attempts: Attempt[] }>(
     apiKey('/api/coding', 'problem', problem.id),
@@ -48,8 +45,6 @@ export function CodingProblemDetail({
 
   const add = async (event: { preventDefault(): void }) => {
     event.preventDefault();
-    const issue = attemptIssue(adding);
-    if (issue) return onInvalid(issue);
     const saved = await change(
       'add-attempt',
       {
@@ -65,14 +60,12 @@ export function CodingProblemDetail({
   const save = async (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!editing) return;
-    const issue = attemptIssue(editing.draft, false);
-    if (issue) return onInvalid(issue);
     const saved = await change(
       'save-attempt',
       {
         path: `/api/coding/attempts/${editing.id}`,
         method: 'PUT',
-        body: attemptBody(editing.draft, false),
+        body: attemptBody(editing.draft),
       },
       'Attempt updated',
     );
@@ -95,9 +88,7 @@ export function CodingProblemDetail({
                 <form className="log-form coding-form" onSubmit={(event) => void save(event)}>
                   <AttemptFields
                     draft={editing.draft}
-                    idPrefix={`coding-edit-${attempt.id}`}
                     busy={busy}
-                    withLog={false}
                     onChange={(patch) =>
                       setEditing(
                         (current) =>
@@ -127,8 +118,6 @@ export function CodingProblemDetail({
                   <span className="log-date">{attempt.date}</span>
                   <span>{resultLabels[attempt.result]}</span>
                   {attempt.language && <span>{attempt.language}</span>}
-                  {attempt.minutes !== null && <span>{attempt.minutes} min</span>}
-                  {attempt.studyLogId !== null && <span>Study log recorded</span>}
                 </div>
                 {attempt.notes && <p className="log-memo">{attempt.notes}</p>}
                 <div className="log-actions">
@@ -175,9 +164,7 @@ export function CodingProblemDetail({
       >
         <AttemptFields
           draft={adding}
-          idPrefix={`coding-add-${problem.id}`}
           busy={busy}
-          withLog
           onChange={(patch) => setAdding((current) => ({ ...current, ...patch }))}
         />
         <div className="actions wide">

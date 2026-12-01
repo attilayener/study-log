@@ -8,7 +8,6 @@ import {
   type GoalItem,
   type GoalListRow,
   languageChoices,
-  minutePresets,
   parseNewProblem,
   type ProblemRow,
   type Result,
@@ -39,14 +38,10 @@ const resultOptions = (Object.keys(resultLabels) as Result[]).map((value) => ({
   value,
   label: resultLabels[value],
 }));
-const minuteOptions = [
-  { value: '', label: 'No time' },
-  ...minutePresets.map((value) => ({ value, label: `${value} min` })),
-];
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-// "Log a solve" (#427): pick a problem, then the result, language and minutes from short choices
+// "Log a solve" (#427): pick a problem, then the result and language from short choices
 // and save. A known problem takes two taps once it is on screen: the problem, then Save.
 export function CodingQuickLog({
   today,
@@ -64,7 +59,6 @@ export function CodingQuickLog({
   const [result, setResult] = useState<Result>('solved');
   // Until a choice is made the language used last is preselected.
   const [chosenLanguage, setChosenLanguage] = useState<string>();
-  const [minutes, setMinutes] = useState('');
   const [looking, setLooking] = useState(false);
 
   const summary = useApiQuery<CodingSummary>(
@@ -124,8 +118,8 @@ export function CodingQuickLog({
 
   const save = async () => {
     if (!picked || looking) return;
-    const draft = { ...emptyAttempt(today), result, language: languageValue, minutes };
-    const attempt = attemptBody(draft, false);
+    const draft = { ...emptyAttempt(today), result, language: languageValue };
+    const attempt = attemptBody(draft);
     let saved: boolean;
     if (picked.kind === 'known') {
       saved = await change(
@@ -171,7 +165,6 @@ export function CodingQuickLog({
     if (!saved) return;
     setPicked(undefined);
     setText('');
-    setMinutes('');
     setResult('solved');
   };
 
@@ -181,10 +174,7 @@ export function CodingQuickLog({
       <h2>Log a solve</h2>
       {total && (
         <p className="coding-today" aria-label="Practice so far">
-          <span>
-            Today: {plural(total.today.solved, 'solve')}
-            {total.today.minutes > 0 && `, ${total.today.minutes} min`}
-          </span>
+          <span>Today: {plural(total.today.solved, 'solve')}</span>
           <span>This week: {plural(total.week.solved, 'solve')}</span>
           <span>Streak: {plural(total.streak, 'day')}</span>
         </p>
@@ -261,12 +251,6 @@ export function CodingQuickLog({
             options={languageOptions}
             value={languageValue}
             onValueChange={setChosenLanguage}
-          />
-          <SegmentedControl
-            label="Solve minutes"
-            options={minuteOptions}
-            value={minutes}
-            onValueChange={setMinutes}
           />
           <Button type="button" disabled={busy || looking} onClick={() => void save()}>
             <ButtonSpinner when={action === 'quick-log' || looking} />

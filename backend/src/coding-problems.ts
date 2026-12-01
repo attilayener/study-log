@@ -5,22 +5,14 @@ import { z } from 'zod/v4';
 import { auditChange } from './audit-log.js';
 import { codingSummary } from './coding-summary.js';
 import { calendarDate } from './dates.js';
-import { syncFirstReview } from './reviews.js';
 import { inTransaction, likePattern } from './sql.js';
 import { parseId } from './standard/http.js';
-import { studyMinutes } from './study-logs.js';
 import { missingOrInvalid } from './validation.js';
 
 // The coding problem log (#368): problems with many attempts each.
 export const codingSites = ['baekjoon', 'leetcode', 'other'] as const;
 export type CodingSite = (typeof codingSites)[number];
 export const codingResults = ['solved', 'partial', 'failed'] as const;
-
-const siteLabel: Record<CodingSite, string> = {
-  baekjoon: 'Baekjoon',
-  leetcode: 'LeetCode',
-  other: 'Other',
-};
 
 const day = calendarDate(
   z.string({ error: 'The date format is invalid' }),
@@ -48,12 +40,8 @@ const title = z
   .refine((value) => value.length <= 200, 'The problem title must be at most 200 characters')
   .regex(/^[^\r\n]*$/, 'The problem title must be on one line');
 
-const clock = z
-  .string(missingOrInvalid('Enter the start time', 'The start time format is invalid'))
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'The start time must be in HH:MM format');
-
-// `studyLog` asks for a study log of the same day and length (the form's checkbox); it needs the
-// minutes and a start time, since a log has a start and an end.
+// An attempt has no time (#554): minutes and the study log option are gone, and an old client's
+// `minutes` or `studyLog` is ignored.
 const attemptFields = {
   date: day.optional(),
   result: z.enum(codingResults, { error: 'The result must be solved, partial, or failed' }),
@@ -63,13 +51,6 @@ const attemptFields = {
     .refine((value) => value.length <= 30, 'The language must be at most 30 characters')
     .regex(/^[^\r\n]*$/, 'The language must be on one line')
     .default(''),
-  minutes: z
-    .number({ error: 'The minutes must be a whole number from 1 to 1439' })
-    .int('The minutes must be a whole number from 1 to 1439')
-    .min(1, 'The minutes must be a whole number from 1 to 1439')
-    .max(1439, 'The minutes must be a whole number from 1 to 1439')
-    .nullable()
-    .default(null),
   notes: z
     .string({ error: 'The notes format is invalid' })
     .refine((value) => value.length <= 5000, 'The notes must be at most 5000 characters')
@@ -77,18 +58,9 @@ const attemptFields = {
 };
 const asObject = { error: 'Send the attempt as a JSON object' };
 
-export const attemptInput = z
-  .object(
-    { ...attemptFields, studyLog: z.object({ startTime: clock }, asObject).optional() },
-    asObject,
-  )
-  .refine((attempt) => attempt.studyLog === undefined || attempt.minutes !== null, {
-    error: 'Enter the minutes to also record a study log',
-    path: ['minutes'],
-  });
+export const attemptInput = z.object(attemptFields, asObject);
 
-// An edit changes the attempt only: a study log made earlier is left as it is.
-export const attemptUpdateInput = z.object(attemptFields, asObject);
+export const attemptUpdateInput = attemptInput;
 
 // What identifies a problem on its site (dedupes the import in #369 and #370): the Baekjoon
 // number, the LeetCode title slug in lower case, or short text for another site.
@@ -178,8 +150,7 @@ export function defaultUrl(site: CodingSite, key: string) {
 
 const problemColumns = `p.id, p.site, p.problem_key AS "problemKey", p.title, p.url, p.level, p.tags,
   p.difficulty`;
-const attemptColumns = `id, attempt_date AS date, result, language, minutes, notes,
-  study_log_id AS "studyLogId"`;
+const attemptColumns = `id, attempt_date AS date, result, language, notes`;
 
 const problemNotFound = { error: 'Problem not found' };
 const attemptNotFound = { error: 'Attempt not found' };
@@ -203,7 +174,7 @@ async function loadAttempts(db: Db, problemId: number) {
 type AttemptInput = z.output<typeof attemptInput>;
 type Problem = { id: number; site: CodingSite; problemKey: string; title: string };
 
-// Saves one attempt on `date`, and a study log for it when asked. Runs in the caller's transaction.
+// Saves one attempt on `date`. Runs in the caller's transaction.
 async function addAttempt(
   client: PoolClient,
   problem: Problem,
@@ -211,32 +182,15 @@ async function addAttempt(
   date: string,
   audit: (entity: string, id: number, summary: Record<string, unknown>) => Promise<void>,
 ) {
-  let studyLogId: number | null = null;
-  if (input.studyLog && input.minutes !== null) {
-    const start = input.studyLog.startTime;
-    const total = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) + input.minutes;
-    const endTime = `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-    const memo = `${siteLabel[problem.site]} ${problem.problemKey} ${problem.title}`;
-    const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO study_logs (study_date, start_time, end_time, duration_minutes, memo, status, study_type)
-       VALUES ($1, $2, $3, $4, $5, 'done', 'new') RETURNING id`,
-      [date, start, endTime, studyMinutes(start, endTime), memo.slice(0, 10000)],
-    );
-    studyLogId = rows[0].id;
-    // A done log gets its first review like any other (reviews.ts).
-    await syncFirstReview(client, studyLogId, undefined, { status: 'done', studyDate: date });
-    await audit('study_log', studyLogId, { studyDate: date, status: 'done', source: 'coding' });
-  }
   const { rows } = await client.query(
-    `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, minutes, notes, study_log_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${attemptColumns}`,
-    [problem.id, date, input.result, input.language, input.minutes, input.notes, studyLogId],
+    `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, notes)
+     VALUES ($1, $2, $3, $4, $5) RETURNING ${attemptColumns}`,
+    [problem.id, date, input.result, input.language, input.notes],
   );
   await audit('coding_attempt', rows[0].id, {
     problemId: problem.id,
     date,
     result: input.result,
-    studyLogId,
   });
   return rows[0];
 }
@@ -246,7 +200,7 @@ async function addAttempt(
 export function codingRoutes(pool: Pool, today: () => string) {
   const router = Router();
 
-  // The problems with how many attempts, the minutes in all, and the latest attempt. `result` and the
+  // The problems with how many attempts and the latest attempt. `result` and the
   // dates narrow by the latest attempt, so "solved" lists the problems whose last try solved them.
   router.get('/problems', async (req, res) => {
     const { site, result, q, from, to, limit } = problemListQuery.parse(req.query);
@@ -262,11 +216,11 @@ export function codingRoutes(pool: Pool, today: () => string) {
     }
     const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const { rows } = await pool.query(
-      `SELECT ${problemColumns}, s.count::int AS "attemptCount", s.minutes::int AS "totalMinutes",
+      `SELECT ${problemColumns}, s.count::int AS "attemptCount",
          la.attempt_date AS "lastAttemptDate", la.result AS "lastResult"
        FROM coding_problems p
        LEFT JOIN LATERAL (
-         SELECT count(*) AS count, COALESCE(sum(minutes), 0) AS minutes
+         SELECT count(*) AS count
          FROM coding_attempts WHERE problem_id = p.id) s ON true
        LEFT JOIN LATERAL (
          SELECT attempt_date, result FROM coding_attempts WHERE problem_id = p.id
@@ -403,9 +357,9 @@ export function codingRoutes(pool: Pool, today: () => string) {
     const attempt = await inTransaction(pool, async (client) => {
       const { rows } = await client.query(
         `UPDATE coding_attempts SET attempt_date = COALESCE($2::date, attempt_date), result = $3,
-           language = $4, minutes = $5, notes = $6, updated_at = now()
+           language = $4, notes = $5, updated_at = now()
          WHERE id = $1 RETURNING ${attemptColumns}, problem_id AS "problemId"`,
-        [id, input.date ?? null, input.result, input.language, input.minutes, input.notes],
+        [id, input.date ?? null, input.result, input.language, input.notes],
       );
       if (!rows[0]) return undefined;
       await auditChange(req, res, client, 'update', 'coding_attempt', id, {

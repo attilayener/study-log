@@ -125,7 +125,6 @@ describe('goal list progress', () => {
       tags: [],
       difficulty: null,
       attemptCount: 2,
-      totalMinutes: 20,
       lastAttemptDate: '2026-11-20',
       lastResult: 'solved',
     };
@@ -133,8 +132,8 @@ describe('goal list progress', () => {
       if (path === '/api/coding/summary')
         return {
           body: {
-            today: { attempts: 0, solved: 0, minutes: 0 },
-            week: { attempts: 0, solved: 0, minutes: 0 },
+            today: { attempts: 0, solved: 0 },
+            week: { attempts: 0, solved: 0 },
             streak: 0,
             lastLanguage: '',
           },
@@ -165,8 +164,8 @@ describe('quick log with goal lists', () => {
       if (path === '/api/coding/summary')
         return {
           body: {
-            today: { attempts: 0, solved: 0, minutes: 0 },
-            week: { attempts: 0, solved: 0, minutes: 0 },
+            today: { attempts: 0, solved: 0 },
+            week: { attempts: 0, solved: 0 },
             streak: 0,
             lastLanguage: 'Python',
           },
@@ -201,8 +200,8 @@ describe('quick log with goal lists', () => {
       if (path === '/api/coding/summary')
         return {
           body: {
-            today: { attempts: 0, solved: 0, minutes: 0 },
-            week: { attempts: 0, solved: 0, minutes: 0 },
+            today: { attempts: 0, solved: 0 },
+            week: { attempts: 0, solved: 0 },
             streak: 0,
             lastLanguage: '',
           },
@@ -263,8 +262,8 @@ describe('algorithm goals on the Algorithms page', () => {
       if (path === '/api/coding/summary')
         return {
           body: {
-            today: { attempts: 0, solved: 0, minutes: 0 },
-            week: { attempts: 0, solved: 0, minutes: 0 },
+            today: { attempts: 0, solved: 0 },
+            week: { attempts: 0, solved: 0 },
             streak: 0,
             lastLanguage: 'Python',
           },
