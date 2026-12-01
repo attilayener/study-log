@@ -28,4 +28,4 @@ This change builds the backend and a self-contained screen component. Wiring the
 
 - `npm run check` with the lane-3 test DB: passes (backend 452 tests, frontend tests, build).
 - Screen check at 390x844 and 1440x900: not done yet. The component is not shown anywhere until it is wired into the study log form, so there is no screen to open. This is done in the wiring change.
-- One real call on a sample section: not done. It needs the production `ANTHROPIC_API_KEY`, which is not available in this environment. #552 stays open for it.
+- One real call on a sample section: done, see `552-real-call-record.md`.
