@@ -3,7 +3,7 @@
 // standard/http.ts. Prompt and answer text are never logged, and a failure logs only its type and
 // status, not its message (an API error message can echo part of the request).
 export type ClaudeFeature =
-  'translation' | 'extraction' | 'retrospective' | 'feedback' | 'textbook-link';
+  'translation' | 'extraction' | 'key-sentences' | 'retrospective' | 'feedback' | 'textbook-link';
 
 const count = (value: unknown) => (typeof value === 'number' ? value : null);
 
