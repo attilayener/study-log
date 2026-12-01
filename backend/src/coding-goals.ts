@@ -13,7 +13,9 @@ import {
   mapRows,
   maxFileBytes,
   maxSheetRows,
+  readSummary,
   type Skipped,
+  summaryColumns,
 } from './coding-goal-import.js';
 import { progressOf, stateOf } from './coding-goal-progress.js';
 import { codingSites, defaultUrl } from './coding-problems.js';
@@ -129,6 +131,7 @@ type Stored = {
   topic: string;
   level: number | null;
   targetDate: string | null;
+  whenToSolve: string;
   position: number;
 };
 
@@ -140,6 +143,7 @@ const same = (a: Stored, b: GoalItem) =>
   a.level === b.level &&
   // A target date the file does not give leaves the stored one alone.
   (b.targetDate === null || a.targetDate === b.targetDate) &&
+  a.whenToSolve === b.whenToSolve &&
   a.position === b.position;
 
 // Compares the file's items with the list of the same name, and with the problem log.
@@ -161,7 +165,8 @@ async function plan(
   if (listId !== undefined) {
     const { rows } = await db.query<Stored>(
       `SELECT site, problem_key AS "problemKey", title, group_name AS "group", topic, level,
-              to_char(target_date, 'YYYY-MM-DD') AS "targetDate", position
+              to_char(target_date, 'YYYY-MM-DD') AS "targetDate",
+              when_to_solve AS "whenToSolve", position
        FROM coding_goal_items WHERE list_id = $1`,
       [listId],
     );
@@ -220,6 +225,7 @@ const columns = (items: GoalItem[]) => [
   items.map((i) => i.level),
   items.map((i) => i.targetDate),
   items.map((i) => i.position),
+  items.map((i) => i.whenToSolve),
 ];
 
 // /api/coding/goals (#425): goal lists imported from an Excel file.
@@ -280,8 +286,41 @@ export function codingGoalRoutes(pool: Pool, read: WorkbookReader, today: () => 
         tooLong: sheet.rows.length - 1 > maxSheetRows,
         preview: sheet.rows.slice(1, 4),
         mapping: guessMapping(sheet.rows[0] ?? []),
+        // The stage summary sheet (#558): imported as topic notes, not as problems.
+        summary: summaryColumns(sheet.rows[0] ?? []) !== undefined,
       })),
     });
+  });
+
+  // The notes of the stage summary sheet ("먼저 익힐 것"), one per stage and topic (#558). Sending
+  // the file again updates the notes in place.
+  router.post('/summary', async (req, res) => {
+    const file = await receive(req, res);
+    const { sheet: sheetName } = z.object({ sheet: oneLine('sheet name', 100) }).parse(req.body);
+    const sheet = (await readSheets(read, file)).find((candidate) => candidate.name === sheetName);
+    if (!sheet) throw new HttpError(400, 'The workbook has no sheet with that name');
+    const notes = readSummary(sheet.rows);
+    if (!notes)
+      throw new HttpError(400, 'This sheet has no stage, topic and "learn first" columns');
+    if (notes.length === 0) throw new HttpError(400, 'The sheet has no topic notes to import');
+    await inTransaction(pool, async (client) => {
+      await client.query(
+        `INSERT INTO coding_topic_notes (group_name, topic, learn_first, position)
+         SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::int[])
+         ON CONFLICT ON CONSTRAINT coding_topic_notes_group_topic_key DO UPDATE
+           SET learn_first = EXCLUDED.learn_first, position = EXCLUDED.position, updated_at = now()`,
+        [
+          notes.map((n) => n.group),
+          notes.map((n) => n.topic),
+          notes.map((n) => n.learnFirst),
+          notes.map((n) => n.position),
+        ],
+      );
+      await auditChange(req, res, client, 'update', 'coding_topic_notes', 0, {
+        topics: notes.length,
+      });
+    });
+    res.json({ topics: notes.length });
   });
 
   // Step 2 (dryRun) shows what would happen; the same request without it does it.
@@ -331,26 +370,30 @@ export function codingGoalRoutes(pool: Pool, read: WorkbookReader, today: () => 
       if (found.toAdd.length > 0)
         await client.query(
           `INSERT INTO coding_goal_items
-             (list_id, site, problem_key, title, group_name, topic, level, target_date, position)
+             (list_id, site, problem_key, title, group_name, topic, level, target_date, position,
+              when_to_solve)
            SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[],
-             $7::smallint[], $8::date[], $9::int[])`,
+             $7::smallint[], $8::date[], $9::int[], $10::text[])`,
           [listId, ...columns(found.toAdd)],
         );
       if (found.toUpdate.length > 0)
         await client.query(
           `UPDATE coding_goal_items i SET title = u.title, group_name = u.group_name, topic = u.topic,
              level = u.level, target_date = COALESCE(u.target_date, i.target_date),
-             position = u.position, updated_at = now()
+             position = u.position, when_to_solve = u.when_to_solve, updated_at = now()
            FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[],
-             $7::smallint[], $8::date[], $9::int[])
-             AS u(site, problem_key, title, group_name, topic, level, target_date, position)
+             $7::smallint[], $8::date[], $9::int[], $10::text[])
+             AS u(site, problem_key, title, group_name, topic, level, target_date, position,
+               when_to_solve)
            WHERE i.list_id = $1 AND i.site = u.site AND i.problem_key = u.problem_key`,
           [listId, ...columns(found.toUpdate)],
         );
       // The sheet's own progress becomes attempts on the first import only (user decision 2026-11-26).
       let attemptsAdded = 0;
       let problemsAdded = 0;
-      const marked = found.listId === undefined ? found.toAdd.filter((i) => i.attempt) : [];
+      // A note cell becomes the problem memo (#558), only where the problem has none yet.
+      const marked =
+        found.listId === undefined ? found.toAdd.filter((i) => i.attempt || i.note) : [];
       if (marked.length > 0) {
         const added = await client.query(
           `INSERT INTO coding_problems (site, problem_key, title, url, level)
@@ -365,6 +408,7 @@ export function codingGoalRoutes(pool: Pool, read: WorkbookReader, today: () => 
           ],
         );
         problemsAdded = added.rowCount ?? 0;
+        const withAttempt = marked.filter((i) => i.attempt);
         const attempts = await client.query(
           `INSERT INTO coding_attempts (problem_id, attempt_date, result, notes)
            SELECT p.id, a.day, a.result, a.notes
@@ -375,14 +419,26 @@ export function codingGoalRoutes(pool: Pool, read: WorkbookReader, today: () => 
              SELECT 1 FROM coding_attempts x
              WHERE x.problem_id = p.id AND x.attempt_date = a.day AND x.result = a.result)`,
           [
-            marked.map((i) => i.site),
-            marked.map((i) => i.problemKey),
-            marked.map((i) => i.attempt!.date),
-            marked.map((i) => i.attempt!.result),
-            marked.map((i) => i.attempt!.notes),
+            withAttempt.map((i) => i.site),
+            withAttempt.map((i) => i.problemKey),
+            withAttempt.map((i) => i.attempt!.date),
+            withAttempt.map((i) => i.attempt!.result),
+            withAttempt.map((i) => i.attempt!.notes),
           ],
         );
         attemptsAdded = attempts.rowCount ?? 0;
+        const withNote = marked.filter((i) => i.note);
+        if (withNote.length > 0)
+          await client.query(
+            `UPDATE coding_problems p SET memo = n.note, updated_at = now()
+             FROM unnest($1::text[], $2::text[], $3::text[]) AS n(site, key, note)
+             WHERE p.site = n.site AND p.problem_key = n.key AND p.memo = ''`,
+            [
+              withNote.map((i) => i.site),
+              withNote.map((i) => i.problemKey),
+              withNote.map((i) => i.note),
+            ],
+          );
       }
       // One audit row for the import with counts only, not one per problem.
       if (found.toAdd.length > 0 || found.toUpdate.length > 0 || !found.listId)

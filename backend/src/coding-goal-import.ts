@@ -13,6 +13,8 @@ export const goalFields = [
   'level',
   'url',
   'targetDate',
+  // When an extra problem is good to solve, like "3단계 '정렬' 뒤" (#558).
+  'whenToSolve',
   // The user's own progress in the sheet (#425, user decision 2026-11-26): O / △ / X, the day it
   // was solved and a note. They become attempts on the first import only.
   'status',
@@ -35,7 +37,10 @@ export type GoalItem = {
   topic: string;
   level: number | null;
   targetDate: string | null;
+  whenToSolve: string;
   position: number;
+  // The sheet's note cell: it becomes the problem memo on the first import (#558).
+  note: string;
   // From the progress columns: only a row marked O or △ with a solve date has one.
   attempt: GoalAttempt | null;
 };
@@ -53,6 +58,7 @@ const synonyms: Record<GoalField, string[]> = {
   status: ['완료', '상태', 'status', 'done', 'result', '결과'],
   solvedDate: ['풀이날짜', '풀이일', '푼날짜', 'solveddate', 'donedate', 'solvedon'],
   note: ['메모', '비고', 'note', 'notes', 'memo'],
+  whenToSolve: ['풀기좋은시점', '풀이시점', '풀시점', 'whentosolve', 'whentosolveit', 'solvewhen'],
   targetDate: ['목표일', '목표날짜', '마감일', '마감', 'targetdate', 'duedate', 'deadline'],
 };
 const normal = (text: string) => text.toLowerCase().replace(/\s+/g, '');
@@ -71,6 +77,7 @@ export function guessMapping(headers: readonly string[]): Mapping {
     'topic',
     'group',
     'targetDate',
+    'whenToSolve',
     'status',
     'solvedDate',
     'note',
@@ -233,10 +240,57 @@ export function mapRows(
       topic: cleaned(cell(row, 'topic')).slice(0, 100),
       level: parseLevel(cell(row, 'level')),
       targetDate: targetDate ?? null,
+      whenToSolve: cleaned(cell(row, 'whenToSolve')).slice(0, 200),
+      note,
       attempt: result && solved ? { result, date: solved, notes: note } : null,
       position:
         Number.isInteger(order) && order >= 0 && order < 1_000_000 ? order : items.length + 1,
     });
   });
   return { items, skipped, blank };
+}
+
+// The stage summary sheet (#558): one row per stage and topic, with what to learn first. Its header
+// names the "learn first" column, which no problem sheet has.
+const learnNames = ['먼저익힐것', 'learnfirst', 'learnfirstnotes'];
+const startsLearn = (name: string) => learnNames.some((learn) => name.startsWith(learn));
+
+export type SummaryColumns = { stage: number; topic: number; learn: number; order?: number };
+
+export function summaryColumns(headers: readonly string[]): SummaryColumns | undefined {
+  const names = headers.map(normal);
+  const stage = names.findIndex((name) => name === '단계' || name === 'stage');
+  const topic = names.findIndex((name) => name === '분야' || name === 'topic');
+  const learn = names.findIndex(startsLearn);
+  if (stage < 0 || topic < 0 || learn < 0) return undefined;
+  const order = names.findIndex((name) => name === '순서' || name === 'order');
+  return { stage, topic, learn, ...(order >= 0 ? { order } : {}) };
+}
+
+export type TopicNote = { group: string; topic: string; learnFirst: string; position: number };
+
+// Rows without a stage, topic or note are left out, and so are rows with an empty order column
+// (the total and extra-problem lines of the sample file have no order range).
+export function readSummary(grid: readonly (readonly string[])[]): TopicNote[] | undefined {
+  const columns = summaryColumns(grid[0] ?? []);
+  if (!columns) return undefined;
+  const notes: TopicNote[] = [];
+  const seen = new Set<string>();
+  for (const row of grid.slice(1)) {
+    const cell = (index: number) => cleaned((row[index] ?? '').toString());
+    const group = cell(columns.stage).slice(0, 100);
+    const topic = cell(columns.topic).slice(0, 100);
+    const learnFirst = (row[columns.learn] ?? '').toString().trim().slice(0, 2000);
+    if (!group || !topic || !learnFirst) continue;
+    if (columns.order !== undefined && !cell(columns.order)) continue;
+    if (
+      seen.has(`${group}
+${topic}`)
+    )
+      continue;
+    seen.add(`${group}
+${topic}`);
+    notes.push({ group, topic, learnFirst, position: notes.length + 1 });
+  }
+  return notes;
 }

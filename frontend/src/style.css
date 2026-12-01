@@ -633,3 +633,32 @@
 .coding-earlier-code > li {
   @apply min-w-0;
 }
+
+/* Stage progress and the "solve it after" note of the curriculum tables (#558). */
+.coding-stages {
+  @apply mb-4 grid gap-2;
+}
+.coding-stage > summary {
+  @apply flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-1;
+}
+.coding-stage-name {
+  @apply min-w-16 font-semibold;
+}
+.coding-stage .goal-bar {
+  @apply block w-40 max-w-full;
+}
+.coding-stage .goal-bar > span {
+  @apply block h-full rounded-full bg-primary;
+}
+.coding-stage-topics {
+  @apply m-0 grid list-none gap-2 p-0 pb-2 pl-3;
+}
+.coding-stage-topics p {
+  @apply m-0;
+}
+.coding-learn-first {
+  @apply text-body-sm;
+}
+.coding-when {
+  @apply block font-normal;
+}

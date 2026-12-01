@@ -13,7 +13,11 @@ const listName = 'zz goal import test';
 const keys = ['zz-goal-a', 'zz-goal-b', 'zz-goal-c', 'zz-goal-d'];
 const header = ['id', 'title', 'done', 'date', 'memo'];
 let rows: string[][] = [];
-const sheets = (): Sheet[] => [{ name: 'list', rows: [header, ...rows] }];
+let summaryRows: string[][] = [];
+const sheets = (): Sheet[] => [
+  { name: 'list', rows: [header, ...rows] },
+  { name: 'summary', rows: summaryRows },
+];
 const zip = Buffer.from([0x50, 0x4b, 3, 4, 0, 0]);
 const headers = { 'x-requested-with': 'study-log' };
 const fields = (extra: Record<string, string> = {}) => {
@@ -332,5 +336,137 @@ test(
       assert.equal(other!.level, 11);
       assert.equal(other!.status, 'solved');
     });
+  },
+);
+
+// The curriculum file's extras (#558): the memo cell becomes the problem memo on the first import
+// only, "when to solve" is kept and updated, and the stage summary becomes topic notes.
+test(
+  'a memo cell becomes the problem memo once, when to solve is kept, and the summary gives topic notes',
+  { skip: !url },
+  async (t) => {
+    const pool = new Pool({ connectionString: url });
+    const name = 'zz curriculum extras';
+    const [a, b, c] = ['zz-ext-a', 'zz-ext-b', 'zz-ext-c'];
+    const cleanup = async () => {
+      await pool.query(`DELETE FROM coding_goal_lists WHERE name = $1`, [name]);
+      await pool.query(`DELETE FROM coding_problems WHERE problem_key = ANY($1)`, [[a, b, c]]);
+      await pool.query(`DELETE FROM coding_topic_notes WHERE group_name LIKE 'zz%'`);
+    };
+    await cleanup();
+    t.after(async () => {
+      await cleanup();
+      await pool.end();
+    });
+    await pool.query(
+      `INSERT INTO coding_problems (site, problem_key, title, memo) VALUES ('other', $1, 'Logged A', 'mine')`,
+      [a],
+    );
+    const notesMemo = '## Notes\n\n```python\nprint(1)\n```';
+    const memoMapping = JSON.stringify({
+      key: 0,
+      title: 1,
+      status: 2,
+      solvedDate: 3,
+      note: 4,
+      whenToSolve: 5,
+    });
+    const memoOf = async (key: string) =>
+      (
+        await pool.query<{ memo: string }>(
+          `SELECT memo FROM coding_problems WHERE problem_key = $1`,
+          [key],
+        )
+      ).rows[0]?.memo;
+    rows = [
+      [a, 'A', '', '', 'from the sheet', '1단계 진행 중'],
+      [b, 'B', 'O', '2097-07-01', notesMemo, "3단계 '정렬' 뒤"],
+      [c, 'C', '', '', '', ''],
+    ];
+    await withApi(
+      pool,
+      async (call) => {
+        const imported = (extra: Record<string, string> = {}) =>
+          call('/api/coding/goals/import', {
+            method: 'POST',
+            form: fields({ name, mapping: memoMapping, ...extra }),
+            headers,
+          });
+        assert.equal((await imported()).status, 201);
+        assert.equal(await memoOf(a), 'mine', 'a memo that exists is not overwritten');
+        assert.equal(await memoOf(b), notesMemo, 'the memo keeps its Markdown');
+        assert.equal(
+          await memoOf(c),
+          undefined,
+          'a row without progress or a note adds no problem',
+        );
+
+        const table = async () =>
+          new Map(
+            ((await call('/api/coding/table')).data.problems as Json[]).map(
+              (row) => [row.problemKey, row] as const,
+            ),
+          );
+        assert.equal((await table()).get(a)?.whenToSolve, '1단계 진행 중');
+        assert.equal((await table()).get(b)?.status, 'solved');
+        assert.equal((await table()).get(c)?.whenToSolve, '');
+
+        // A re-import updates "when to solve" and leaves the memos alone.
+        rows[0] = [a, 'A', '', '', 'changed again', '2단계 뒤'];
+        rows[1] = [b, 'B', 'O', '2097-07-01', 'a different note', "3단계 '정렬' 뒤"];
+        const again = await imported();
+        assert.equal(again.status, 200);
+        assert.equal((again.data.plan as Json).willUpdate, 1);
+        assert.equal((await table()).get(a)?.whenToSolve, '2단계 뒤');
+        assert.equal(await memoOf(a), 'mine');
+        assert.equal(await memoOf(b), notesMemo);
+
+        // The summary sheet is told apart from the problem sheet.
+        summaryRows = [
+          ['단계', '분야', '순서', '문제 수', '먼저 익힐 것 (파이썬 문법·개념)', '완료'],
+          ['zz1단계', 'zz 입출력', '1~14', '14', 'print(), input()', ''],
+          ['zz1단계', 'zz 조건문', '15~21', '7', 'if / elif / else', ''],
+          ['합계', '', '', '21', '', ''],
+        ];
+        const inspected = await call('/api/coding/goals/inspect', {
+          method: 'POST',
+          form: fields(),
+          headers,
+        });
+        const flags = (inspected.data.sheets as Json[]).map((sheet) => [sheet.name, sheet.summary]);
+        assert.deepEqual(flags, [
+          ['list', false],
+          ['summary', true],
+        ]);
+        const summary = (extra: Record<string, string>) =>
+          call('/api/coding/goals/summary', { method: 'POST', form: fields(extra), headers });
+        const sent = await summary({ sheet: 'summary' });
+        assert.equal(sent.status, 200);
+        assert.equal(sent.data.topics, 2);
+        const notes = ((await call('/api/coding/table')).data.notes as Json[]).filter((note) =>
+          String(note.stage).startsWith('zz'),
+        );
+        assert.deepEqual(notes, [
+          { stage: 'zz1단계', topic: 'zz 입출력', learnFirst: 'print(), input()' },
+          { stage: 'zz1단계', topic: 'zz 조건문', learnFirst: 'if / elif / else' },
+        ]);
+
+        // Sending it again updates the notes in place.
+        summaryRows[1] = ['zz1단계', 'zz 입출력', '1~14', '14', 'print(), input(), int()', ''];
+        assert.equal((await summary({ sheet: 'summary' })).status, 200);
+        const count = await pool.query(
+          `SELECT count(*)::int AS count, max(learn_first) FILTER (WHERE topic = 'zz 입출력') AS first
+           FROM coding_topic_notes WHERE group_name LIKE 'zz%'`,
+        );
+        assert.deepEqual(count.rows[0], { count: 2, first: 'print(), input(), int()' });
+
+        // A problem sheet or an unknown sheet is refused.
+        const wrong = await summary({ sheet: 'list' });
+        assert.equal(wrong.status, 400);
+        assert.match(String(wrong.data.error), /stage, topic and "learn first" columns/);
+        assert.equal((await summary({ sheet: 'nope' })).status, 400);
+      },
+      { workbookReader: async () => sheets() },
+    );
   },
 );
