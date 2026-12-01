@@ -1,7 +1,10 @@
+import { useState } from 'react';
+
 import { Button } from './components/ui/button';
 import { Checkbox } from './components/ui/checkbox';
 import { NativeSelect } from './components/ui/native-select';
 import { GoalPicker } from './goal-picker';
+import { KeySentences } from './key-sentences';
 import { ButtonSpinner } from './loading';
 import { Memo } from './memo';
 import { DateInput, TimeInput } from './picker-fields';
@@ -18,6 +21,9 @@ import {
 } from './study-logs-data';
 import type { Textbook } from './textbook';
 import { UnderstandingPicker } from './understanding-picker';
+
+// The most the memo column takes (backend study-logs.ts).
+const memoLimit = 50000;
 
 // The form that adds a study log or edits one. Each field reports a patch of the form, typed by
 // field, so a text can never land in a number or a choice. The parent owns the form and saves it.
@@ -43,6 +49,8 @@ export function StudyLogFormView({
   onCancel: () => void;
 }) {
   const minutes = previewMinutes(form.startTime, form.endTime);
+  const [finding, setFinding] = useState(false);
+  const section = form.textbookId !== null && form.contentId !== null;
   // The select values '' and the numbers or words after it become null, a number or a boolean.
   const idOf = (value: string) => (value === '' ? null : Number(value));
   return (
@@ -202,13 +210,39 @@ export function StudyLogFormView({
         Memo
         <textarea
           rows={16}
-          maxLength={50000}
+          maxLength={memoLimit}
           className="field-sizing-content min-h-96 md:min-h-[60vh]"
           disabled={busy}
           value={form.memo}
           onChange={(event) => onPatch({ memo: event.target.value })}
         />
       </label>
+      {section && (
+        <div className="wide">
+          {finding ? (
+            <KeySentences
+              url={`/api/textbooks/${form.textbookId}/contents/${form.contentId}/key-sentences`}
+              disabled={busy}
+              onAdd={(text) => {
+                const next = form.memo.trim() ? `${form.memo.trimEnd()}\n\n${text}` : text;
+                if (next.length > memoLimit)
+                  return `The memo can hold at most ${memoLimit.toLocaleString('en-US')} characters`;
+                onPatch({ memo: next });
+              }}
+              onClose={() => setFinding(false)}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setFinding(true)}
+            >
+              Find important sentences in this section
+            </Button>
+          )}
+        </div>
+      )}
       {form.memo.trim() && (
         <section className="memo-preview wide" aria-label="Memo preview">
           <h3>Preview</h3>
