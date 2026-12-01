@@ -8,6 +8,7 @@ import {
   crossesMidnight,
   formatMinutes,
   previewMinutes,
+  serviceClock,
   statusLabels,
   type StudyLogForm,
   type StudyStatus,
@@ -53,20 +54,44 @@ export function StudyLogFormView({
         value={form.studyDate}
         onChange={(event) => onPatch({ studyDate: event.target.value })}
       />
-      <TimeInput
-        text="Start"
-        required
-        disabled={busy}
-        value={form.startTime}
-        onChange={(event) => onPatch({ startTime: event.target.value })}
-      />
-      <TimeInput
-        text="End"
-        required
-        disabled={busy}
-        value={form.endTime}
-        onChange={(event) => onPatch({ endTime: event.target.value })}
-      />
+      <div className="time-now">
+        <TimeInput
+          text="Start"
+          required
+          disabled={busy}
+          value={form.startTime}
+          onChange={(event) => onPatch({ startTime: event.target.value })}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          aria-label="Set start to now"
+          onClick={() => onPatch({ startTime: serviceClock() })}
+        >
+          Now
+        </Button>
+      </div>
+      <div className="time-now">
+        <TimeInput
+          text="End"
+          required
+          disabled={busy}
+          value={form.endTime}
+          onChange={(event) => onPatch({ endTime: event.target.value })}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          aria-label="Set end to now"
+          onClick={() => onPatch({ endTime: serviceClock() })}
+        >
+          Now
+        </Button>
+      </div>
       <label>
         Status
         <NativeSelect
