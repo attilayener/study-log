@@ -1,23 +1,16 @@
 import { type AttemptDraft, codingLimits, type Result, resultLabels } from './coding';
-import { Checkbox } from './components/ui/checkbox';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
-import { DateInput, TimeInput } from './picker-fields';
+import { DateInput } from './picker-fields';
 
 // The fields of one attempt, shared by the new-problem form, the add-attempt form and the editor.
-// `idPrefix` keeps the ids of two forms on one screen apart. A study log can only be asked for
-// when `withLog` is set: an edit never changes a log made earlier.
 export function AttemptFields({
   draft,
-  idPrefix,
   busy,
-  withLog,
   onChange,
 }: {
   draft: AttemptDraft;
-  idPrefix: string;
   busy: boolean;
-  withLog: boolean;
   onChange: (change: Partial<AttemptDraft>) => void;
 }) {
   return (
@@ -52,15 +45,6 @@ export function AttemptFields({
           onChange={(event) => onChange({ language: event.target.value })}
         />
       </label>
-      <label>
-        Minutes spent
-        <Input
-          inputMode="numeric"
-          disabled={busy}
-          value={draft.minutes}
-          onChange={(event) => onChange({ minutes: event.target.value })}
-        />
-      </label>
       <label className="wide">
         Notes
         <Input
@@ -70,27 +54,6 @@ export function AttemptFields({
           onChange={(event) => onChange({ notes: event.target.value })}
         />
       </label>
-      {withLog && (
-        <div className="wide coding-log-option">
-          <div className="coding-checkbox">
-            <Checkbox
-              id={`${idPrefix}-log`}
-              disabled={busy}
-              checked={draft.logOn}
-              onCheckedChange={(checked) => onChange({ logOn: checked === true })}
-            />
-            <label htmlFor={`${idPrefix}-log`}>Also record a study log</label>
-          </div>
-          {draft.logOn && (
-            <TimeInput
-              text="Study log start time"
-              disabled={busy}
-              value={draft.startTime}
-              onChange={(event) => onChange({ startTime: event.target.value })}
-            />
-          )}
-        </div>
-      )}
     </>
   );
 }

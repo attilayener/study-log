@@ -17,9 +17,7 @@ export type Attempt = {
   date: string;
   result: Result;
   language: string;
-  minutes: number | null;
   notes: string;
-  studyLogId: number | null;
 };
 
 export type ProblemRow = {
@@ -34,7 +32,6 @@ export type ProblemRow = {
   // From LeetCode for LeetCode problems (#370).
   difficulty: 'Easy' | 'Medium' | 'Hard' | null;
   attemptCount: number;
-  totalMinutes: number;
   lastAttemptDate: string | null;
   lastResult: Result | null;
 };
@@ -47,53 +44,25 @@ export type AttemptDraft = {
   date: string;
   result: Result;
   language: string;
-  minutes: string;
   notes: string;
-  logOn: boolean;
-  startTime: string;
 };
 
 export const emptyAttempt = (date: string): AttemptDraft => ({
   date,
   result: 'solved',
   language: '',
-  minutes: '',
   notes: '',
-  logOn: false,
-  startTime: '',
 });
 
 export const draftOf = (attempt: Attempt): AttemptDraft => ({
   date: attempt.date,
   result: attempt.result,
   language: attempt.language,
-  minutes: attempt.minutes === null ? '' : String(attempt.minutes),
   notes: attempt.notes,
-  logOn: false,
-  startTime: '',
 });
 
-// A message when the draft cannot be sent, so the form says why before asking the server.
-export function attemptIssue(draft: AttemptDraft, withLog = true) {
-  const minutes = draft.minutes.trim();
-  if (minutes && !/^\d+$/.test(minutes)) return 'The minutes must be a whole number from 1 to 1439';
-  if (minutes && (Number(minutes) < 1 || Number(minutes) > 1439))
-    return 'The minutes must be a whole number from 1 to 1439';
-  if (withLog && draft.logOn && !minutes) return 'Enter the minutes to also record a study log';
-  if (withLog && draft.logOn && !draft.startTime) return 'Enter the start time of the study log';
-  return undefined;
-}
-
-export function attemptBody(draft: AttemptDraft, withLog = true) {
-  const minutes = draft.minutes.trim();
-  return {
-    date: draft.date,
-    result: draft.result,
-    language: draft.language,
-    minutes: minutes ? Number(minutes) : null,
-    notes: draft.notes,
-    ...(withLog && draft.logOn ? { studyLog: { startTime: draft.startTime } } : {}),
-  };
+export function attemptBody(draft: AttemptDraft) {
+  return { date: draft.date, result: draft.result, language: draft.language, notes: draft.notes };
 }
 
 export type Filters = { site: '' | Site; result: '' | Result; q: string };
@@ -129,7 +98,7 @@ export type SolvedProblem = {
 export type ImportResult = { added: number; skipped: number; total: number };
 
 // What the Coding screen shows at the top (#427): the same figures as GET /api/coding/summary.
-export type Period = { attempts: number; solved: number; minutes: number };
+export type Period = { attempts: number; solved: number };
 export type CodingSummary = { today: Period; week: Period; streak: number; lastLanguage: string };
 
 // A problem typed or pasted into the quick log that is not recorded yet: a Baekjoon number, a
@@ -157,7 +126,6 @@ export function fallbackTitle({ site, problemKey }: { site: Site; problemKey: st
     .join(' ');
 }
 
-export const minutePresets = ['10', '20', '30', '45', '60'] as const;
 const commonLanguages = ['Python', 'C++', 'Java', 'JavaScript'] as const;
 
 // The language choices: the one used last first, then the usual ones.

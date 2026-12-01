@@ -84,8 +84,6 @@ export function CodingProblems({
   const changeFilter = (field: keyof Filters) => (event: { target: { value: string } }) =>
     setFilters((current) => ({ ...current, [field]: event.target.value }));
 
-  const invalid = (text: string) => setNotice({ kind: 'alert', text });
-
   // Reads from solved.ac without changing anything saved, so it only needs the one-at-a-time guard.
   const lookup = async (number: string): Promise<SolvedProblem | undefined> => {
     nameNext('lookup');
@@ -158,7 +156,6 @@ export function CodingProblems({
           action={action}
           spinning={action === 'add-problem'}
           onSubmit={addProblem}
-          onInvalid={invalid}
           onLookup={lookup}
         />
       </section>
@@ -256,7 +253,7 @@ export function CodingProblems({
                   {problem.attemptCount === 0
                     ? 'No attempts'
                     : `${problem.attemptCount} ${problem.attemptCount === 1 ? 'attempt' : 'attempts'}, ` +
-                      `${problem.totalMinutes} min, latest ${problem.lastAttemptDate}: ` +
+                      `latest ${problem.lastAttemptDate}: ` +
                       (problem.lastResult ? resultLabels[problem.lastResult] : '')}
                 </p>
                 <div className="log-actions">
@@ -299,7 +296,6 @@ export function CodingProblems({
                     busy={busy}
                     action={action}
                     change={change}
-                    onInvalid={invalid}
                   />
                 )}
               </li>

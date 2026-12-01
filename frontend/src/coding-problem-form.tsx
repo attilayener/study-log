@@ -3,7 +3,6 @@ import { useState } from 'react';
 import {
   attemptBody,
   type AttemptDraft,
-  attemptIssue,
   codingLimits,
   emptyAttempt,
   type Site,
@@ -25,7 +24,6 @@ export function CodingProblemForm({
   action,
   spinning,
   onSubmit,
-  onInvalid,
   onLookup,
 }: {
   today: string;
@@ -33,7 +31,6 @@ export function CodingProblemForm({
   action: string | undefined;
   spinning: boolean;
   onSubmit: (body: object) => Promise<boolean>;
-  onInvalid: (message: string) => void;
   // Reads a Baekjoon problem from solved.ac; resolves to undefined when it could not.
   onLookup: (number: string) => Promise<SolvedProblem | undefined>;
 }) {
@@ -47,8 +44,6 @@ export function CodingProblemForm({
 
   const submit = async (event: { preventDefault(): void }) => {
     event.preventDefault();
-    const issue = attemptIssue(draft);
-    if (issue) return onInvalid(issue);
     const saved = await onSubmit({
       site,
       problemKey,
@@ -150,9 +145,7 @@ export function CodingProblemForm({
       </label>
       <AttemptFields
         draft={draft}
-        idPrefix="coding-new"
         busy={busy}
-        withLog
         onChange={(change) => setDraft((current) => ({ ...current, ...change }))}
       />
       <div className="actions wide">
