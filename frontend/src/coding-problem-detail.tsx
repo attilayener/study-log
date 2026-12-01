@@ -1,13 +1,6 @@
 import { useState } from 'react';
 
-import {
-  type Attempt,
-  attemptBody,
-  draftOf,
-  emptyAttempt,
-  type ProblemRow,
-  resultLabels,
-} from './coding';
+import { type Attempt, attemptBody, draftOf, emptyAttempt, resultLabels } from './coding';
 import { AttemptFields } from './coding-attempt-fields';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
@@ -29,7 +22,7 @@ export function CodingProblemDetail({
   action,
   change,
 }: {
-  problem: ProblemRow;
+  problem: { id: number; title: string };
   today: string;
   busy: boolean;
   action: string | undefined;

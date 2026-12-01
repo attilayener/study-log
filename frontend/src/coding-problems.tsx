@@ -2,35 +2,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useBusy } from './busy';
-import {
-  type Filters,
-  type ImportResult,
-  listPath,
-  type ProblemRow,
-  type Result,
-  resultLabels,
-  type Site,
-  siteLabels,
-  type SolvedProblem,
-  tierLabel,
-} from './coding';
+import { type ImportResult, type SolvedProblem } from './coding';
 import { CodingGoalDay } from './coding-goal-day';
 import { CodingGoals } from './coding-goals';
-import { CodingProblemDetail } from './coding-problem-detail';
 import { CodingProblemForm } from './coding-problem-form';
-import { CodingQuickLog } from './coding-quick-log';
+import { CodingProblemTable } from './coding-problem-table';
 import { Button } from './components/ui/button';
-import { ConfirmDialog } from './components/ui/confirm-dialog';
-import { Input } from './components/ui/input';
-import { NativeSelect } from './components/ui/native-select';
 import { type RequestError, requestJson } from './lib/api';
-import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
+import { apiKey, useApiMutation } from './lib/query';
+import { ButtonSpinner } from './loading';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
-// The coding problem log (#368): add a problem with its first attempt, list and filter the
-// problems, and open one to see, add, edit and delete its attempts.
+// The coding problem log (#368): the problems as tables by difficulty with the status set from the
+// row (#555), add a problem with its first attempt, and the imports.
 export function CodingProblems({
   today,
   onChange,
@@ -40,16 +25,8 @@ export function CodingProblems({
   onChange?: () => void;
 }) {
   const client = useQueryClient();
-  const [filters, setFilters] = useState<Filters>({ site: '', result: '', q: '' });
-  const [openId, setOpenId] = useState<number>();
   const [notice, setNotice] = useState<Notice>(undefined);
   const { busy, action, nameNext, begin, end } = useBusy();
-
-  const path = listPath(filters);
-  const list = useApiQuery<{ problems: ProblemRow[] }>(apiKey('/api/coding', 'list', path), path, {
-    staleTime: 0,
-  });
-  const problems = list.data?.problems;
 
   const send = useApiMutation<unknown, { path: string; method: string; body?: object }>(
     (request) => request,
@@ -80,9 +57,6 @@ export function CodingProblems({
 
   const addProblem = (body: object) =>
     change('add-problem', { path: '/api/coding/problems', method: 'POST', body }, 'Problem added');
-
-  const changeFilter = (field: keyof Filters) => (event: { target: { value: string } }) =>
-    setFilters((current) => ({ ...current, [field]: event.target.value }));
 
   // Reads from solved.ac without changing anything saved, so it only needs the one-at-a-time guard.
   const lookup = async (number: string): Promise<SolvedProblem | undefined> => {
@@ -137,17 +111,7 @@ export function CodingProblems({
         </p>
       )}
       <CodingGoalDay date={today} />
-      <CodingQuickLog today={today} busy={busy} action={action} change={change} />
-      <CodingGoals
-        onChange={onChange}
-        notify={setNotice}
-        onOpenProblem={(item) => {
-          // Shows just that problem with its attempts open, and brings the log into view.
-          setFilters({ site: item.site, result: '', q: item.problemKey });
-          setOpenId(item.problemId ?? undefined);
-          document.getElementById('coding-problems')?.scrollIntoView?.({ block: 'start' });
-        }}
-      />
+      <CodingGoals onChange={onChange} notify={setNotice} />
       <section className="card" aria-label="Add a problem">
         <h2>Add a problem</h2>
         <CodingProblemForm
@@ -188,121 +152,7 @@ export function CodingProblems({
         </div>
       </section>
 
-      <section className="card" id="coding-problems" aria-label="Problems">
-        <h2>Problems</h2>
-        <div className="log-form coding-filters">
-          <label>
-            Site
-            <NativeSelect value={filters.site} onChange={changeFilter('site')}>
-              <option value="">All sites</option>
-              {(Object.keys(siteLabels) as Site[]).map((site) => (
-                <option key={site} value={site}>
-                  {siteLabels[site]}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label>
-            Latest result
-            <NativeSelect value={filters.result} onChange={changeFilter('result')}>
-              <option value="">Any result</option>
-              {(Object.keys(resultLabels) as Result[]).map((result) => (
-                <option key={result} value={result}>
-                  {resultLabels[result]}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label>
-            Search
-            <Input maxLength={50} value={filters.q} onChange={changeFilter('q')} />
-          </label>
-        </div>
-        {list.error ? (
-          <p role="alert" className="error">
-            Could not load the problems: {list.error.message}
-          </p>
-        ) : problems === undefined ? (
-          <Loading label="Loading the problems" />
-        ) : problems.length === 0 ? (
-          <p className="status">No problems yet</p>
-        ) : (
-          <ul className="log-list coding-list">
-            {problems.map((problem) => (
-              <li key={problem.id}>
-                <div className="log-head">
-                  <span className="log-date">
-                    {siteLabels[problem.site]} {problem.problemKey}
-                  </span>
-                  {problem.url ? (
-                    <a href={problem.url} target="_blank" rel="noopener noreferrer">
-                      {problem.title}
-                    </a>
-                  ) : (
-                    <span>{problem.title}</span>
-                  )}
-                </div>
-                {problem.difficulty !== null && <p className="log-memo">{problem.difficulty}</p>}
-                {problem.level !== null && (
-                  <p className="log-memo">
-                    {tierLabel(problem.level)}
-                    {problem.tags.length > 0 && `, ${problem.tags.join(', ')}`}
-                  </p>
-                )}
-                <p className="log-memo">
-                  {problem.attemptCount === 0
-                    ? 'No attempts'
-                    : `${problem.attemptCount} ${problem.attemptCount === 1 ? 'attempt' : 'attempts'}, ` +
-                      `latest ${problem.lastAttemptDate}: ` +
-                      (problem.lastResult ? resultLabels[problem.lastResult] : '')}
-                </p>
-                <div className="log-actions">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-expanded={openId === problem.id}
-                    aria-label={`${problem.title} attempts`}
-                    onClick={() => setOpenId(openId === problem.id ? undefined : problem.id)}
-                  >
-                    {openId === problem.id ? 'Hide attempts' : 'Attempts'}
-                  </Button>
-                  <ConfirmDialog
-                    title="Delete this problem?"
-                    description="Its attempts are deleted too. Study logs made from them stay."
-                    onConfirm={async () => {
-                      const deleted = await change(
-                        'delete-problem',
-                        { path: `/api/coding/problems/${problem.id}`, method: 'DELETE' },
-                        'Problem deleted',
-                      );
-                      if (deleted && openId === problem.id) setOpenId(undefined);
-                    }}
-                    trigger={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        aria-label={`${problem.title} delete`}
-                      >
-                        Delete
-                      </Button>
-                    }
-                  />
-                </div>
-                {openId === problem.id && (
-                  <CodingProblemDetail
-                    problem={problem}
-                    today={today}
-                    busy={busy}
-                    action={action}
-                    change={change}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <CodingProblemTable today={today} busy={busy} action={action} change={change} />
     </div>
   );
 }
