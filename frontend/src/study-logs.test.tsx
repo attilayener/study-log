@@ -207,6 +207,16 @@ const pickedLevel = () => {
 };
 const clearLevel = () =>
   fireEvent.click(within(understanding()).getByRole('button', { name: 'Clear understanding' }));
+// Goal achieved is two radio buttons (#550); pressing the chosen one again clears it.
+const goal = () => within(entryForm()).getByRole('radiogroup', { name: 'Goal achieved' });
+const goalButton = (name: 'Achieved' | 'Not achieved') =>
+  within(goal()).getByRole<HTMLInputElement>('radio', { name });
+const pickedGoal = () => {
+  const checked = within(goal())
+    .getAllByRole<HTMLInputElement>('radio')
+    .filter((radio) => radio.checked);
+  return checked.length === 0 ? null : checked[0].value === 'true';
+};
 const submit = () => fireEvent.submit(entryForm());
 const heading = () => within(entryForm().parentElement!).getByRole('heading', { level: 2 });
 const items = () => screen.queryAllByRole('listitem').filter((li) => li.closest('.log-list'));
@@ -523,9 +533,9 @@ test('fields are locked while a save is in flight', async () => {
   const controls = [
     ...entryForm().querySelectorAll<HTMLElement & { disabled: boolean }>('input, select, textarea'),
   ];
-  expect(controls).toHaveLength(14);
+  expect(controls).toHaveLength(15);
   await waitFor(() =>
-    expect(controls.map((control) => control.disabled)).toEqual(Array(14).fill(true)),
+    expect(controls.map((control) => control.disabled)).toEqual(Array(15).fill(true)),
   );
   release();
   expect(await screen.findByText('Saved')).toHaveAttribute('role', 'status');
@@ -669,7 +679,12 @@ test('the self-assessment is saved with the log and shown in the list', async ()
   pickLevel(2);
   pickLevel(4);
   expect(pickedLevel()).toBe(4);
-  fill('Goal achieved', 'false');
+  expect(pickedGoal()).toBeNull();
+  expect(within(goal()).getAllByRole('radio')).toHaveLength(2);
+  fireEvent.click(goalButton('Achieved'));
+  expect(pickedGoal()).toBe(true);
+  fireEvent.click(goalButton('Not achieved'));
+  expect(pickedGoal()).toBe(false);
   submit();
   await waitFor(() => expect(items()).toHaveLength(1));
   const post = methods(api, 'POST')[0].body as Record<string, unknown>;
@@ -679,7 +694,7 @@ test('the self-assessment is saved with the log and shown in the list', async ()
   expect(item()).not.toHaveTextContent(/Difficult parts/);
   // The next entry starts unanswered.
   expect(pickedLevel()).toBeNull();
-  expect(field('Goal achieved').value).toBe('');
+  expect(pickedGoal()).toBeNull();
   expect(screen.queryByLabelText('Difficult parts')).not.toBeInTheDocument();
 });
 
@@ -690,10 +705,12 @@ test('editing a log fills in and can clear its self-assessment', async () => {
   expect(item()).toHaveTextContent(/Understanding 5\/5 · Goal achieved/);
   await edit();
   expect(pickedLevel()).toBe(5);
-  expect(field('Goal achieved').value).toBe('true');
+  expect(pickedGoal()).toBe(true);
   clearLevel();
   expect(pickedLevel()).toBeNull();
-  fill('Goal achieved', '');
+  // Pressing the chosen button again clears the answer.
+  fireEvent.click(goalButton('Achieved'));
+  expect(pickedGoal()).toBeNull();
   submit();
   await waitFor(() => expect(methods(api, 'PUT')).toHaveLength(1));
   const put = methods(api, 'PUT')[0].body as Record<string, unknown>;
