@@ -14,9 +14,9 @@ import {
   type StudyStatus,
   type StudyType,
   studyTypeLabels,
-  understandingLabels,
 } from './study-logs-data';
 import type { Textbook } from './textbook';
+import { UnderstandingPicker } from './understanding-picker';
 
 // The form that adds a study log or edits one. Each field reports a patch of the form, typed by
 // field, so a text can never land in a number or a choice. The parent owns the form and saves it.
@@ -187,21 +187,11 @@ export function StudyLogFormView({
           ))}
         </NativeSelect>
       </label>
-      <label>
-        Understanding
-        <NativeSelect
-          disabled={busy}
-          value={form.understanding ?? ''}
-          onChange={(event) => onPatch({ understanding: idOf(event.target.value) })}
-        >
-          <option value="">None</option>
-          {Object.entries(understandingLabels).map(([score, label]) => (
-            <option key={score} value={score}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      <UnderstandingPicker
+        disabled={busy}
+        value={form.understanding}
+        onChange={(understanding) => onPatch({ understanding })}
+      />
       {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control -- NativeSelect renders a select. */}
       <label className="half">
         Goal achieved
