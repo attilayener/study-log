@@ -78,7 +78,7 @@
   @apply mt-4;
 }
 .log-form {
-  @apply grid grid-cols-4 gap-4;
+  @apply grid grid-cols-4 items-start gap-4;
 }
 .log-form label {
   @apply grid gap-2 text-body-sm font-medium;

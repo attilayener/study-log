@@ -8,6 +8,7 @@ import {
   studiedLabel,
   type StudyLog,
 } from './study-logs-data';
+import { UnderstandingBar } from './understanding-picker';
 
 const describe = (log: StudyLog) => `${log.studyDate} ${log.startTime}–${log.endTime}`;
 
@@ -44,7 +45,12 @@ export function StudyLogItem({
         {log.studyType === 'review' && <span className="badge">Review</span>}
       </div>
       {log.textbookTitle !== null && <p className="log-studied">{studiedLabel(log)}</p>}
-      {reflectionLabel(log) && <p className="log-studied">{reflectionLabel(log)}</p>}
+      {reflectionLabel(log) && (
+        <p className="log-studied flex flex-wrap items-center gap-2">
+          {log.understanding !== null && <UnderstandingBar level={log.understanding} />}
+          <span>{reflectionLabel(log)}</span>
+        </p>
+      )}
       {log.memo && <Memo text={log.memo} clamp />}
       <div className="log-actions">
         <Button
