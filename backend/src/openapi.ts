@@ -397,6 +397,11 @@ export const operations: Record<string, Operation> = {
       'Read problems or answers from an uploaded PDF or image with Claude, without saving; multipart/form-data with fields file and kind, header X-Requested-With: study-log',
     status: [200, 400, 403, 404, 409, 413, 415, 422, 429, 502, 503],
   },
+  'POST /api/textbooks/:textbookId/contents/:contentId/key-sentences': {
+    summary:
+      'Pick the important sentences (definitions, theorems, properties, key claims, summaries, formulas) out of a section with Claude, without saving; multipart/form-data with a file field (PDF, JPEG or PNG) or a text field, header X-Requested-With: study-log',
+    status: [200, 400, 403, 404, 409, 413, 415, 429, 502, 503, 504],
+  },
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises/bulk': {
     summary: 'Save reviewed problems with their answers into a chapter, all or nothing',
     body: ['ExerciseBulk', exerciseBulkInput],

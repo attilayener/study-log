@@ -29,6 +29,11 @@ import { claudeExtractor, type Extractor } from './extraction.js';
 import { type FileStorage, s3Storage } from './file-storage.js';
 import { type GoogleCalendarClient, googleCalendarClient } from './google-calendar.js';
 import { dataPortalHolidays, type HolidayFetcher } from './holidays.js';
+import {
+  claudeKeySentenceFinder,
+  type KeySentenceFinder,
+  keySentenceRoutes,
+} from './key-sentences.js';
 import { type LeetCodeClient, leetCodeClient } from './leetcode.js';
 import { claudeDrafter, type Drafter } from './retrospective-draft.js';
 import { retrospectiveRoutes } from './retrospectives.js';
@@ -70,6 +75,8 @@ export function createApp(
     linkFetcher?: LinkFetcher;
     linkReader?: LinkReader;
     extractor?: Extractor;
+    // Picks the important sentences of a textbook section (#552); a stand-in in tests.
+    keySentenceFinder?: KeySentenceFinder;
     feedbacker?: Feedbacker;
     holidayFetcher?: HolidayFetcher;
     fileStorage?: FileStorage;
@@ -187,6 +194,10 @@ export function createApp(
   app.use(
     '/api/textbooks/:textbookId/contents/:contentId/exercises',
     contentExerciseRoutes(pool, options.extractor ?? claudeExtractor()),
+  );
+  app.use(
+    '/api/textbooks/:textbookId/contents/:contentId/key-sentences',
+    keySentenceRoutes(pool, options.keySentenceFinder ?? claudeKeySentenceFinder()),
   );
   app.use('/api/textbooks/:textbookId/contents', textbookContentRoutes(pool, fileStorage));
   app.use('/api/textbooks/:textbookId/exercises', textbookExerciseRoutes(pool));

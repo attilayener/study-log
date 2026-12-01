@@ -10,6 +10,7 @@ import type { Feedbacker } from '../src/exercise-feedback.js';
 import type { Extractor } from '../src/extraction.js';
 import type { FileStorage } from '../src/file-storage.js';
 import type { HolidayFetcher } from '../src/holidays.js';
+import type { KeySentenceFinder } from '../src/key-sentences.js';
 import type { LeetCodeClient } from '../src/leetcode.js';
 import type { Drafter } from '../src/retrospective-draft.js';
 import type { SolvedAcClient } from '../src/solvedac.js';
@@ -174,6 +175,7 @@ export async function withApi(
     linkFetcher?: LinkFetcher;
     linkReader?: LinkReader;
     extractor?: Extractor;
+    keySentenceFinder?: KeySentenceFinder;
     feedbacker?: Feedbacker;
     holidayFetcher?: HolidayFetcher;
     fileStorage?: FileStorage;
@@ -203,6 +205,12 @@ export async function withApi(
     // Nor for reading files (#30).
     const extractor: Extractor =
       options.extractor ??
+      (async () => {
+        throw new Error('tests must not call the Claude API');
+      });
+    // Nor for the key sentences of a section (#552).
+    const keySentenceFinder: KeySentenceFinder =
+      options.keySentenceFinder ??
       (async () => {
         throw new Error('tests must not call the Claude API');
       });
@@ -265,6 +273,7 @@ export async function withApi(
       linkFetcher,
       linkReader,
       extractor,
+      keySentenceFinder,
       feedbacker,
       holidayFetcher,
       fileStorage,
