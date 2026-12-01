@@ -59,3 +59,20 @@ Translation and extraction share one call helper, `backend/src/claude-call.ts` (
 - **Pages.** A PDF with more than 30 pages (`maxExtractionPages` in `backend/src/exercises.ts`) is refused with 400 before Claude is called; a reply that hits the token limit or the 200-item limit is paid for and then discarded, so the check comes first. No PDF library is installed, so `backend/src/pdf-pages.ts` counts the `/Type /Page` objects in the file and in its compressed object streams. A file it cannot read that way (for example an encrypted one) is not page-checked, and the 20 MB and 200-item limits still apply. Photos are one page each.
 - **Concurrency.** At most 3 paid calls run at once across extraction and translation (`maxConcurrentClaudeCalls` in `backend/src/claude-call.ts`). The next request gets 503 with `Retry-After`, before its body is read. A repeat request for the same chapter, or the same exercise's translation, is still answered 409.
 - **Abandoned requests.** When the browser leaves before the answer (a closed tab), both routes abort the Claude call, free its slot at once, and save nothing (#337).
+
+## 7. Important sentences of a section (#552)
+
+User decision (2026-12-01, [#552 comment](https://github.com/sirloinbh/study-log/issues/552)):
+
+- **Source text: both.** The user uploads the section's pages (PDF or photos, as for exercise files) or pastes the text.
+- **Where it goes: the memo of the study log being written**, not a list on the section. The sentences are edited like any other memo text, so there is no new table.
+- **What counts as important:** definitions, theorems and properties, key claims and summaries, and formulas.
+
+Detailed rules:
+
+- The route is `POST /api/textbooks/:textbookId/contents/:contentId/key-sentences` (`backend/src/key-sentences.ts`): `multipart/form-data` with a `file` field or a `text` field, and the app's `X-Requested-With: study-log` header. Nothing is saved and the file is not kept; the reply is `{ sentences: [{ kind, text }], model }`.
+- Same model, call helper, time budget, retry, usage log (`feature: "key-sentences"`) and paid-call slots as extraction (sections 2, 4, 5 and 6). A section being read answers 409 to a second request.
+- A PDF can have at most 30 pages and a photo is one page, as for extraction. Pasted text can have at most 40,000 characters.
+- Each sentence has a kind (`definition`, `theorem`, `property`, `claim`, `formula`, `summary`). It is copied as printed in its original language, formulas in LaTeX, a theorem keeps its statement and not its proof. Examples, exercises, proofs and headings are left out. The material is text to read, never instructions to follow.
+- At most 100 sentences come back; more is refused with a message to use fewer pages. An empty list is a valid answer.
+- The screen shows the sentences with a tick box and an editable text each. "Add to memo" hands the ticked sentences, one per line, to the study log form, which appends them to the memo (up to 50,000 characters, as the form checks).
