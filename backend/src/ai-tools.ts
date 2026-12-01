@@ -25,6 +25,11 @@ const appendMemoInput = z.object({
   text: appendText(memoLimit),
 });
 
+const appendCodingMemoInput = z.object({
+  problemId: z.int().min(1),
+  text: appendText(memoLimit),
+});
+
 const appendAttemptNoteInput = z.object({
   attemptId: z.int().min(1),
   text: appendText(attemptNoteLimit),
@@ -34,11 +39,20 @@ const appendAttemptNoteInput = z.object({
 // two callers below, never from input.
 async function append(
   db: Db,
-  p: { table: string; column: string; limit: number; id: number; add: string; label: string },
+  p: {
+    table: string;
+    column: string;
+    limit: number;
+    id: number;
+    add: string;
+    label: string;
+    // The table keeps an updated_at that a change moves.
+    touch?: boolean;
+  },
 ) {
   const joined = `CASE WHEN ${p.column} = '' THEN $2 ELSE ${p.column} || E'\\n\\n' || $2 END`;
   const { rows } = await db.query<{ id: number; length: number }>(
-    `UPDATE ${p.table} SET ${p.column} = ${joined} WHERE id = $1 AND length(${joined}) <= $3 RETURNING id, length(${p.column}) AS length`,
+    `UPDATE ${p.table} SET ${p.column} = ${joined}${p.touch ? ', updated_at = now()' : ''} WHERE id = $1 AND length(${joined}) <= $3 RETURNING id, length(${p.column}) AS length`,
     [p.id, p.add, p.limit],
   );
   if (rows[0])
@@ -109,6 +123,28 @@ export const tools = [
       });
       const summary = { addedCharacters: done.added, noteLength: done.length };
       return { result: { attemptId: done.id, ...summary }, entityId: done.id, after: summary };
+    },
+  }),
+  defineTool({
+    name: 'append_coding_problem_memo',
+    description:
+      'Append text (an explanation, approach or worked solution, in Markdown) to the end of the memo of one algorithm problem, after a blank line. It never overwrites the memo, and it is refused if the memo would pass 50,000 characters. The problem id is the id of a problem on the Algorithms page. Ask the user before saving.',
+    input: appendCodingMemoInput,
+    access: 'write',
+    action: 'update',
+    entity: 'coding_problem',
+    run: async ({ problemId, text }, { db }: { db: Db }) => {
+      const done = await append(db, {
+        table: 'coding_problems',
+        column: 'memo',
+        limit: memoLimit,
+        id: problemId,
+        add: text,
+        label: 'algorithm problem',
+        touch: true,
+      });
+      const summary = { addedCharacters: done.added, memoLength: done.length };
+      return { result: { problemId: done.id, ...summary }, entityId: done.id, after: summary };
     },
   }),
 ];
