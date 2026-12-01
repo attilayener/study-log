@@ -15,6 +15,7 @@ const sheets = [
     tooLong: false,
     preview: [],
     mapping: {},
+    summary: false,
   },
   {
     name: '문제목록',
@@ -23,6 +24,16 @@ const sheets = [
     tooLong: false,
     preview: [['1', '2557', 'Hello World', '']],
     mapping: { order: 0, key: 1, title: 2, status: 3 },
+    summary: false,
+  },
+  {
+    name: '단계별요약',
+    headers: ['단계', '분야', '순서', '먼저 익힐 것'],
+    rowCount: 51,
+    tooLong: false,
+    preview: [['1단계', '조건문', '15~21', 'if / elif / else']],
+    mapping: {},
+    summary: true,
   },
 ];
 const plan = {
@@ -45,6 +56,7 @@ function server(lists: GoalListRow[] = []) {
   const answer = ({ method, path }: Sent): Answer | undefined => {
     if (path === '/api/coding/goals' && method === 'GET') return { body: { lists } };
     if (path === '/api/coding/goals/inspect') return { body: { sheets } };
+    if (path === '/api/coding/goals/summary') return { status: 200, body: { topics: 51 } };
     if (path === '/api/coding/goals/import') return { status: 200, body: { id: 1, plan } };
     const one = path.match(/^\/api\/coding\/goals\/(\d+)$/);
     if (one && method === 'DELETE') {
@@ -201,5 +213,24 @@ describe('goal list import', () => {
     expect(suggestedListName('goals.xlsx', '문제목록', 1)).toBe('goals');
     expect(suggestedListName('goals.xlsx', '문제목록', 2)).toBe('goals - 문제목록');
     expect(suggestedListName('.xlsx', 'a', 1)).toBe('Goal list');
+  });
+});
+
+describe('stage summary sheet', () => {
+  test('the summary sheet is sent as topic notes, not mapped as problems', async () => {
+    const api = server();
+    render(<Screen />);
+    const card = await attach();
+    fireEvent.change(within(card).getByLabelText('Sheet'), { target: { value: '단계별요약' } });
+    expect(within(card).queryByLabelText('Problem number')).toBeNull();
+    expect(within(card).getByText(/This sheet is the stage summary/)).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Import the topic notes' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('Imported 51 topic notes'),
+    );
+    const sent = api.requests.find((r) => r.path === '/api/coding/goals/summary');
+    expect(sent?.method).toBe('POST');
+    expect(sent?.headers).toMatchObject({ 'x-requested-with': 'study-log' });
+    expect(api.requests.some((r) => r.path === '/api/coding/goals/import')).toBe(false);
   });
 });

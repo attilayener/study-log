@@ -27,14 +27,15 @@ const row = (n: number, extra: Partial<TableRow> = {}): TableRow => ({
   problemId: null,
   attemptCount: 0,
   hasCode: false,
+  whenToSolve: '',
   status: null,
   solvedOn: null,
   ...extra,
 });
 
-function server(problems: TableRow[]) {
+function server(problems: TableRow[], notes: unknown[] = []) {
   return fakeApi(({ path, method }: Sent): Answer | undefined => {
-    if (path === '/api/coding/table') return { body: { problems } };
+    if (path === '/api/coding/table') return { body: { problems, notes } };
     if (path === '/api/coding/goals') return { body: { lists: [] } };
     if (path.startsWith('/api/coding/goals/today')) return { body: { date: today, lists: [] } };
     if (method === 'POST') return { status: 201, body: { attempt: {} } };
@@ -435,5 +436,52 @@ describe('answer code', () => {
     );
     await waitFor(() => expect(written).toEqual([code]));
     expect(await screen.findByText('Code copied')).toBeTruthy();
+  });
+});
+
+describe('stage progress and when to solve', () => {
+  const stageRows = [
+    row(1, { stage: '1단계', topic: '입출력', status: 'solved', problemId: 1 }),
+    row(2, { stage: '1단계', topic: '입출력', status: 'partial', problemId: 2 }),
+    row(3, { stage: '1단계', topic: '조건문' }),
+    row(4, { stage: '2단계', topic: '배열', status: 'failed', problemId: 4 }),
+    row(5, { stage: '', topic: '', order: null }),
+  ];
+  const notes = [{ stage: '1단계', topic: '조건문', learnFirst: 'if / elif / else' }];
+
+  test('each stage shows done, solve again and total, and its topics show what to learn first', async () => {
+    server(stageRows, notes);
+    render(<CodingProblems today={today} />);
+    const panel = await screen.findByLabelText('Stage progress');
+    const first = within(panel).getByRole('progressbar', { name: '1단계 progress' });
+    expect(first.getAttribute('aria-valuetext')).toBe('1 done, 1 to solve again, 3 in all');
+    expect(first.getAttribute('aria-valuenow')).toBe('1');
+    expect(first.getAttribute('aria-valuemax')).toBe('3');
+    expect(
+      within(panel)
+        .getByRole('progressbar', { name: '2단계 progress' })
+        .getAttribute('aria-valuetext'),
+    ).toBe('0 done, 0 to solve again, 1 in all');
+    // A problem without a stage is not counted in any stage.
+    expect(within(panel).getAllByRole('progressbar')).toHaveLength(2);
+    const topics = panel.querySelectorAll('.coding-stage-topics li');
+    expect(topics[0]?.textContent).toContain('입출력');
+    expect(topics[0]?.textContent).toContain('1 done, 1 to solve again, 2 in all');
+    expect(topics[0]?.textContent).not.toContain('Learn first');
+    expect(topics[1]?.textContent).toContain('Learn first: if / elif / else');
+  });
+
+  test('no stage panel when the problems have no stage', async () => {
+    server([row(1, { stage: '', topic: '' })]);
+    render(<CodingProblems today={today} />);
+    await screen.findByRole('table', { name: /problems/ });
+    expect(screen.queryByLabelText('Stage progress')).toBeNull();
+  });
+
+  test('an extra problem shows when it is good to solve', async () => {
+    server([row(1, { whenToSolve: "3단계 '정렬' 뒤" }), row(2)]);
+    render(<CodingProblems today={today} />);
+    expect(await screen.findByText("Solve it after: 3단계 '정렬' 뒤")).toBeTruthy();
+    expect(screen.getAllByText(/Solve it after/)).toHaveLength(1);
   });
 });

@@ -4,7 +4,7 @@ import { z } from 'zod/v4';
 
 import { auditChange } from './audit-log.js';
 import { codingSummary } from './coding-summary.js';
-import { codingTable } from './coding-table.js';
+import { codingTable, topicNotes } from './coding-table.js';
 import { calendarDate } from './dates.js';
 import { inTransaction, likePattern } from './sql.js';
 import { parseId } from './standard/http.js';
@@ -253,7 +253,7 @@ export function codingRoutes(pool: Pool, today: () => string) {
 
   // The problem tables (#555): goal list items and recorded problems, once each.
   router.get('/table', async (_req, res) => {
-    res.json({ problems: await codingTable(pool) });
+    res.json({ problems: await codingTable(pool), notes: await topicNotes(pool) });
   });
 
   // Today's and this week's attempts, the streak and the language last used (#427).

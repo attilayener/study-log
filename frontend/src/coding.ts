@@ -33,6 +33,8 @@ export type TableRow = {
   order: number | null;
   stage: string;
   topic: string;
+  // When an extra problem is good to solve, or empty.
+  whenToSolve: string;
   // The row in the problem log, once the problem has one.
   problemId: number | null;
   attemptCount: number;
@@ -42,6 +44,9 @@ export type TableRow = {
   status: Result | null;
   solvedOn: string | null;
 };
+
+// What to learn first for a stage and topic, from the stage summary sheet.
+export type TopicNote = { stage: string; topic: string; learnFirst: string };
 
 // The marks of the status column: O solved alone, △ solved after reading a solution (solve it
 // again), X not solved. The attempt results they are stored as are in `markResult`.
@@ -134,6 +139,7 @@ export const goalFields = [
   'group',
   'order',
   'targetDate',
+  'whenToSolve',
   'status',
   'solvedDate',
   'note',
@@ -149,6 +155,7 @@ export const goalFieldLabels: Record<GoalField, string> = {
   group: 'Stage',
   order: 'Order',
   targetDate: 'Target date',
+  whenToSolve: 'When to solve',
   status: 'Done mark (O, △, X)',
   solvedDate: 'Solved date',
   note: 'Note',
@@ -162,6 +169,8 @@ export type InspectedSheet = {
   tooLong: boolean;
   preview: string[][];
   mapping: GoalMapping;
+  // The stage summary sheet: imported as topic notes, not as problems.
+  summary: boolean;
 };
 export type GoalPlan = {
   listExists: boolean;

@@ -149,6 +149,21 @@ export function CodingGoals({
       onChange?.();
     });
 
+  const importNotes = () =>
+    run('notes', async () => {
+      const data = new FormData();
+      data.append('file', file as File);
+      data.append('sheet', sheetName);
+      const result = await requestForm<{ topics: number }>('/api/coding/goals/summary', data, {
+        headers: header,
+      });
+      setNotice({ kind: 'status', text: `Imported ${plural(result.topics, 'topic note')}` });
+      setFile(undefined);
+      setSheets([]);
+      await client.invalidateQueries({ queryKey: apiKey('/api/coding') });
+      onChange?.();
+    });
+
   const remove = (list: GoalListRow) =>
     run('delete', async () => {
       await requestJson(`/api/coding/goals/${list.id}`, { method: 'DELETE' });
@@ -166,6 +181,27 @@ export function CodingGoals({
     });
   };
 
+  const sheetPicker =
+    file && sheets.length > 1 ? (
+      <label>
+        Sheet
+        <NativeSelect
+          disabled={busy}
+          value={sheetName}
+          onChange={(event) => {
+            const picked = sheets.find((s) => s.name === event.target.value);
+            if (picked) choose(picked, file, sheets.length);
+          }}
+        >
+          {sheets.map((s) => (
+            <option key={s.name} value={s.name}>
+              {s.name} ({plural(s.rowCount, 'row')})
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+    ) : null;
+
   const needsKey = mapping.key === undefined && mapping.url === undefined;
 
   return (
@@ -178,27 +214,25 @@ export function CodingGoals({
         disabled={busy}
         onFile={(picked) => void pickFile(picked)}
       />
-      {file && sheet && (
+      {file && sheet?.summary && (
         <div className="log-form coding-goal-map">
-          {sheets.length > 1 && (
-            <label>
-              Sheet
-              <NativeSelect
-                disabled={busy}
-                value={sheetName}
-                onChange={(event) => {
-                  const picked = sheets.find((s) => s.name === event.target.value);
-                  if (picked) choose(picked, file, sheets.length);
-                }}
-              >
-                {sheets.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name} ({plural(s.rowCount, 'row')})
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-          )}
+          {sheetPicker}
+          <p className="wide status">
+            This sheet is the stage summary: it gives the notes of what to learn first for each
+            stage and topic. They show under Stage progress on the Problems list. Sending it again
+            updates the notes.
+          </p>
+          <div className="wide actions">
+            <Button type="button" disabled={busy} onClick={() => void importNotes()}>
+              <ButtonSpinner when={action === 'notes'} />
+              Import the topic notes
+            </Button>
+          </div>
+        </div>
+      )}
+      {file && sheet && !sheet.summary && (
+        <div className="log-form coding-goal-map">
+          {sheetPicker}
           <label>
             List name
             <Input
@@ -259,7 +293,8 @@ export function CodingGoals({
           </fieldset>
           <p className="wide status">
             On the first import, rows marked O or △ with a solved date are also added as attempts
-            (solved and partly solved). A later import never adds attempts.
+            (solved and partly solved), and a note cell becomes the problem memo. A later import
+            never adds attempts or changes a memo.
           </p>
           {sheet.tooLong && (
             <p className="wide error" role="alert">

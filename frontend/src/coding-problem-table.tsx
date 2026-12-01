@@ -9,6 +9,7 @@ import {
   tierGroupOf,
   tierGroups,
   tierLabel,
+  type TopicNote,
 } from './coding';
 import { CodingProblemCode } from './coding-problem-code';
 import { type Change, CodingProblemDetail } from './coding-problem-detail';
@@ -18,6 +19,7 @@ import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
+import { CodingStageProgress } from './coding-stage-progress';
 import { Loading } from './loading';
 
 const rowKey = (row: Pick<TableRow, 'site' | 'problemKey'>) => `${row.site}:${row.problemKey}`;
@@ -37,7 +39,7 @@ export function CodingProblemTable({
   action: string | undefined;
   change: Change;
 }) {
-  const table = useApiQuery<{ problems: TableRow[] }>(
+  const table = useApiQuery<{ problems: TableRow[]; notes?: TopicNote[] }>(
     apiKey('/api/coding', 'table'),
     '/api/coding/table',
     { staleTime: 0 },
@@ -96,6 +98,7 @@ export function CodingProblemTable({
   return (
     <section className="card" id="coding-problems" aria-label="Problems">
       <h2>Problems</h2>
+      {all && <CodingStageProgress rows={all} notes={table.data?.notes ?? []} />}
       <div className="log-form coding-filters">
         <label>
           Stage
@@ -258,6 +261,9 @@ function ProblemTableRow({
         <td className="coding-no">{row.problemKey}</td>
         <th scope="row" className="coding-title">
           {row.title}
+          {row.whenToSolve && (
+            <span className="coding-when status">Solve it after: {row.whenToSolve}</span>
+          )}
         </th>
         <td className="coding-tier-cell">{tierLabel(row.level) ?? 'Unrated'}</td>
         <td className="coding-status">

@@ -8,6 +8,8 @@ import {
   parseLevel,
   parseStatus,
   problemFromUrl,
+  readSummary,
+  summaryColumns,
 } from '../src/coding-goal-import.js';
 
 const header = [
@@ -56,6 +58,8 @@ test('the extra-problems sheet maps its own number column to the order, not the 
   assert.equal(mapping.key, 2);
   assert.equal(mapping.title, 3);
   assert.equal(mapping.url, 7);
+  // "풀기 좋은 시점" (when to solve) is its own field (#558); "맞힌 사람 수" (solvers) has none.
+  assert.equal(mapping.whenToSolve, 6);
 });
 
 test('English headers are guessed too, and a column is used once', () => {
@@ -138,6 +142,8 @@ test('rows become items in order, with the tier, stage and topic', () => {
     topic: '입출력',
     level: 1,
     targetDate: null,
+    whenToSolve: '',
+    note: '',
     position: 1,
     attempt: null,
   });
@@ -227,4 +233,115 @@ test('a LeetCode list takes slugs, and a link overrides the list site', () => {
     ],
   );
   assert.equal(skipped.length, 1);
+});
+
+// The exact headers and a few rows of the user's curriculum file (#558).
+const extraHeader = [
+  '번호',
+  '분야',
+  '문제 번호',
+  '문제 제목',
+  '난이도',
+  '맞힌 사람 수',
+  '풀기 좋은 시점',
+  '링크',
+  '완료',
+  '풀이 날짜',
+  '메모',
+];
+const summaryHeader = [
+  '단계',
+  '분야',
+  '순서',
+  '문제 수',
+  '먼저 익힐 것 (파이썬 문법·개념)',
+  '완료',
+  '다시 풀기(△)',
+  '진행률',
+];
+
+test('the extra problems keep "when to solve", and a memo cell is read as the note', () => {
+  const mapping = guessMapping(extraHeader);
+  const { items, skipped } = mapRows(
+    [
+      extraHeader,
+      [
+        '1',
+        '문법 기초',
+        '10718',
+        'We love kriii',
+        '브론즈 5',
+        '186458',
+        '1단계 진행 중',
+        'https://www.acmicpc.net/problem/10718',
+        '',
+        '',
+        '',
+      ],
+      [
+        '2',
+        '정렬',
+        '2750',
+        '수 정렬하기',
+        '브론즈 1',
+        '1',
+        "3단계 '정렬' 뒤",
+        '',
+        'O',
+        '2026-12-02',
+        '## 풀이\n\n```python\nprint(1)\n```',
+      ],
+    ],
+    mapping,
+    'baekjoon',
+  );
+  assert.deepEqual(skipped, []);
+  assert.equal(items[0]!.whenToSolve, '1단계 진행 중');
+  assert.equal(items[0]!.group, '');
+  assert.equal(items[0]!.topic, '문법 기초');
+  assert.equal(items[1]!.whenToSolve, "3단계 '정렬' 뒤");
+  assert.equal(
+    items[1]!.note,
+    '## 풀이\n\n```python\nprint(1)\n```',
+    'the memo keeps its Markdown',
+  );
+  assert.deepEqual(items[1]!.attempt, {
+    result: 'solved',
+    date: '2026-12-02',
+    notes: items[1]!.note,
+  });
+});
+
+test('the stage summary sheet gives one "learn first" note per stage and topic', () => {
+  assert.deepEqual(summaryColumns(summaryHeader), { stage: 0, topic: 1, learn: 4, order: 2 });
+  assert.equal(summaryColumns(header), undefined, 'a problem sheet is not a summary');
+  assert.equal(summaryColumns(extraHeader), undefined);
+  const notes = readSummary([
+    summaryHeader,
+    [
+      '1단계',
+      '입출력과 사칙연산',
+      '1~14',
+      '14',
+      'print(), input(), map(int, input().split())',
+      '',
+      '',
+      '',
+    ],
+    ['1단계', '조건문', '15~21', '7', 'if / elif / else', '', '', ''],
+    ['1단계', '조건문', '15~21', '7', 'a repeated topic keeps the first', '', '', ''],
+    ['1단계', '반복문', '22~34', '13', '', '', '', ''],
+    ['합계', '', '', '500', '', '', '', ''],
+    ['추가', '추가문제 시트 (선택)', '', '201', '본 커리큘럼 500문제에 없는 인기 문제', '', '', ''],
+  ]);
+  assert.deepEqual(notes, [
+    {
+      group: '1단계',
+      topic: '입출력과 사칙연산',
+      learnFirst: 'print(), input(), map(int, input().split())',
+      position: 1,
+    },
+    { group: '1단계', topic: '조건문', learnFirst: 'if / elif / else', position: 2 },
+  ]);
+  assert.equal(readSummary([header, ['1']]), undefined);
 });
