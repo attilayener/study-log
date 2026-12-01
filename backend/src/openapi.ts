@@ -9,6 +9,7 @@ import {
   attemptUpdateInput as codingAttemptUpdateInput,
   problemInput,
   problemListQuery,
+  problemMemoInput,
   problemUpdateInput,
 } from './coding-problems.js';
 import { contentSearchQuery } from './content-search.js';
@@ -233,6 +234,11 @@ export const operations: Record<string, Operation> = {
       'Add a problem (site and ID are unique), with a first attempt and optionally a study log',
     body: ['CodingProblem', problemInput],
     status: [201, 400, 409],
+  },
+  'PUT /api/coding/problems/:id/memo': {
+    summary: 'Replace the memo of a problem (Markdown, up to 50000 characters)',
+    body: ['CodingProblemMemo', problemMemoInput],
+    status: [200, 400, 404],
   },
   'PUT /api/coding/problems/:id': {
     summary: 'Change the title and link of a problem',

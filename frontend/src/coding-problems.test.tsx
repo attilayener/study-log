@@ -134,7 +134,7 @@ function server(initial: { problem: Problem; attempts: Attempt[] }[] = []) {
         rows.splice(rows.indexOf(row), 1);
         return { status: 204 };
       }
-      return { body: { problem: row.problem, attempts: row.attempts } };
+      return { body: { problem: { memo: '', ...row.problem }, attempts: row.attempts } };
     }
     const attemptRoute = base.match(/^\/api\/coding\/attempts\/(\d+)$/);
     if (attemptRoute) {

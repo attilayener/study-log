@@ -11,6 +11,7 @@ import {
   tierLabel,
 } from './coding';
 import { type Change, CodingProblemDetail } from './coding-problem-detail';
+import { CodingProblemMemo } from './coding-problem-memo';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
@@ -180,6 +181,7 @@ export function CodingProblemTable({
                       onToggle={() => setOpen(expanded ? undefined : key)}
                       onMark={(result) => void mark(row, result)}
                     >
+                      <CodingProblemMemo row={row} busy={busy} action={action} change={change} />
                       {row.problemId === null ? (
                         <p className="status">No attempts yet. Set a status to start the log.</p>
                       ) : (

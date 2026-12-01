@@ -6991,6 +6991,87 @@
         }
       }
     },
+    "/api/coding/problems/{id}/memo": {
+      "put": {
+        "summary": "Replace the memo of a problem (Markdown, up to 50000 characters)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodingProblemMemo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Input validation failed or a referenced item does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required (no session from the shared sign-in)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request size limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests to an external service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/level/setup": {
       "put": {
         "summary": "Save the Lv0 setup (dates and metrics) while the plan is not fixed",
@@ -7483,6 +7564,10 @@
               "type": "string",
               "pattern": "^[a-z0-9_]{1,50}$"
             }
+          },
+          "memo": {
+            "default": "",
+            "type": "string"
           },
           "attempt": {
             "type": "object",
@@ -8165,6 +8250,17 @@
         },
         "required": [
           "title"
+        ]
+      },
+      "CodingProblemMemo": {
+        "type": "object",
+        "properties": {
+          "memo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "memo"
         ]
       },
       "ExerciseAnswer": {

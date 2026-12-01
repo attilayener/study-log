@@ -75,6 +75,11 @@ function keyIssue(site: CodingSite, key: string) {
   return undefined;
 }
 
+// The memo is kept exactly as sent: Markdown with its line breaks, indentation and code fences.
+const memo = z
+  .string({ error: 'The memo format is invalid' })
+  .refine((value) => value.length <= 50000, 'The memo must be at most 50000 characters');
+
 export const problemInput = z
   .object(
     {
@@ -98,6 +103,7 @@ export const problemInput = z
         })
         .max(30, 'There can be at most 30 tags')
         .default([]),
+      memo: memo.default(''),
       // The first attempt, saved with the problem.
       attempt: attemptInput.optional(),
     },
@@ -111,6 +117,8 @@ export const problemInput = z
     const issue = keyIssue(input.site, input.problemKey);
     if (issue) ctx.addIssue({ code: 'custom', message: issue, path: ['problemKey'] });
   });
+
+export const problemMemoInput = z.object({ memo }, { error: 'Send the memo as a JSON object' });
 
 export const problemUpdateInput = z.object(
   { title, url: link.nullable().default(null) },
@@ -150,7 +158,7 @@ export function defaultUrl(site: CodingSite, key: string) {
 }
 
 const problemColumns = `p.id, p.site, p.problem_key AS "problemKey", p.title, p.url, p.level, p.tags,
-  p.difficulty`;
+  p.difficulty, p.memo`;
 const attemptColumns = `id, attempt_date AS date, result, language, notes`;
 
 const problemNotFound = { error: 'Problem not found' };
@@ -260,10 +268,18 @@ export function codingRoutes(pool: Pool, today: () => string) {
       const created = await inTransaction(pool, async (client) => {
         const url = input.url ?? defaultUrl(input.site, input.problemKey);
         const { rows } = await client.query<Problem & { url: string | null }>(
-          `INSERT INTO coding_problems (site, problem_key, title, url, level, tags)
-           VALUES ($1, $2, $3, $4, $5, $6)
-           RETURNING id, site, problem_key AS "problemKey", title, url, level, tags`,
-          [input.site, input.problemKey, input.title, url, input.level ?? null, input.tags],
+          `INSERT INTO coding_problems (site, problem_key, title, url, level, tags, memo)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           RETURNING id, site, problem_key AS "problemKey", title, url, level, tags, memo`,
+          [
+            input.site,
+            input.problemKey,
+            input.title,
+            url,
+            input.level ?? null,
+            input.tags,
+            input.memo,
+          ],
         );
         const problem = rows[0];
         await auditChange(req, res, client, 'create', 'coding_problem', problem.id, {
@@ -290,6 +306,26 @@ export function codingRoutes(pool: Pool, today: () => string) {
       if (!isDuplicate(error)) throw error;
       res.status(409).json(duplicate);
     }
+  });
+
+  // The memo of a problem (#556), replaced as a whole.
+  router.put('/problems/:id/memo', async (req, res) => {
+    const id = parseId(req.params.id, 'problem');
+    const input = problemMemoInput.parse(req.body);
+    const found = await inTransaction(pool, async (client) => {
+      const { rows } = await client.query(
+        `UPDATE coding_problems p SET memo = $2, updated_at = now() WHERE p.id = $1
+         RETURNING ${problemColumns}`,
+        [id, input.memo],
+      );
+      if (!rows[0]) return undefined;
+      await auditChange(req, res, client, 'update', 'coding_problem', id, {
+        memoLength: input.memo.length,
+      });
+      return rows[0];
+    });
+    if (!found) return void res.status(404).json(problemNotFound);
+    res.json({ problem: found });
   });
 
   // The title and the link; the site and the ID name the problem and stay.
