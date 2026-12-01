@@ -37,7 +37,9 @@ export function KeySentences({
 }: {
   url: string;
   disabled?: boolean;
-  onAdd: (text: string) => void;
+  // Returns a message when the text cannot be added (for example the memo would be too long); the
+  // sentences stay for another try.
+  onAdd: (text: string) => string | void;
   onClose: () => void;
 }) {
   const [source, setSource] = useState<Source>('text');
@@ -48,8 +50,7 @@ export function KeySentences({
   const { busy: working, action, nameNext, begin, end } = useBusy();
   const busy = disabled || working;
 
-  const read = async (event: { preventDefault(): void }) => {
-    event.preventDefault();
+  const read = async () => {
     const form = new FormData();
     if (source === 'file') {
       if (!file) return setNotice({ kind: 'alert', text: 'Choose a PDF or photo first' });
@@ -97,7 +98,8 @@ export function KeySentences({
 
   const add = () => {
     if (!kept.length || empty) return;
-    onAdd(kept.map((row) => row.text.trim()).join('\n'));
+    const refused = onAdd(kept.map((row) => row.text.trim()).join('\n'));
+    if (refused) return setNotice({ kind: 'alert', text: refused });
     setRows(undefined);
     setNotice({
       kind: 'status',
@@ -107,7 +109,8 @@ export function KeySentences({
 
   return (
     <section className="key-sentences" aria-label="Find the important sentences">
-      <form className="log-form" onSubmit={(event) => void read(event)}>
+      {/* Not a <form>: the panel sits inside the study log form, and forms cannot nest. */}
+      <div className="log-form">
         <p className="wide content-form-heading">Find the important sentences</p>
         <p className="wide hint">
           Claude picks out definitions, theorems and properties, key claims and summaries, and
@@ -158,7 +161,7 @@ export function KeySentences({
           />
         )}
         <div className="actions wide">
-          <Button type="submit" disabled={busy}>
+          <Button type="button" disabled={busy} onClick={() => void read()}>
             <ButtonSpinner when={action === 'read'} />
             Find sentences
           </Button>
@@ -166,7 +169,7 @@ export function KeySentences({
             Close
           </Button>
         </div>
-      </form>
+      </div>
       <p role="status" className="status">
         {notice?.kind === 'status' ? notice.text : ''}
       </p>
@@ -194,6 +197,7 @@ export function KeySentences({
                     Sentence
                     <textarea
                       rows={3}
+                      className="field-sizing-content"
                       value={row.text}
                       onChange={(event) => edit(row.key, { text: event.target.value })}
                     />
