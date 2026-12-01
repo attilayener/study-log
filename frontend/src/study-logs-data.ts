@@ -98,6 +98,11 @@ export function previewMinutes(startTime: string, endTime: string) {
   return minutes < 0 ? minutes + 24 * 60 : minutes;
 }
 
+// The current time as "HH:MM" in Asia/Seoul (#548), whatever the browser's time zone is. Pass `now`
+// in tests. Asia/Seoul has no daylight saving time, so a fixed +9 hours is exact.
+export const serviceClock = (now: Date = new Date()): string =>
+  new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(11, 16);
+
 export const crossesMidnight = (startTime: string, endTime: string) =>
   clock.test(startTime) && clock.test(endTime) && endTime < startTime;
 
