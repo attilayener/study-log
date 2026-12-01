@@ -14,12 +14,12 @@ import {
 import { CodingProblemCode } from './coding-problem-code';
 import { type Change, CodingProblemDetail } from './coding-problem-detail';
 import { CodingProblemMemo } from './coding-problem-memo';
+import { CodingStageProgress } from './coding-stage-progress';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
-import { CodingStageProgress } from './coding-stage-progress';
 import { Loading } from './loading';
 
 const rowKey = (row: Pick<TableRow, 'site' | 'problemKey'>) => `${row.site}:${row.problemKey}`;
