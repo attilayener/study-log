@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { languageChoices, parseNewProblem, tierLabel } from './coding';
+import { tierLabel } from './coding';
 import { CodingProblems } from './coding-problems';
 import { type Answer, fakeApi, type Sent } from './test/fake-api';
 import { render } from './test/render';
@@ -34,15 +34,7 @@ type Problem = {
 };
 
 // In-memory coding API: problems with attempts, the latest attempt decides the list's result.
-function server(
-  initial: { problem: Problem; attempts: Attempt[] }[] = [],
-  stats = {
-    today: { attempts: 0, solved: 0 },
-    week: { attempts: 0, solved: 0 },
-    streak: 0,
-    lastLanguage: '',
-  },
-) {
+function server(initial: { problem: Problem; attempts: Attempt[] }[] = []) {
   const rows = initial.map((row) => ({ ...row, attempts: [...row.attempts] }));
   let nextId = 100;
   const summary = (row: (typeof rows)[number]) => {
@@ -58,7 +50,7 @@ function server(
     };
   };
   const answer = ({ method, path, body }: Sent): Answer | undefined => {
-    const [base, query = ''] = path.split('?');
+    const [base] = path.split('?');
     if (base === '/api/coding/solvedac/problems/1000')
       return {
         body: {
@@ -78,25 +70,26 @@ function server(
     if (base === '/api/coding/solvedac/import' && method === 'POST')
       return { body: { added: 2, skipped: 1, total: 3 } };
     const input = body as Record<string, unknown> | undefined;
-    if (base === '/api/coding/summary') return { body: stats };
     if (base === '/api/coding/goals') return { body: { lists: [] } };
-    if (base === '/api/coding/problems' && method === 'GET') {
-      const params = new URLSearchParams(query);
-      const q = params.get('q')?.toLowerCase();
+    if (base === '/api/coding/table')
       return {
         body: {
-          problems: rows
-            .map(summary)
-            .filter(
-              (p) =>
-                (!params.get('site') || p.site === params.get('site')) &&
-                (!params.get('result') || p.lastResult === params.get('result')) &&
-                (!q || p.title.toLowerCase().includes(q) || p.problemKey.includes(q)),
-            )
-            .slice(0, Number(params.get('limit') ?? 50)),
+          problems: rows.map(summary).map((p) => ({
+            site: p.site,
+            problemKey: p.problemKey,
+            title: p.title,
+            url: p.url,
+            level: p.level ?? null,
+            order: null,
+            stage: '',
+            topic: '',
+            problemId: p.id,
+            attemptCount: p.attemptCount,
+            status: p.lastResult,
+            solvedOn: p.lastAttemptDate,
+          })),
         },
       };
-    }
     if (base === '/api/coding/problems' && method === 'POST' && input) {
       const problem = {
         id: nextId++,
@@ -167,6 +160,7 @@ const baekjoon: Problem = {
   problemKey: '1000',
   title: 'A+B',
   url: 'https://www.acmicpc.net/problem/1000',
+  level: 1,
 };
 const first: Attempt = {
   id: 10,
@@ -177,14 +171,20 @@ const first: Attempt = {
 };
 
 describe('coding problem log', () => {
-  test('lists problems with the attempt count and latest result', async () => {
+  test('lists a problem in its tier table with its link, status and attempt count', async () => {
     server([{ problem: baekjoon, attempts: [first] }]);
     render(<CodingProblems today={today} />);
-    expect(await screen.findByText('Baekjoon 1000')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'A+B' }).getAttribute('href')).toBe(
-      'https://www.acmicpc.net/problem/1000',
-    );
-    expect(screen.getByText(/1 attempt, latest 2026-11-20: Not solved/)).toBeTruthy();
+    const bronze = await screen.findByRole('table', { name: 'Bronze problems' });
+    const row = within(bronze).getByRole('row', { name: /A\+B/ });
+    expect(within(row).getByText('1000')).toBeTruthy();
+    expect(within(row).getByText('2026-11-20')).toBeTruthy();
+    expect(
+      within(row).getByRole('link', { name: 'Open Baekjoon 1000 A+B' }).getAttribute('href'),
+    ).toBe('https://www.acmicpc.net/problem/1000');
+    expect(
+      within(row).getByRole('button', { name: 'Not solved: A+B' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(within(row).getByRole('button', { name: 'A+B attempts' }).textContent).toBe('1');
   });
 
   test('adds a problem with its first attempt, and a repeat shows the server message', async () => {
@@ -197,7 +197,7 @@ describe('coding problem log', () => {
     expect(screen.queryByLabelText('Minutes spent')).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Also record a study log' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
-    expect(await screen.findByText('Baekjoon 1000')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'A+B attempts' })).toBeTruthy();
     const post = api.requests.find((r) => r.method === 'POST');
     expect(post?.body).toEqual({
       site: 'baekjoon',
@@ -213,23 +213,6 @@ describe('coding problem log', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/already recorded/);
   });
 
-  test('filters by site and result through the query string', async () => {
-    const api = server([
-      { problem: baekjoon, attempts: [first] },
-      {
-        problem: { id: 2, site: 'leetcode', problemKey: 'two-sum', title: 'Two Sum', url: null },
-        attempts: [{ ...first, id: 11, result: 'solved' }],
-      },
-    ]);
-    render(<CodingProblems today={today} />);
-    await screen.findByText('LeetCode two-sum');
-    fireEvent.change(within(screen.getByLabelText('Problems')).getByLabelText('Site'), {
-      target: { value: 'leetcode' },
-    });
-    await waitFor(() => expect(screen.queryByText('Baekjoon 1000')).toBeNull());
-    expect(api.requests.some((r) => r.path === '/api/coding/problems?site=leetcode')).toBe(true);
-  });
-
   test('opens a problem to add, edit and delete attempts', async () => {
     server([{ problem: baekjoon, attempts: [first] }]);
     render(<CodingProblems today={today} />);
@@ -239,7 +222,9 @@ describe('coding problem log', () => {
 
     // Add a second attempt that solved it.
     fireEvent.click(within(detail).getByRole('button', { name: 'Add attempt' }));
-    await screen.findByText(/2 attempts, latest/);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'A+B attempts' }).textContent).toBe('2'),
+    );
 
     // Edit the first one.
     fireEvent.click(within(detail).getByRole('button', { name: '2026-11-20 attempt edit' }));
@@ -250,12 +235,15 @@ describe('coding problem log', () => {
     // Delete it, with a confirmation.
     fireEvent.click(within(detail).getByRole('button', { name: '2026-11-20 attempt delete' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-    await screen.findByText(/1 attempt, latest/);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'A+B attempts' }).textContent).toBe('1'),
+    );
   });
 
   test('deleting a problem asks first and removes it', async () => {
     server([{ problem: baekjoon, attempts: [first] }]);
     render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'A+B attempts' }));
     fireEvent.click(await screen.findByRole('button', { name: 'A+B delete' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('No problems yet')).toBeTruthy();
@@ -270,7 +258,7 @@ describe('coding problem log', () => {
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Title').value).toBe('A+B'));
     expect(screen.getByText('Bronze V, math, implementation')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add problem' }));
-    await screen.findByText('Baekjoon 1000');
+    await screen.findByRole('button', { name: 'A+B attempts' });
     const post = api.requests.find((r) => r.method === 'POST');
     expect(post?.body).toMatchObject({ level: 1, tags: ['math', 'implementation'] });
   });
@@ -329,7 +317,7 @@ describe('coding problem log', () => {
     ).toBeTruthy();
   });
 
-  test('imports recent LeetCode submissions and shows the difficulty in the list', async () => {
+  test('imports recent LeetCode submissions and says how many were added', async () => {
     const api = server([
       {
         problem: {
@@ -344,158 +332,11 @@ describe('coding problem log', () => {
       },
     ]);
     render(<CodingProblems today={today} />);
-    expect(await screen.findByText('Easy')).toBeTruthy();
+    await screen.findByRole('button', { name: 'Two Sum attempts' });
     fireEvent.click(screen.getByRole('button', { name: 'Import recent LeetCode submissions' }));
     expect(
       await screen.findByText('Imported from LeetCode: 4 added, 0 already recorded'),
     ).toBeTruthy();
     expect(api.requests.some((r) => r.path === '/api/coding/leetcode/import')).toBe(true);
-  });
-});
-
-describe('quick log of a solve', () => {
-  const week = { attempts: 4, solved: 3 };
-  const stats = {
-    today: { attempts: 2, solved: 1 },
-    week,
-    streak: 3,
-    lastLanguage: 'C++',
-  };
-
-  test('shows today, the week and the streak above the form', async () => {
-    server([{ problem: baekjoon, attempts: [first] }], stats);
-    render(<CodingProblems today={today} />);
-    expect(await screen.findByText('Today: 1 solve')).toBeTruthy();
-    expect(screen.getByText('This week: 3 solves')).toBeTruthy();
-    expect(screen.getByText('Streak: 3 days')).toBeTruthy();
-  });
-
-  test('a recent problem is logged with one pick and one save, using the last language', async () => {
-    const api = server([{ problem: baekjoon, attempts: [first] }], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    expect(within(quick).queryByRole('button', { name: 'Save solve' })).toBeNull();
-    fireEvent.click(await within(quick).findByRole('button', { name: 'A+B (1000)' }));
-    expect(within(quick).getByRole('radio', { name: 'C++' }).getAttribute('aria-checked')).toBe(
-      'true',
-    );
-    fireEvent.click(within(quick).getByRole('button', { name: 'Save solve' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Logged A+B: Solved'));
-    const post = api.requests.find((r) => r.method === 'POST');
-    expect(post?.path).toBe('/api/coding/problems/1/attempts');
-    expect(post?.body).toEqual({
-      date: today,
-      result: 'solved',
-      language: 'C++',
-      notes: '',
-    });
-    // The pick is cleared so the next solve starts fresh.
-    expect(within(quick).queryByRole('button', { name: 'Save solve' })).toBeNull();
-  });
-
-  test('the result and language come from choices', async () => {
-    const api = server([{ problem: baekjoon, attempts: [first] }], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    fireEvent.click(await within(quick).findByRole('button', { name: 'A+B (1000)' }));
-    fireEvent.click(within(quick).getByRole('radio', { name: 'Not solved' }));
-    fireEvent.click(within(quick).getByRole('radio', { name: 'Python' }));
-    expect(within(quick).queryByRole('radio', { name: '45 min' })).toBeNull();
-    fireEvent.click(within(quick).getByRole('button', { name: 'Save solve' }));
-    await waitFor(() => expect(api.requests.some((r) => r.method === 'POST')).toBe(true));
-    expect(api.requests.find((r) => r.method === 'POST')?.body).toMatchObject({
-      result: 'failed',
-      language: 'Python',
-    });
-  });
-
-  test('the find hint is short enough for a 390px phone and the field keeps its label', async () => {
-    server([], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    const field = within(quick).getByLabelText('Find a problem');
-    // The 308px field shows about 30 characters at 16px; a longer hint was cut off on a phone.
-    expect((field.getAttribute('placeholder') ?? '').length).toBeLessThanOrEqual(28);
-  });
-
-  test('a Baekjoon number that is not recorded yet is added with its solved.ac title', async () => {
-    const api = server([], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    fireEvent.change(within(quick).getByLabelText('Find a problem'), { target: { value: '1000' } });
-    fireEvent.click(await within(quick).findByRole('button', { name: 'New: Baekjoon 1000' }));
-    fireEvent.click(within(quick).getByRole('button', { name: 'Save solve' }));
-    await waitFor(() => expect(api.requests.some((r) => r.method === 'POST')).toBe(true));
-    expect(api.requests.find((r) => r.method === 'POST')?.body).toMatchObject({
-      site: 'baekjoon',
-      problemKey: '1000',
-      title: 'A+B',
-      attempt: { result: 'solved', language: 'C++' },
-    });
-  });
-
-  test('a LeetCode link makes a new problem with a title from the slug', async () => {
-    const api = server([], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    fireEvent.change(within(quick).getByLabelText('Find a problem'), {
-      target: { value: 'https://leetcode.com/problems/two-sum/description/' },
-    });
-    fireEvent.click(await within(quick).findByRole('button', { name: 'New: LeetCode two-sum' }));
-    fireEvent.click(within(quick).getByRole('button', { name: 'Save solve' }));
-    await waitFor(() => expect(api.requests.some((r) => r.method === 'POST')).toBe(true));
-    expect(api.requests.find((r) => r.method === 'POST')?.body).toMatchObject({
-      site: 'leetcode',
-      problemKey: 'two-sum',
-      title: 'Two Sum',
-    });
-  });
-
-  test('a number that is already recorded offers the recorded problem, not a new one', async () => {
-    server([{ problem: baekjoon, attempts: [first] }], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    fireEvent.change(within(quick).getByLabelText('Find a problem'), { target: { value: '1000' } });
-    expect(await within(quick).findByRole('button', { name: 'A+B (1000)' })).toBeTruthy();
-    expect(within(quick).queryByRole('button', { name: 'New: Baekjoon 1000' })).toBeNull();
-  });
-
-  test('a long pasted link is searched by its problem key and keeps the language order', async () => {
-    const api = server([{ problem: baekjoon, attempts: [first] }], stats);
-    render(<CodingProblems today={today} />);
-    const quick = await screen.findByLabelText('Log a solve');
-    const link = 'https://leetcode.com/problems/longest-substring-without-repeating-characters/';
-    fireEvent.change(within(quick).getByLabelText('Find a problem'), { target: { value: link } });
-    fireEvent.click(
-      await within(quick).findByRole('button', {
-        name: 'New: LeetCode longest-substring-without-repeating-characters',
-      }),
-    );
-    expect(
-      api.requests.some((r) => r.path.endsWith('q=longest-substring-without-repeating-characters')),
-    ).toBe(true);
-    fireEvent.click(within(quick).getByRole('radio', { name: 'Python' }));
-    const names = within(quick)
-      .getAllByRole('radio')
-      .map((radio) => radio.textContent);
-    expect(names.slice(3, 7)).toEqual(['C++', 'Python', 'Java', 'JavaScript']);
-  });
-
-  test('reads a problem from a number or a link, and offers the usual languages', () => {
-    expect(parseNewProblem(' 1000 ')).toEqual({ site: 'baekjoon', problemKey: '1000' });
-    expect(parseNewProblem('https://www.acmicpc.net/problem/2557')).toEqual({
-      site: 'baekjoon',
-      problemKey: '2557',
-    });
-    expect(parseNewProblem('https://leetcode.com/problems/Two-Sum')?.problemKey).toBe('two-sum');
-    expect(parseNewProblem('https://leetcode.com/problems/two-sum/')).toEqual({
-      site: 'leetcode',
-      problemKey: 'two-sum',
-    });
-    expect(parseNewProblem('two sum')).toBeUndefined();
-    expect(parseNewProblem('0')).toBeUndefined();
-    expect(languageChoices('Go')).toEqual(['Go', 'Python', 'C++', 'Java', 'JavaScript']);
-    expect(languageChoices('Python')[0]).toBe('Python');
-    expect(languageChoices('')).toHaveLength(4);
   });
 });

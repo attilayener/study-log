@@ -510,3 +510,81 @@
 .attempt-list li {
   @apply flex items-center justify-between gap-3 px-0 py-1;
 }
+
+/* Algorithm problem tables (#555): one table per tier. At phone width a row is a card of two lines
+   (number and title; tier, status, link, attempts) so the page never scrolls sideways. */
+.coding-tier {
+  @apply mb-5 last:mb-0;
+}
+.coding-tier h3 {
+  @apply mt-0 mb-2 text-body font-semibold;
+}
+.coding-table {
+  @apply w-full border-collapse text-body-sm;
+}
+.coding-table th,
+.coding-table td {
+  @apply border-b border-border px-2 py-1.5 text-left align-middle;
+}
+.coding-table thead th {
+  @apply font-medium text-muted-foreground;
+}
+.coding-table tbody th {
+  @apply font-normal;
+}
+.coding-marks {
+  @apply flex gap-1;
+}
+.coding-open td {
+  @apply bg-muted/30;
+}
+@media (max-width: 640px) {
+  .coding-table,
+  .coding-table tbody {
+    @apply block;
+  }
+  .coding-table thead {
+    @apply sr-only;
+  }
+  .coding-table tr:not(.coding-open) {
+    @apply grid grid-cols-[auto_auto_auto_auto_1fr] items-center gap-x-3 gap-y-1 border-b border-border py-2;
+    grid-template-areas:
+      'no title title title title'
+      'tier status link attempts .'
+      'solved solved solved solved solved';
+  }
+  .coding-table tr.coding-open,
+  .coding-table tr.coding-open td {
+    @apply block;
+  }
+  .coding-table tr:not(.coding-open) > * {
+    @apply border-0 p-0;
+  }
+  .coding-no {
+    grid-area: no;
+  }
+  .coding-title {
+    grid-area: title;
+  }
+  .coding-tier-cell {
+    grid-area: tier;
+  }
+  .coding-status {
+    grid-area: status;
+  }
+  .coding-link {
+    grid-area: link;
+  }
+  .coding-attempts {
+    grid-area: attempts;
+  }
+  .coding-solved-on {
+    grid-area: solved;
+  }
+  .coding-solved-on:empty {
+    @apply hidden;
+  }
+}
+.coding-tier-cell {
+  @apply whitespace-nowrap;
+}

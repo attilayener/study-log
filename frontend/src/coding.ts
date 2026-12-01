@@ -20,21 +20,49 @@ export type Attempt = {
   notes: string;
 };
 
-export type ProblemRow = {
-  id: number;
+// One row of the problem tables (#555): GET /api/coding/table.
+export type TableRow = {
   site: Site;
   problemKey: string;
   title: string;
   url: string | null;
-  // From solved.ac for Baekjoon problems (#369).
   level: number | null;
-  tags: string[];
-  // From LeetCode for LeetCode problems (#370).
-  difficulty: 'Easy' | 'Medium' | 'Hard' | null;
+  // The place in the goal list (curriculum order), or null for a problem no list names.
+  order: number | null;
+  stage: string;
+  topic: string;
+  // The row in the problem log, once the problem has one.
+  problemId: number | null;
   attemptCount: number;
-  lastAttemptDate: string | null;
-  lastResult: Result | null;
+  // The result and the day of the latest attempt.
+  status: Result | null;
+  solvedOn: string | null;
 };
+
+// The marks of the status column: O solved alone, △ solved after reading a solution (solve it
+// again), X not solved. The attempt results they are stored as are in `markResult`.
+export const statusMarks = [
+  { mark: 'O', result: 'solved', label: 'Solved alone' },
+  { mark: '△', result: 'partial', label: 'Solved after reading a solution, solve again' },
+  { mark: 'X', result: 'failed', label: 'Not solved' },
+] as const satisfies readonly { mark: string; result: Result; label: string }[];
+
+export const tierGroups = [
+  'Bronze',
+  'Silver',
+  'Gold',
+  'Platinum',
+  'Diamond',
+  'Ruby',
+  'Unrated',
+] as const;
+export type TierGroup = (typeof tierGroups)[number];
+
+// The table a level belongs to: 1 to 5 Bronze ... 26 to 30 Ruby; no level, 0 or above 30 is Unrated.
+export function tierGroupOf(level: number | null): TierGroup {
+  if (level === null || level < 1 || level > 30) return 'Unrated';
+  return tierGroups[Math.floor((level - 1) / 5)];
+}
 
 // Same limits as the API; the server still validates.
 export const codingLimits = { key: 100, title: 200, url: 500, language: 30, notes: 5000 } as const;
@@ -65,18 +93,6 @@ export function attemptBody(draft: AttemptDraft) {
   return { date: draft.date, result: draft.result, language: draft.language, notes: draft.notes };
 }
 
-export type Filters = { site: '' | Site; result: '' | Result; q: string };
-
-export function listPath(filters: Filters) {
-  const params = [
-    ['site', filters.site],
-    ['result', filters.result],
-    ['q', filters.q.trim()],
-  ].filter(([, value]) => value);
-  const query = params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
-  return query ? `/api/coding/problems?${query}` : '/api/coding/problems';
-}
-
 const tiers = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ruby'];
 const numerals = ['I', 'II', 'III', 'IV', 'V'];
 
@@ -96,42 +112,6 @@ export type SolvedProblem = {
   url: string;
 };
 export type ImportResult = { added: number; skipped: number; total: number };
-
-// What the Coding screen shows at the top (#427): the same figures as GET /api/coding/summary.
-export type Period = { attempts: number; solved: number };
-export type CodingSummary = { today: Period; week: Period; streak: number; lastLanguage: string };
-
-// A problem typed or pasted into the quick log that is not recorded yet: a Baekjoon number, a
-// Baekjoon link or a LeetCode link. Anything else is searched for among the recorded problems.
-export type NewProblem = { site: 'baekjoon' | 'leetcode'; problemKey: string };
-
-export function parseNewProblem(text: string): NewProblem | undefined {
-  const value = text.trim();
-  if (/^[1-9]\d{0,6}$/.test(value)) return { site: 'baekjoon', problemKey: value };
-  const baekjoon = value.match(/^https?:\/\/(?:www\.)?acmicpc\.net\/problem\/([1-9]\d{0,6})\/?$/i);
-  if (baekjoon) return { site: 'baekjoon', problemKey: baekjoon[1] };
-  const leetcode = value.match(
-    /^https?:\/\/(?:www\.)?leetcode\.(?:com|cn)\/problems\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/.*)?$/i,
-  );
-  if (leetcode) return { site: 'leetcode', problemKey: leetcode[1].toLowerCase() };
-  return undefined;
-}
-
-// A title for a problem whose real one is not known: "two-sum" becomes "Two Sum".
-export function fallbackTitle({ site, problemKey }: { site: Site; problemKey: string }) {
-  if (site === 'baekjoon') return `Baekjoon ${problemKey}`;
-  return problemKey
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
-const commonLanguages = ['Python', 'C++', 'Java', 'JavaScript'] as const;
-
-// The language choices: the one used last first, then the usual ones.
-export function languageChoices(last: string) {
-  return [...new Set([last, ...commonLanguages].filter(Boolean))];
-}
 
 // Goal lists imported from an Excel file (#425): the same shapes as /api/coding/goals.
 export const goalFields = [

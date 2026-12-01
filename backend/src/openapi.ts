@@ -215,6 +215,11 @@ export const operations: Record<string, Operation> = {
     summary: 'Delete a goal list and its items; the problem log stays',
     status: [204, 400, 404],
   },
+  'GET /api/coding/table': {
+    summary:
+      'Get every goal list item and recorded problem once with tier, curriculum order, stage, topic, latest status and its day',
+    status: [200],
+  },
   'GET /api/coding/summary': {
     summary: "Today's and this week's attempts, the practice streak and the language last used",
     status: [200],

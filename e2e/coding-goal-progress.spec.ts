@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-// #426: a goal list shows how far it is, a solve logged on the Coding screen moves it at once, and
+// #426: a goal list shows how far it is, a status set on a problem row moves it at once, and
 // the day log shows the goals. Seeded from the same fixture as the import spec.
 const listName = 'E2E progress';
 
@@ -65,26 +65,19 @@ for (const viewport of [
       await expect(
         lists.getByRole('progressbar', { name: `${listName} progress` }).first(),
       ).toHaveAttribute('aria-valuenow', '1');
-      await lists.getByRole('button', { name: `${listName} problems` }).click();
-      const items = page.getByRole('region', { name: `${listName} problems` });
-      await expect(items).toContainText('1 of 4 solved (25%)');
-      await expect(items.getByRole('listitem')).toHaveCount(4);
-      await items.getByLabel('Show').selectOption('left');
-      await expect(items.getByRole('listitem')).toHaveCount(3);
-      await items.getByLabel('Show').selectOption('all');
+      await expect(lists).toContainText('1 of 4 solved (25%)');
+      await expect(page.getByRole('table')).not.toHaveCount(0);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-      // Logging the next goal problem moves the bar at once.
-      const quick = page.getByRole('region', { name: 'Log a solve' });
-      await quick.getByRole('button', { name: 'Next: E2E goal two (9990002)' }).click();
-      await quick.getByRole('button', { name: 'Save solve' }).click();
+      // Marking the next goal problem solved moves the bar at once.
+      await page.getByRole('button', { name: 'Solved alone: E2E goal two' }).click();
       await expect(
-        page.getByRole('status').filter({ hasText: 'Logged E2E goal two' }),
+        page.getByRole('status').filter({ hasText: 'E2E goal two: Solved' }),
       ).toBeVisible();
       await expect(
         lists.getByRole('progressbar', { name: `${listName} progress` }).first(),
       ).toHaveAttribute('aria-valuenow', '2');
-      await expect(items).toContainText('2 of 4 solved (50%)');
+      await expect(lists).toContainText('2 of 4 solved (50%)');
       expect(await overflow(page)).toBeLessThanOrEqual(0);
 
       // The page shows the goal and what was solved today, at its top.

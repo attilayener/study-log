@@ -63,7 +63,7 @@ function Screen() {
     <>
       <p role="status">{notice?.kind === 'status' ? notice.text : ''}</p>
       {notice?.kind === 'alert' && <p role="alert">{notice.text}</p>}
-      <CodingGoals notify={setNotice} onOpenProblem={() => undefined} />
+      <CodingGoals notify={setNotice} />
     </>
   );
 }

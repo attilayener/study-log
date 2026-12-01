@@ -26,6 +26,7 @@ function server(health: { body: object; status?: number }) {
         '/api/coding/problems',
         '/api/coding/problems?limit=6',
         '/api/coding/summary',
+        '/api/coding/table',
         '/api/retrospectives/period',
         '/api/retrospectives',
         '/api/reviews/today',
