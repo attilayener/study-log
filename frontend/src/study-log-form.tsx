@@ -1,6 +1,7 @@
 import { Button } from './components/ui/button';
 import { Checkbox } from './components/ui/checkbox';
 import { NativeSelect } from './components/ui/native-select';
+import { GoalPicker } from './goal-picker';
 import { ButtonSpinner } from './loading';
 import { Memo } from './memo';
 import { DateInput, TimeInput } from './picker-fields';
@@ -192,23 +193,11 @@ export function StudyLogFormView({
         value={form.understanding}
         onChange={(understanding) => onPatch({ understanding })}
       />
-      {/* eslint-disable-next-line jsx-a11y-x/label-has-associated-control -- NativeSelect renders a select. */}
-      <label className="half">
-        Goal achieved
-        <NativeSelect
-          disabled={busy}
-          value={form.goalAchieved === null ? '' : String(form.goalAchieved)}
-          onChange={(event) =>
-            onPatch({
-              goalAchieved: event.target.value === '' ? null : event.target.value === 'true',
-            })
-          }
-        >
-          <option value="">None</option>
-          <option value="true">Achieved</option>
-          <option value="false">Not achieved</option>
-        </NativeSelect>
-      </label>
+      <GoalPicker
+        disabled={busy}
+        value={form.goalAchieved}
+        onChange={(goalAchieved) => onPatch({ goalAchieved })}
+      />
       <label className="wide">
         Memo
         <textarea

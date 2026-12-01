@@ -1,5 +1,6 @@
 import { Button } from './components/ui/button';
 import { DeleteConfirm } from './delete-confirm';
+import { GoalIcon } from './goal-picker';
 import { Memo } from './memo';
 import {
   formatMinutes,
@@ -46,9 +47,22 @@ export function StudyLogItem({
       </div>
       {log.textbookTitle !== null && <p className="log-studied">{studiedLabel(log)}</p>}
       {reflectionLabel(log) && (
-        <p className="log-studied flex flex-wrap items-center gap-2">
-          {log.understanding !== null && <UnderstandingBar level={log.understanding} />}
-          <span>{reflectionLabel(log)}</span>
+        <p className="log-studied flex flex-wrap items-center gap-x-2">
+          {log.understanding !== null && (
+            <span className="inline-flex items-center gap-2">
+              <UnderstandingBar level={log.understanding} />
+              Understanding {log.understanding}/5
+            </span>
+          )}
+          {log.understanding !== null && log.goalAchieved !== null && (
+            <span aria-hidden="true">{' · '}</span>
+          )}
+          {log.goalAchieved !== null && (
+            <span className="inline-flex items-center gap-1">
+              <GoalIcon achieved={log.goalAchieved} />
+              {log.goalAchieved ? 'Goal achieved' : 'Goal not achieved'}
+            </span>
+          )}
         </p>
       )}
       {log.memo && <Memo text={log.memo} clamp />}
