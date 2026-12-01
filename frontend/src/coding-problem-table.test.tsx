@@ -223,3 +223,92 @@ describe('problem tables by difficulty', () => {
     ).toEqual(['Problem 1', 'Problem 6', 'Problem 11']);
   });
 });
+
+const answer = [
+  '## Approach',
+  '',
+  '1. Read `n`',
+  '2. Sum the digits',
+  '',
+  '```python',
+  'def solve(n):',
+  '\tif n < 10:',
+  '\t\treturn n',
+  '',
+  '    return sum(map(int, str(n)))',
+  '```',
+].join('\n');
+
+describe('problem memo', () => {
+  function memoServer(memo: string, problems: TableRow[]) {
+    return fakeApi(({ path, method }: Sent): Answer | undefined => {
+      if (path === '/api/coding/table') return { body: { problems } };
+      if (path === '/api/coding/goals') return { body: { lists: [] } };
+      if (path.startsWith('/api/coding/goals/today')) return { body: { date: today, lists: [] } };
+      if (path === '/api/coding/problems/7' && method === 'GET')
+        return { body: { problem: { id: 7, memo }, attempts: [] } };
+      if (path === '/api/coding/problems/7/memo' && method === 'PUT')
+        return { body: { problem: { id: 7, memo: 'saved' } } };
+      if (method === 'POST') return { status: 201, body: { problem: {}, attempts: [] } };
+      return undefined;
+    });
+  }
+
+  test('a memo shows its heading, list and code block the way a study log memo does', async () => {
+    memoServer(answer, [row(1, { problemId: 7, attemptCount: 1, status: 'solved' })]);
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    const memo = await screen.findByLabelText('Memo for Problem 1');
+    expect(within(memo).getByRole('heading', { name: 'Approach' })).toBeTruthy();
+    expect(within(memo).getAllByRole('listitem')).toHaveLength(2);
+    const code = memo.querySelector('pre code');
+    expect(code?.textContent).toContain('\tif n < 10:');
+    expect(code?.textContent).toContain('    return sum(map(int, str(n)))');
+  });
+
+  test('editing keeps the pasted text as it is and saves it whole', async () => {
+    const api = memoServer('', [row(1, { problemId: 7, attemptCount: 1, status: 'solved' })]);
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    expect(await screen.findByText('No memo yet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Problem 1 edit memo' }));
+    const box = screen.getByLabelText<HTMLTextAreaElement>('Memo (Markdown)');
+    expect(box.maxLength).toBe(50000);
+    fireEvent.change(box, { target: { value: answer } });
+    expect(box.value).toBe(answer);
+    fireEvent.click(screen.getByRole('button', { name: 'Save memo' }));
+    await waitFor(() => expect(api.sent.length).toBe(1));
+    expect(api.sent[0]).toMatchObject({
+      method: 'PUT',
+      path: '/api/coding/problems/7/memo',
+      body: { memo: answer },
+    });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Memo saved'));
+  });
+
+  test('cancel leaves the memo as it was', async () => {
+    const api = memoServer('old', [row(1, { problemId: 7, attemptCount: 1 })]);
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit memo' }));
+    fireEvent.change(screen.getByLabelText('Memo (Markdown)'), { target: { value: 'new' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('old')).toBeTruthy();
+    expect(api.sent).toEqual([]);
+  });
+
+  test('a memo on a problem that is not in the log yet adds the problem with it', async () => {
+    const api = memoServer('', [row(1, { level: 7 })]);
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit memo' }));
+    fireEvent.change(screen.getByLabelText('Memo (Markdown)'), { target: { value: answer } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save memo' }));
+    await waitFor(() => expect(api.sent.length).toBe(1));
+    expect(api.sent[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/coding/problems',
+      body: { site: 'baekjoon', problemKey: '1001', title: 'Problem 1', level: 7, memo: answer },
+    });
+  });
+});

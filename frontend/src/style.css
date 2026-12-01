@@ -588,3 +588,14 @@
 .coding-tier-cell {
   @apply whitespace-nowrap;
 }
+
+/* The memo of an algorithm problem (#556), above its attempts in an opened row. */
+.coding-memo {
+  @apply mb-3 grid gap-2;
+}
+.coding-memo h4 {
+  @apply m-0 text-body-sm font-semibold;
+}
+.coding-memo textarea {
+  @apply w-full;
+}
