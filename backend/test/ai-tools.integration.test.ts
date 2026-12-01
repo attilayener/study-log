@@ -56,7 +56,11 @@ test(
       };
       assert.deepEqual(
         tools.map((t) => [t.name, t.annotations.readOnlyHint]),
-        [['list_study_logs', true]],
+        [
+          ['list_study_logs', true],
+          ['append_study_log_memo', false],
+          ['append_exercise_attempt_note', false],
+        ],
       );
 
       assert.equal((await call('list_study_logs', null)).status, 401);
