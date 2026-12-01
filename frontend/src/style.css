@@ -86,6 +86,10 @@
 .log-form .combo-field {
   @apply grid gap-2 text-body-sm font-medium;
 }
+/* A time field with a "Now" button under it (#548). */
+.time-now {
+  @apply grid content-start gap-2;
+}
 /* A date or time field with its text above it (picker-fields.tsx, #447). */
 .picker-field {
   @apply grid gap-2 text-body-sm font-medium;
