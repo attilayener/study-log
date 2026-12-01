@@ -10,8 +10,8 @@ import {
   tierGroups,
   tierLabel,
 } from './coding';
-import { type Change, CodingProblemDetail } from './coding-problem-detail';
 import { CodingProblemCode } from './coding-problem-code';
+import { type Change, CodingProblemDetail } from './coding-problem-detail';
 import { CodingProblemMemo } from './coding-problem-memo';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
