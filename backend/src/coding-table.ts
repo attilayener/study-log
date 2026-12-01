@@ -17,6 +17,8 @@ export type TableRow = {
   topic: string;
   problemId: number | null;
   attemptCount: number;
+  // Whether an attempt has answer code (#557).
+  hasCode: boolean;
   // The result and the day of the latest attempt.
   status: 'solved' | 'partial' | 'failed' | null;
   solvedOn: string | null;
@@ -43,7 +45,9 @@ export async function codingTable(db: Db): Promise<TableRow[]> {
      SELECT m.site, m.problem_key AS "problemKey", m.title, m.url, m.level,
             CASE WHEN m.list_id IS NULL THEN NULL ELSE m.position END AS "order",
             m.stage, m.topic, m.problem_id AS "problemId",
-            COALESCE(s.count, 0)::int AS "attemptCount", s.result AS status,
+            COALESCE(s.count, 0)::int AS "attemptCount",
+            EXISTS (SELECT 1 FROM coding_attempts c WHERE c.problem_id = m.problem_id AND c.code <> '') AS "hasCode",
+            s.result AS status,
             to_char(s.attempt_date, 'YYYY-MM-DD') AS "solvedOn"
      FROM merged m
      LEFT JOIN LATERAL (

@@ -26,6 +26,7 @@ const row = (n: number, extra: Partial<TableRow> = {}): TableRow => ({
   topic: 'Math',
   problemId: null,
   attemptCount: 0,
+  hasCode: false,
   status: null,
   solvedOn: null,
   ...extra,
@@ -310,5 +311,129 @@ describe('problem memo', () => {
       path: '/api/coding/problems',
       body: { site: 'baekjoon', problemKey: '1001', title: 'Problem 1', level: 7, memo: answer },
     });
+  });
+});
+
+describe('answer code', () => {
+  const code = 'def solve(n):\n\tif n < 10:\n\t\treturn n\n\n    return n % 9   \n';
+  const attempts = [
+    { id: 22, date: '2026-11-30', result: 'solved', language: 'Python', notes: 'n2', code },
+    {
+      id: 21,
+      date: '2026-11-20',
+      result: 'failed',
+      language: 'C++',
+      notes: '',
+      code: 'int main() {}',
+    },
+    { id: 20, date: '2026-11-10', result: 'failed', language: 'Python', notes: '', code: '' },
+  ];
+  function codeServer(list = attempts) {
+    return fakeApi(({ path, method }: Sent): Answer | undefined => {
+      if (path === '/api/coding/table')
+        return {
+          body: {
+            problems: [
+              row(1, { problemId: 7, attemptCount: list.length, hasCode: true, status: 'solved' }),
+            ],
+          },
+        };
+      if (path === '/api/coding/goals') return { body: { lists: [] } };
+      if (path.startsWith('/api/coding/goals/today')) return { body: { date: today, lists: [] } };
+      if (path === '/api/coding/problems/7' && method === 'GET')
+        return { body: { problem: { id: 7, memo: '' }, attempts: list } };
+      if (path === '/api/coding/attempts/22' && method === 'PUT') return { body: { attempt: {} } };
+      return undefined;
+    });
+  }
+
+  test('the table says which problems have code', async () => {
+    codeServer();
+    render(<CodingProblems today={today} />);
+    const attemptsButton = await screen.findByRole('button', { name: 'Problem 1 attempts' });
+    expect(attemptsButton.parentElement?.textContent).toContain('Code');
+  });
+
+  test('the latest code is shown as a block that keeps its tabs, and earlier code is listed under it', async () => {
+    codeServer();
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    const panel = await screen.findByLabelText('Answer code for Problem 1');
+    const blocks = panel.querySelectorAll('pre code');
+    expect(blocks[0]?.textContent).toBe(code);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[1]?.textContent).toBe('int main() {}');
+    const earlier = within(panel).getByRole('list');
+    expect(earlier.textContent).toContain('2026-11-20');
+    expect(earlier.textContent).toContain('C++');
+    // An earlier attempt without code is not listed.
+    expect(earlier.textContent).not.toContain('2026-11-10');
+  });
+
+  test('editing saves the latest attempt with its other fields and the code unchanged', async () => {
+    const api = codeServer();
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit code' }));
+    const box = screen.getByLabelText<HTMLTextAreaElement>('Code');
+    expect(box.value).toBe(code);
+    const edited = `${code}\n\tprint(1)\n`;
+    fireEvent.change(box, { target: { value: edited } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save code' }));
+    await waitFor(() => expect(api.sent.length).toBe(1));
+    expect(api.sent[0]).toMatchObject({
+      method: 'PUT',
+      path: '/api/coding/attempts/22',
+      body: { date: '2026-11-30', result: 'solved', language: 'Python', notes: 'n2', code: edited },
+    });
+  });
+
+  test('code over the limit is refused with a message and not sent', async () => {
+    const api = codeServer();
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit code' }));
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'x'.repeat(20001) } });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The code must be at most 20000 characters (now 20001)',
+    );
+    expect(screen.getByRole('button', { name: 'Save code' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'x'.repeat(20000) } });
+    expect(screen.getByRole('button', { name: 'Save code' }).hasAttribute('disabled')).toBe(false);
+    expect(api.sent).toEqual([]);
+  });
+
+  test('clearing the code sends an empty string, and a problem without attempts says to set a status first', async () => {
+    const api = codeServer();
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit code' }));
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save code' }));
+    await waitFor(() => expect(api.sent.length).toBe(1));
+    expect(api.sent[0]?.body).toMatchObject({ code: '' });
+  });
+
+  test('without attempts the panel asks for a status first', async () => {
+    codeServer([]);
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    expect(await screen.findByText(/Set a status first/)).toBeTruthy();
+  });
+
+  test('the copy button puts the code on the clipboard', async () => {
+    codeServer();
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (text: string) => (written.push(text), Promise.resolve()) },
+    });
+    render(<CodingProblems today={today} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Copy the code of the latest attempt' }),
+    );
+    await waitFor(() => expect(written).toEqual([code]));
+    expect(await screen.findByText('Code copied')).toBeTruthy();
   });
 });
