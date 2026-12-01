@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// #427: logging a solve on a known problem takes two taps on a phone (the problem, then Save),
-// and the screen does not scroll sideways at 390x844.
+// #555: a problem's status is set from its table row with one tap on a phone, and the screen does
+// not scroll sideways at 390x844.
 const key = 'zz-e2e-quick';
 const title = 'E2E quick problem';
 
@@ -13,7 +13,7 @@ async function removeProblem(page: Page) {
   for (const problem of problems) await page.request.delete(`/api/coding/problems/${problem.id}`);
 }
 
-test('a solve on a known problem is logged with the problem and Save', async ({ page }) => {
+test('a status set on a table row is saved as an attempt', async ({ page }) => {
   await removeProblem(page);
   const made = await page.request.post('/api/coding/problems', {
     data: { site: 'other', problemKey: key, title },
@@ -21,14 +21,13 @@ test('a solve on a known problem is logged with the problem and Save', async ({ 
   expect(made.status()).toBe(201);
   try {
     await page.goto('/coding');
-    const quick = page.getByRole('region', { name: 'Log a solve' });
-    await quick.getByRole('button', { name: `${title} (${key})` }).tap();
-    await quick.getByRole('button', { name: 'Save solve' }).tap();
-    await expect(
-      page.getByRole('status').filter({ hasText: `Logged ${title}: Solved` }),
-    ).toBeVisible();
-    await expect(quick.getByRole('button', { name: 'Save solve' })).toHaveCount(0);
-    await expect(quick.getByText(/Today: [1-9]\d* solves?/)).toBeVisible();
+    const row = page.getByRole('row', { name: new RegExp(title) });
+    await row.getByRole('button', { name: `Solved alone: ${title}` }).tap();
+    await expect(page.getByRole('status').filter({ hasText: `${title}: Solved` })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Solved alone: ${title}` })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
