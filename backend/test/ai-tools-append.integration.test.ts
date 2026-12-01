@@ -58,6 +58,19 @@ test(
        VALUES ($1, '2040-05-01', 'wrong', 'mine') RETURNING id`,
       [exercise.rows[0].id],
     );
+    const problem = await pool.query<{ id: number }>(
+      `INSERT INTO coding_problems (site, problem_key, title, memo)
+       VALUES ('other', $1, 'AI memo problem', 'my approach') RETURNING id`,
+      [marker],
+    );
+    const problemId = Number(problem.rows[0].id);
+    const problemMemo = async () =>
+      (
+        await pool.query<{ memo: string; fresh: boolean }>(
+          "SELECT memo, updated_at > now() - interval '1 minute' AS fresh FROM coding_problems WHERE id = $1",
+          [problemId],
+        )
+      ).rows[0];
     const logId = Number(log.rows[0].id);
     const attemptId = Number(attempt.rows[0].id);
     const memo = async () =>
@@ -136,6 +149,45 @@ test(
         404,
       );
 
+      // The algorithm problem memo (#556) is appended the same way and keeps its updated_at moving.
+      await pool.query("UPDATE coding_problems SET updated_at = '2020-01-01' WHERE id = $1", [
+        problemId,
+      ]);
+      const code = '```py\nprint(1)\n```';
+      const added = await call('append_coding_problem_memo', { problemId, text: code });
+      assert.equal(added.status, 200);
+      assert.deepEqual(((await added.json()) as { result: unknown }).result, {
+        problemId,
+        addedCharacters: 18,
+        memoLength: 31,
+      });
+      assert.deepEqual(await problemMemo(), {
+        memo: `my approach\n\n${code}`,
+        fresh: true,
+      });
+      for (const body of [{ problemId, text: ' ' }, { problemId: 0, text: 'x' }, { text: 'x' }]) {
+        assert.equal((await call('append_coding_problem_memo', body)).status, 400);
+      }
+      assert.equal(
+        (await call('append_coding_problem_memo', { problemId: 2147483000, text: 'x' })).status,
+        404,
+      );
+      assert.equal(
+        (await call('append_coding_problem_memo', { problemId, text: 'y'.repeat(49968) })).status,
+        400,
+      );
+      assert.equal((await problemMemo()).memo.length, 31);
+      assert.equal(
+        (await call('append_coding_problem_memo', { problemId, text: 'y'.repeat(49967) })).status,
+        200,
+      );
+      assert.equal((await problemMemo()).memo.length, 50000);
+      assert.equal(
+        (await call('append_coding_problem_memo', { problemId, text: 'x' }, 'study-log:read'))
+          .status,
+        403,
+      );
+
       const rows = (
         await pool.query(
           "SELECT tool,action,result,entity,entity_id FROM audit_log WHERE actor_type='ai-tool' AND actor_id=$1 AND result='ok' ORDER BY id",
@@ -149,6 +201,8 @@ test(
           ['append_study_log_memo', 'update', 'study_log', String(logId)],
           ['append_study_log_memo', 'update', 'study_log', String(logId)],
           ['append_exercise_attempt_note', 'update', 'exercise_attempt', String(attemptId)],
+          ['append_coding_problem_memo', 'update', 'coding_problem', String(problemId)],
+          ['append_coding_problem_memo', 'update', 'coding_problem', String(problemId)],
         ],
       );
       const audit = JSON.stringify(
@@ -157,6 +211,7 @@ test(
       assert.ok(!audit.includes('First'), 'the audit row never holds the text');
     } finally {
       await pool.query('DELETE FROM study_logs WHERE id = $1', [logId]);
+      await pool.query('DELETE FROM coding_problems WHERE id = $1', [problemId]);
       await pool.query('DELETE FROM textbooks WHERE id = $1', [book.rows[0].id]);
       server.close();
       await pool.end();

@@ -60,6 +60,7 @@ test(
           ['list_study_logs', true],
           ['append_study_log_memo', false],
           ['append_exercise_attempt_note', false],
+          ['append_coding_problem_memo', false],
         ],
       );
 
