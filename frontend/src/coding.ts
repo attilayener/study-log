@@ -18,6 +18,8 @@ export type Attempt = {
   result: Result;
   language: string;
   notes: string;
+  // The answer code of the attempt (#557).
+  code: string;
 };
 
 // One row of the problem tables (#555): GET /api/coding/table.
@@ -34,6 +36,8 @@ export type TableRow = {
   // The row in the problem log, once the problem has one.
   problemId: number | null;
   attemptCount: number;
+  // Whether an attempt has answer code.
+  hasCode: boolean;
   // The result and the day of the latest attempt.
   status: Result | null;
   solvedOn: string | null;
@@ -65,7 +69,14 @@ export function tierGroupOf(level: number | null): TierGroup {
 }
 
 // Same limits as the API; the server still validates.
-export const codingLimits = { key: 100, title: 200, url: 500, language: 30, notes: 5000 } as const;
+export const codingLimits = {
+  key: 100,
+  title: 200,
+  url: 500,
+  language: 30,
+  notes: 5000,
+  code: 20000,
+} as const;
 
 // What the attempt fields hold while typing: text, turned into the request by `attemptBody`.
 export type AttemptDraft = {
@@ -78,7 +89,7 @@ export type AttemptDraft = {
 export const emptyAttempt = (date: string): AttemptDraft => ({
   date,
   result: 'solved',
-  language: '',
+  language: 'Python',
   notes: '',
 });
 

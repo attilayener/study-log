@@ -599,3 +599,37 @@
 .coding-memo textarea {
   @apply w-full;
 }
+
+/* Answer code of an algorithm attempt (#557): monospace, tabs and spaces kept, long lines scroll
+   inside the block so the page never scrolls sideways. */
+.coding-code-panel {
+  @apply mb-3 grid gap-2;
+}
+.coding-code-panel h4,
+.coding-code-panel h5 {
+  @apply m-0 text-body-sm font-semibold;
+}
+.coding-code pre {
+  @apply m-0 max-w-full overflow-x-auto rounded-md border border-border bg-muted/40 p-3 text-body-sm;
+  tab-size: 4;
+}
+.coding-code-input {
+  @apply w-full overflow-x-auto;
+  tab-size: 4;
+  white-space: pre;
+}
+.coding-earlier-code {
+  @apply m-0 grid list-none gap-3 p-0;
+}
+.coding-has-code {
+  @apply ml-2 rounded-sm bg-muted px-1.5 py-0.5 text-body-sm text-muted-foreground;
+}
+.coding-code-panel,
+.coding-memo {
+  @apply grid-cols-[minmax(0,1fr)];
+}
+.coding-code-panel > *,
+.coding-code,
+.coding-earlier-code > li {
+  @apply min-w-0;
+}

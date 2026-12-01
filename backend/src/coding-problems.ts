@@ -41,6 +41,8 @@ const title = z
   .refine((value) => value.length <= 200, 'The problem title must be at most 200 characters')
   .regex(/^[^\r\n]*$/, 'The problem title must be on one line');
 
+export const codeLimit = 20000;
+
 // An attempt has no time (#554): minutes and the study log option are gone, and an old client's
 // `minutes` or `studyLog` is ignored.
 const attemptFields = {
@@ -51,11 +53,19 @@ const attemptFields = {
     .trim()
     .refine((value) => value.length <= 30, 'The language must be at most 30 characters')
     .regex(/^[^\r\n]*$/, 'The language must be on one line')
-    .default(''),
+    .default('Python'),
   notes: z
     .string({ error: 'The notes format is invalid' })
     .refine((value) => value.length <= 5000, 'The notes must be at most 5000 characters')
     .default(''),
+  // Kept exactly as sent (tabs, blank lines, trailing spaces). Left out on an edit keeps the stored code.
+  code: z
+    .string({ error: 'The code format is invalid' })
+    .refine(
+      (value) => value.length <= codeLimit,
+      `The code must be at most ${codeLimit} characters`,
+    )
+    .optional(),
 };
 const asObject = { error: 'Send the attempt as a JSON object' };
 
@@ -159,7 +169,7 @@ export function defaultUrl(site: CodingSite, key: string) {
 
 const problemColumns = `p.id, p.site, p.problem_key AS "problemKey", p.title, p.url, p.level, p.tags,
   p.difficulty, p.memo`;
-const attemptColumns = `id, attempt_date AS date, result, language, notes`;
+const attemptColumns = `id, attempt_date AS date, result, language, notes, code`;
 
 const problemNotFound = { error: 'Problem not found' };
 const attemptNotFound = { error: 'Attempt not found' };
@@ -192,9 +202,9 @@ async function addAttempt(
   audit: (entity: string, id: number, summary: Record<string, unknown>) => Promise<void>,
 ) {
   const { rows } = await client.query(
-    `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, notes)
-     VALUES ($1, $2, $3, $4, $5) RETURNING ${attemptColumns}`,
-    [problem.id, date, input.result, input.language, input.notes],
+    `INSERT INTO coding_attempts (problem_id, attempt_date, result, language, notes, code)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${attemptColumns}`,
+    [problem.id, date, input.result, input.language, input.notes, input.code ?? ''],
   );
   await audit('coding_attempt', rows[0].id, {
     problemId: problem.id,
@@ -399,9 +409,9 @@ export function codingRoutes(pool: Pool, today: () => string) {
     const attempt = await inTransaction(pool, async (client) => {
       const { rows } = await client.query(
         `UPDATE coding_attempts SET attempt_date = COALESCE($2::date, attempt_date), result = $3,
-           language = $4, notes = $5, updated_at = now()
+           language = $4, notes = $5, code = COALESCE($6, code), updated_at = now()
          WHERE id = $1 RETURNING ${attemptColumns}, problem_id AS "problemId"`,
-        [id, input.date ?? null, input.result, input.language, input.notes],
+        [id, input.date ?? null, input.result, input.language, input.notes, input.code ?? null],
       );
       if (!rows[0]) return undefined;
       await auditChange(req, res, client, 'update', 'coding_attempt', id, {

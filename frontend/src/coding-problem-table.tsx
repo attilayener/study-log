@@ -11,6 +11,7 @@ import {
   tierLabel,
 } from './coding';
 import { type Change, CodingProblemDetail } from './coding-problem-detail';
+import { CodingProblemCode } from './coding-problem-code';
 import { CodingProblemMemo } from './coding-problem-memo';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
@@ -186,6 +187,12 @@ export function CodingProblemTable({
                         <p className="status">No attempts yet. Set a status to start the log.</p>
                       ) : (
                         <>
+                          <CodingProblemCode
+                            problem={{ id: row.problemId, title: row.title }}
+                            busy={busy}
+                            action={action}
+                            change={change}
+                          />
                           <CodingProblemDetail
                             problem={{ id: row.problemId, title: row.title }}
                             today={today}
@@ -288,6 +295,7 @@ function ProblemTableRow({
           >
             {row.attemptCount}
           </Button>
+          {row.hasCode && <span className="coding-has-code">Code</span>}
         </td>
       </tr>
       {expanded && (

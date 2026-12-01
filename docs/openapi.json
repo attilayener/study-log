@@ -7585,12 +7585,15 @@
                 ]
               },
               "language": {
-                "default": "",
+                "default": "Python",
                 "type": "string",
                 "pattern": "^[^\\r\\n]*$"
               },
               "notes": {
                 "default": "",
+                "type": "string"
+              },
+              "code": {
                 "type": "string"
               }
             },
@@ -7621,12 +7624,15 @@
             ]
           },
           "language": {
-            "default": "",
+            "default": "Python",
             "type": "string",
             "pattern": "^[^\\r\\n]*$"
           },
           "notes": {
             "default": "",
+            "type": "string"
+          },
+          "code": {
             "type": "string"
           }
         },
@@ -8220,12 +8226,15 @@
             ]
           },
           "language": {
-            "default": "",
+            "default": "Python",
             "type": "string",
             "pattern": "^[^\\r\\n]*$"
           },
           "notes": {
             "default": "",
+            "type": "string"
+          },
+          "code": {
             "type": "string"
           }
         },

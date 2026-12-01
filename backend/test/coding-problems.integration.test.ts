@@ -55,7 +55,14 @@ test(
       });
       assert.equal(second.status, 201);
       const attempt = second.data.attempt as Json;
-      assert.deepEqual(Object.keys(attempt).sort(), ['date', 'id', 'language', 'notes', 'result']);
+      assert.deepEqual(Object.keys(attempt).sort(), [
+        'code',
+        'date',
+        'id',
+        'language',
+        'notes',
+        'result',
+      ]);
       const studyLogsBefore = await pool.query(`SELECT 1 FROM study_logs WHERE memo LIKE '%9998%'`);
       assert.equal(studyLogsBefore.rowCount, 0, 'no study log is made');
 
