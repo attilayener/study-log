@@ -73,7 +73,13 @@ const batchSize = 500;
 
 // Writes one chunk and waits when the socket is full, so a big database is never held in memory.
 async function write(res: Response, chunk: string) {
-  if (!res.write(chunk)) await once(res, 'drain');
+  if (res.write(chunk)) return;
+  // A client that goes away never drains; wake on close too, so the DB connection is released.
+  const stop = new AbortController();
+  await Promise.race([
+    once(res, 'drain', { signal: stop.signal }),
+    once(res, 'close', { signal: stop.signal }),
+  ]).finally(() => stop.abort());
 }
 
 // Streams the file. All tables are read in one read-only repeatable-read transaction, so the file
