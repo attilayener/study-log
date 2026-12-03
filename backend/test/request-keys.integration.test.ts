@@ -18,7 +18,7 @@ test(
     const pool = new Pool({ connectionString: url });
     const cleanup = async () => {
       await pool.query("DELETE FROM study_logs WHERE study_date = '7582-01-01'");
-      await pool.query("DELETE FROM coding_problems WHERE problem_key = 'idem-582'");
+      await pool.query("DELETE FROM coding_problems WHERE problem_key = '9582'");
       await pool.query("DELETE FROM textbooks WHERE title = '[통합테스트 멱등성]'");
       await pool.query(
         "DELETE FROM schedules WHERE start_date BETWEEN '8039-01-01' AND '8039-12-31'",
@@ -37,7 +37,9 @@ test(
       await pool.end();
     });
     const count = async (sql: string) => Number((await pool.query(sql)).rows[0].count);
-    const holidayFetcher: HolidayFetcher = async () => [];
+    const holidayFetcher: HolidayFetcher = async (year) => [
+      { date: `${year}-01-01`, name: '1월1일' },
+    ];
 
     await withApi(
       pool,
@@ -96,7 +98,7 @@ test(
         });
 
         await t.test('a coding problem, even though its repeat would be a duplicate', async () => {
-          const problem = { site: 'baekjoon', problemKey: 'idem-582', title: 'Retry me' };
+          const problem = { site: 'baekjoon', problemKey: '9582', title: 'Retry me' };
           const first = await send('/api/coding/problems', problem, 3);
           const again = await send('/api/coding/problems', problem, 3);
           assert.equal(first.status, 201);
@@ -105,7 +107,7 @@ test(
           // A new action (new key) for the same problem is the usual 409.
           assert.equal((await send('/api/coding/problems', problem, 4)).status, 409);
           assert.equal(
-            await count("SELECT count(*) FROM coding_problems WHERE problem_key = 'idem-582'"),
+            await count("SELECT count(*) FROM coding_problems WHERE problem_key = '9582'"),
             1,
           );
         });
