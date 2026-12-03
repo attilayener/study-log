@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 
-import { addDays, weekStart } from './stats.js';
+import { datePlusDays } from './dates.js';
+import { weekStart } from './stats.js';
 
 type Db = Pick<Pool | PoolClient, 'query'>;
 
@@ -20,11 +21,11 @@ const streakWindow = 366;
 // The number of consecutive days ending at `today`, or at yesterday when today is still empty.
 export function streakOf(days: readonly string[], today: string) {
   const set = new Set(days);
-  let day = set.has(today) ? today : addDays(today, -1);
+  let day = set.has(today) ? today : datePlusDays(today, -1);
   let streak = 0;
   while (set.has(day) && streak < streakWindow) {
     streak += 1;
-    day = addDays(day, -1);
+    day = datePlusDays(day, -1);
   }
   return streak;
 }
@@ -48,7 +49,7 @@ export async function codingSummary(db: Db, today: string): Promise<CodingSummar
     db.query<{ day: string }>(
       `SELECT DISTINCT to_char(attempt_date, 'YYYY-MM-DD') AS day FROM coding_attempts
        WHERE attempt_date <= $1 AND attempt_date > $2`,
-      [today, addDays(today, -streakWindow)],
+      [today, datePlusDays(today, -streakWindow)],
     ),
     db.query<{ language: string }>(
       `SELECT language FROM coding_attempts WHERE language <> ''

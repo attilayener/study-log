@@ -5,11 +5,11 @@ import { z } from 'zod/v4';
 import { auditChange } from './audit-log.js';
 import { monthRange } from './calendar.js';
 import { claudeSlots } from './claude-call.js';
-import { calendarDate } from './dates.js';
+import { calendarDate, datePlusDays } from './dates.js';
 import { type Drafter, DraftError } from './retrospective-draft.js';
 import { inTransaction } from './sql.js';
 import { requestIdOf } from './standard/http.js';
-import { addDays, weekStart } from './stats.js';
+import { weekStart } from './stats.js';
 import { missingOrInvalid } from './validation.js';
 
 export const retrospectiveKinds = ['weekly', 'monthly'] as const;
@@ -63,7 +63,7 @@ export const listQuery = z.object({
 export function periodOf(kind: RetrospectiveKind, date: string) {
   if (kind === 'weekly') {
     const from = weekStart(date);
-    return { from, to: addDays(from, 6) };
+    return { from, to: datePlusDays(from, 6) };
   }
   return monthRange(date.slice(0, 7));
 }
