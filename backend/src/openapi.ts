@@ -174,6 +174,12 @@ export const operations: Record<string, Operation> = {
     status: [200, 400],
   },
 
+  'GET /api/export/all.json': {
+    summary:
+      'Download every study record as one JSON file (all tables, with a schema version), see docs/export-format.md',
+    status: [200],
+  },
+
   'GET /api/coding/solvedac/problems/:number': {
     summary: 'Look up a Baekjoon problem on solved.ac (title, tier, tags) to fill in the form',
     status: [200, 400, 404, 503],

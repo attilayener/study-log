@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { exportedTables, exportFileSchema } from '../src/export-all.js';
 import { withApi } from './helpers.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -88,6 +89,36 @@ test(
         markdown,
         /## export364-textbook\n\n### 1 Vectors\n\n#### Problem 3 \(important\)\n\nFind u, v\.\n\n\*\*Answer\*\*\n\nu = 1\n/,
       );
+    });
+  },
+);
+
+test(
+  'the full JSON export has every table, passes the file schema and holds the rows',
+  { skip: !url },
+  async (t) => {
+    const pool = new Pool({ connectionString: url });
+    const title = 'export584-textbook';
+    const cleanup = () => pool.query('DELETE FROM textbooks WHERE title = $1', [title]);
+    await cleanup();
+    t.after(async () => {
+      await cleanup();
+      await pool.end();
+    });
+    await pool.query('INSERT INTO textbooks (title) VALUES ($1)', [title]);
+    for (const table of exportedTables) {
+      const found = await pool.query('SELECT to_regclass($1) AS found', [table]);
+      assert.ok(found.rows[0].found, `${table} must exist in the database`);
+    }
+
+    await withApi(pool, async (call) => {
+      const res = await call('/api/export/all.json');
+      assert.equal(res.status, 200);
+      const file = JSON.parse(res.bytes.toString());
+      const parsed = exportFileSchema.parse(file);
+      assert.deepEqual(Object.keys(file.tables), [...exportedTables]);
+      assert.ok(parsed.tables.textbooks.some((row) => row.title === title));
+      assert.ok(!('calendar_connection' in file.tables), 'the encrypted token is never exported');
     });
   },
 );
