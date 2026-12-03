@@ -31,7 +31,7 @@ import {
   retrospectiveKinds,
 } from './retrospectives.js';
 import { dueDateInput } from './reviews.js';
-import { moveInput, scheduleCreateInput, scheduleUpdateInput } from './schedules.js';
+import { moveInput, scheduleCreateInput, scheduleUpdateInput } from './schedules/index.js';
 import { levelOperations } from './standard/level.js';
 import { buildOpenApi, type Operation } from './standard/openapi.js';
 import { finishedContentsQuery, patternQuery, statsPeriodQuery, textbookQuery } from './stats.js';

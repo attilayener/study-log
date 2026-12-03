@@ -42,7 +42,7 @@ import { type LeetCodeClient, leetCodeClient } from './leetcode.js';
 import { claudeDrafter, type Drafter } from './retrospective-draft.js';
 import { retrospectiveRoutes } from './retrospectives.js';
 import { reviewRoutes } from './reviews.js';
-import { dailyCatchUp, scheduleRoutes } from './schedules.js';
+import { dailyCatchUp, scheduleRoutes } from './schedules/index.js';
 import { type SolvedAcClient, solvedAcClient } from './solvedac.js';
 import { setInt8Parser } from './standard/db.js';
 import { errorHandler, notFound, requestLog, serviceDate } from './standard/http.js';
