@@ -22,7 +22,7 @@ import {
   exerciseInput,
   importantInput,
   textbookListQuery,
-} from './exercises.js';
+} from './exercises/index.js';
 import { exportQuery } from './export.js';
 import {
   bodyInput as retrospectiveInput,
