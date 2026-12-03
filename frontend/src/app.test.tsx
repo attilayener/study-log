@@ -23,6 +23,7 @@ function server(health: { body: object; status?: number }) {
       [
         '/api/calendar-sync/status',
         '/api/coding/goals',
+        '/api/level',
         '/api/coding/problems',
         '/api/coding/problems?limit=6',
         '/api/coding/summary',
@@ -309,4 +310,21 @@ test('every menu entry has its own icon', () => {
     );
   expect(icons.every(Boolean)).toBe(true);
   expect(new Set(icons).size).toBe(icons.length);
+});
+
+test.each([
+  ['/history', 'History'],
+  ['/schedules', 'Schedules'],
+  ['/reviews', 'Reviews'],
+  ['/textbooks', 'Textbooks'],
+  ['/coding', 'Algorithms'],
+  ['/retrospectives', 'Retrospectives'],
+  ['/dashboard', 'Dashboard'],
+  ['/level', 'Level'],
+  ['/settings', 'Settings'],
+])('%s opens directly from its address', async (path, heading) => {
+  server({ body: { today: '2026-10-26' } });
+  window.history.pushState({}, '', path);
+  render(<App />);
+  expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
 });

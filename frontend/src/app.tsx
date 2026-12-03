@@ -2,66 +2,35 @@
 import './validation-messages';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import {
-  BookOpen,
-  CalendarCheck,
-  Code,
-  History as HistoryIcon,
-  Milestone,
-  ScrollText,
-} from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
-import { CalendarSync } from './calendar-sync';
-import { CodingProblems } from './coding-problems';
 import { AppShell, type NavItem } from './components/layout/app-shell';
 import { Toaster } from './components/ui/sonner';
-import { Dashboard } from './dashboard';
-import { DataExport } from './data-export';
 import { useServiceDate } from './date';
 import { type Health, healthText, useHealth } from './health';
-import { LevelPage } from './level/level-page';
-import { CalendarIcon, DashboardIcon, DayLogIcon, SettingsIcon } from './lib/icons';
 import { createQueryClient } from './lib/query';
-import { Retrospectives } from './retrospectives';
+import { preloadPages } from './pages';
 import { ReviewBadge } from './review-badge';
-import { Reviews } from './reviews';
-import { Schedules } from './schedules';
+import { pages, routes } from './routes';
 import { searchContent } from './search-content';
 import { AccountActions, SignInGate } from './sign-in';
-import { StudyHistoryPage, StudyLogPage } from './study-log-pages';
-import { Textbooks } from './textbooks';
 
-// Every page URL lives here (central docs/directory-rules.md). The study log is the start page.
-const pages = {
-  logs: '/',
-  history: '/history',
-  schedules: '/schedules',
-  reviews: '/reviews',
-  textbooks: '/textbooks',
-  coding: '/coding',
-  retrospectives: '/retrospectives',
-  dashboard: '/dashboard',
-  level: '/level',
-  settings: '/settings',
-} as const;
+// Main menu (LNB) items come from the route table.
+const nav: NavItem[] = routes.map(({ path, title, icon }) => ({ to: path, label: title, icon }));
 
-// Main menu (LNB) items, in display order (central menu rule, sirloinbh/project-standards#1128):
-// the day log, History, the app's other pages, Dashboard (with the Week and 12 weeks views), Level, Settings last.
-const nav: NavItem[] = [
-  { to: pages.logs, label: 'Study log', icon: DayLogIcon },
-  { to: pages.history, label: 'History', icon: HistoryIcon },
-  { to: pages.schedules, label: 'Schedules', icon: CalendarIcon },
-  { to: pages.reviews, label: 'Reviews', icon: CalendarCheck },
-  { to: pages.textbooks, label: 'Textbooks', icon: BookOpen },
-  { to: pages.coding, label: 'Algorithms', icon: Code },
-  { to: pages.retrospectives, label: 'Retrospectives', icon: ScrollText },
-  { to: pages.dashboard, label: 'Dashboard', icon: DashboardIcon },
-  { to: pages.level, label: 'Level', icon: Milestone },
-  { to: pages.settings, label: 'Settings', icon: SettingsIcon },
-];
-
+// Loads the other pages' chunks once the browser is idle, so opening one later is instant.
+function usePreloadPages() {
+  useEffect(() => {
+    const run = () => void preloadPages();
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+}
 // Page heading and server status. The body does not wait for /api/health: the service date comes
 // from the client (date.ts), and the server status line retries by itself while the server is down.
 // The body keeps the app's own styles (style.css, scoped to .legacy).
@@ -98,6 +67,7 @@ function Page({
 function AppBody() {
   const health = useHealth();
   const today = useServiceDate();
+  usePreloadPages();
   return (
     <BrowserRouter>
       <SignInGate>
@@ -113,85 +83,21 @@ function AppBody() {
           }
         >
           <Routes>
-            <Route
-              path={pages.logs}
-              element={
-                <Page title="Study log" health={health} today={today}>
-                  {(today) => <StudyLogPage today={today} />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.history}
-              element={
-                <Page title="History" health={health} today={today}>
-                  {(today) => <StudyHistoryPage today={today} />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.schedules}
-              element={
-                <Page title="Schedules" health={health} today={today}>
-                  {(today) => <Schedules today={today} />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.reviews}
-              element={
-                <Page title="Reviews" health={health} today={today}>
-                  {() => <Reviews />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.textbooks}
-              element={
-                <Page title="Textbooks" health={health} today={today}>
-                  {() => <Textbooks />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.coding}
-              element={
-                <Page title="Algorithms" health={health} today={today}>
-                  {(today) => <CodingProblems today={today} />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.dashboard}
-              element={
-                <Page title="Dashboard" health={health} today={today}>
-                  {(today) => <Dashboard today={today} />}
-                </Page>
-              }
-            />
-            <Route
-              path={pages.retrospectives}
-              element={
-                <Page title="Retrospectives" health={health} today={today}>
-                  {(today) => <Retrospectives today={today} />}
-                </Page>
-              }
-            />
-            {/* LevelPage renders its own header, so it is not wrapped in Page (#533). */}
-            <Route path={pages.level} element={<LevelPage goal="Study and computer science" />} />
-            <Route
-              path={pages.settings}
-              element={
-                <Page title="Settings" health={health} today={today}>
-                  {() => (
-                    <div className="settings">
-                      <CalendarSync />
-                      <DataExport />
-                    </div>
-                  )}
-                </Page>
-              }
-            />
+            {routes.map(({ path, title, element, ownHeader }) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  ownHeader ? (
+                    element(today)
+                  ) : (
+                    <Page title={title} health={health} today={today}>
+                      {element}
+                    </Page>
+                  )
+                }
+              />
+            ))}
             {/* The Week and 12 weeks pages became views of the Dashboard (#504). */}
             <Route
               path="/week"
