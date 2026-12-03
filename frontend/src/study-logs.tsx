@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useBusy } from './busy';
 import { Button } from './components/ui/button';
 import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
@@ -10,6 +9,7 @@ import { StudyLogFormView } from './study-log-form';
 import { useRefreshStudyLogs } from './study-log-keys';
 import { emptyForm, type StudyLog, type StudyLogForm } from './study-logs-data';
 import { type ContentNode, contentOptions, type Textbook } from './textbook';
+import { useActionBusy } from './use-action-busy';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -34,7 +34,7 @@ export function StudyLogs({
   const [draft, setDraft] = useState<StudyLogForm | undefined>(undefined);
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
 
   // Textbooks to link a log to. Without them the log is simply saved unlinked.
   const textbooksQuery = useApiQuery<{ textbooks: Textbook[] }>(
@@ -94,26 +94,25 @@ export function StudyLogs({
 
   const save = async (event: { preventDefault(): void }) => {
     event.preventDefault();
-    nameNext('save');
-    if (!begin()) return;
-    try {
-      await saveLog.mutateAsync({ id: editingId, body: form });
-      createKey.settle();
-      setNotice({
-        kind: 'status',
-        text: editingId === undefined ? 'Saved' : 'Updated',
-      });
-      // A new entry keeps its date for the next session of the same day.
-      if (editingId === undefined) setForm(emptyForm(form.studyDate));
-      else leaveEdit('Updated');
-      reloadAll();
-    } catch (error) {
-      createKey.settle(error);
-      fail(error as RequestError, editingId);
-    } finally {
-      end();
-      refreshDue();
-    }
+    await run('save', async () => {
+      try {
+        await saveLog.mutateAsync({ id: editingId, body: form });
+        createKey.settle();
+        setNotice({
+          kind: 'status',
+          text: editingId === undefined ? 'Saved' : 'Updated',
+        });
+        // A new entry keeps its date for the next session of the same day.
+        if (editingId === undefined) setForm(emptyForm(form.studyDate));
+        else leaveEdit('Updated');
+        reloadAll();
+      } catch (error) {
+        createKey.settle(error);
+        fail(error as RequestError, editingId);
+      } finally {
+        refreshDue();
+      }
+    });
   };
 
   const edit = (log: StudyLog) => {

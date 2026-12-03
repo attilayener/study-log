@@ -1,7 +1,7 @@
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { type ExerciseForm, exerciseLimits } from './exercise';
-import { ButtonSpinner } from './loading';
 
 // The form that adds a problem or edits one (`isNew` tells which), for the chapter picked.
 export function ExerciseFormView({
@@ -57,10 +57,9 @@ export function ExerciseFormView({
         />
       </label>
       <div className="actions wide">
-        <Button type="submit" disabled={busy}>
-          <ButtonSpinner when={action === 'save'} />
+        <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
           {isNew ? 'Add' : 'Save changes'}
-        </Button>
+        </BusyButton>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
           {isNew ? 'Close' : 'Cancel'}
         </Button>

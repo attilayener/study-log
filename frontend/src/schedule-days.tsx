@@ -1,5 +1,5 @@
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
-import { ButtonSpinner } from './loading';
 import { DateInput } from './picker-fields';
 import { dayLabel, type ScheduleDetail } from './schedule';
 import { formatMinutes } from './study-logs-data';
@@ -101,10 +101,9 @@ export function ScheduleDays({
                 Move later days too
               </label>
               <div className="actions">
-                <Button type="submit" disabled={busy}>
-                  <ButtonSpinner when={action === 'move'} />
+                <BusyButton busy={action === 'move'} type="submit" disabled={busy}>
                   Move
-                </Button>
+                </BusyButton>
                 <Button
                   type="button"
                   variant="outline"

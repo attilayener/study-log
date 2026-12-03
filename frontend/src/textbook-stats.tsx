@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { NativeSelect } from './components/ui/native-select';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { formatMinutes } from './study-logs-data';
 import { type TextbookStats as Stats, textbookStatsPath } from './study-stats';
 
@@ -68,7 +68,7 @@ export function TextbookStats() {
           </Button>
         </>
       ) : !stats ? (
-        <Loading label="Loading the textbook stats" kind="text" />
+        <LoadingRegion label="Loading the textbook stats" shape="card" />
       ) : (
         <>
           <dl className="retro-summary" aria-label="Schedule metrics">

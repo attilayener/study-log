@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
-import { ButtonSpinner, Loading } from './loading';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { StudyLogScreen } from './test/study-log-screen';
@@ -25,31 +24,6 @@ const log = {
   goalAchieved: null,
   studyType: 'new',
 };
-
-test('a loading part is busy, named and announced from outside the busy region', () => {
-  render(<Loading label="Loading the textbooks" />);
-  const region = screen.getByRole('group', { name: 'Loading the textbooks' });
-  expect(region.getAttribute('aria-busy')).toBe('true');
-  expect(region.querySelector('[data-slot="skeleton-list"]')).toBeTruthy();
-  const announced = screen.getByRole('status');
-  expect(announced.textContent).toBe('Loading the textbooks…');
-  expect(region.contains(announced)).toBe(false);
-});
-
-test.each([
-  ['text', 'skeleton-text', 1],
-  ['cards', 'skeleton-card', 4],
-] as const)('%s placeholders', (kind, slot, count) => {
-  render(<Loading label="Stats" kind={kind} />);
-  expect(document.querySelectorAll(`[data-slot="${slot}"]`).length).toBe(count);
-});
-
-test('a button shows the spinner only while waiting', () => {
-  const { rerender } = render(<ButtonSpinner when={false} />);
-  expect(screen.queryByRole('status')).toBeNull();
-  rerender(<ButtonSpinner when />);
-  expect(screen.getByRole('status', { name: 'Working' })).toBeTruthy();
-});
 
 // The writes answer when told to, so the waiting state can be looked at.
 function heldServer(logs: unknown[]) {

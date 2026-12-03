@@ -1,7 +1,7 @@
 import React from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { formatMinutes } from './study-logs-data';
 import { barWidth, hourLabel, type StudyPattern as Pattern, weekdayNames } from './study-stats';
 
@@ -25,7 +25,7 @@ export function StudyPattern({ from, to }: { from: string; to: string }) {
           Could not load the study pattern: {failed}
         </p>
       ) : !pattern ? (
-        <Loading label="Loading the study pattern" kind="text" />
+        <LoadingRegion label="Loading the study pattern" shape="card" />
       ) : pattern.topHour === null || pattern.topWeekday === null ? (
         <p className="status">
           There are no study logs in this period, so there is no pattern to show

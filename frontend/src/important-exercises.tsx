@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 
-import { useBusy } from './busy';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { NativeSelect } from './components/ui/native-select';
 import { contentPath, type Exercise } from './exercise';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { contentLabel, type ContentNode, contentOptions, type Textbook } from './textbook';
+import { useActionBusy } from './use-action-busy';
 import { exercisesKeyPath } from './use-exercise-data';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
@@ -36,7 +36,7 @@ export function ImportantExercises({
   // 0 is the whole textbook.
   const [chosen, setChosen] = useState(0);
   const [notice, setNotice] = useState<Notice>(undefined);
-  const { busy, begin, end } = useBusy();
+  const { busy, run } = useActionBusy();
   const client = useQueryClient();
 
   const options = tree ? contentOptions(tree) : [];
@@ -64,16 +64,16 @@ export function ImportantExercises({
   const error = query.error?.message;
 
   const unmark = async (exercise: Exercise, label: string) => {
-    if (!begin()) return;
-    try {
-      await unmarkExercise.mutateAsync(exercise.id);
-      setNotice({ kind: 'status', text: `Removed the important mark from ${label}` });
-    } catch (failure) {
-      setNotice({ kind: 'alert', text: (failure as RequestError).message });
-    } finally {
-      await client.invalidateQueries({ queryKey: apiKey(exercisesKeyPath(textbook.id)) });
-      end();
-    }
+    await run('busy', async () => {
+      try {
+        await unmarkExercise.mutateAsync(exercise.id);
+        setNotice({ kind: 'status', text: `Removed the important mark from ${label}` });
+      } catch (failure) {
+        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+      } finally {
+        await client.invalidateQueries({ queryKey: apiKey(exercisesKeyPath(textbook.id)) });
+      }
+    });
   };
 
   return (
@@ -86,7 +86,7 @@ export function ImportantExercises({
           Could not load the contents, so important problems cannot be gathered
         </p>
       ) : !tree ? (
-        <Loading label="Loading the contents" kind="text" />
+        <LoadingRegion label="Loading the contents" shape="card" />
       ) : (
         <div className="log-form exercise-picker">
           <label className="wide">
@@ -125,7 +125,7 @@ export function ImportantExercises({
       )}
       {tree &&
         (exercises === undefined ? (
-          !error && <Loading label="Loading the important problems" />
+          !error && <LoadingRegion label="Loading the important problems" />
         ) : exercises.length === 0 ? (
           <p className="status">
             {scope ? 'No important problems in this section' : 'No important problems'}

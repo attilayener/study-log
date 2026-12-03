@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 
-import { useBusy } from './busy';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import type { ExerciseTranslation as Translation } from './exercise';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
+import { useActionBusy } from './use-action-busy';
 
 type Notice = { exerciseId: number; kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -15,7 +15,7 @@ type Notice = { exerciseId: number; kind: 'status' | 'alert'; text: string } | u
 export function ExerciseTranslation({ exerciseId, label }: { exerciseId: number; label: string }) {
   const [notice, setNotice] = useState<Notice>(undefined);
   // One translation request at a time: it can take several seconds.
-  const { busy, begin, end } = useBusy();
+  const { busy, run } = useActionBusy();
 
   const client = useQueryClient();
   const path = `/api/exercises/${exerciseId}/translation`;
@@ -35,24 +35,27 @@ export function ExerciseTranslation({ exerciseId, label }: { exerciseId: number;
   const shown = notice?.exerciseId === exerciseId ? notice : undefined;
 
   const translate = async () => {
-    if (!begin()) return;
-    const id = exerciseId;
-    setNotice({ exerciseId: id, kind: 'status', text: 'Translating… this can take a few seconds' });
-    try {
-      const data = await translateRequest.mutateAsync(id);
-      client.setQueryData(apiKey(`/api/exercises/${id}/translation`), {
-        translation: data.translation,
-      });
-      setNotice({ exerciseId: id, kind: 'status', text: 'Translated' });
-    } catch (failure) {
+    await run('busy', async () => {
+      const id = exerciseId;
       setNotice({
         exerciseId: id,
-        kind: 'alert',
-        text: `Could not translate: ${(failure as RequestError).message}`,
+        kind: 'status',
+        text: 'Translating… this can take a few seconds',
       });
-    } finally {
-      end();
-    }
+      try {
+        const data = await translateRequest.mutateAsync(id);
+        client.setQueryData(apiKey(`/api/exercises/${id}/translation`), {
+          translation: data.translation,
+        });
+        setNotice({ exerciseId: id, kind: 'status', text: 'Translated' });
+      } catch (failure) {
+        setNotice({
+          exerciseId: id,
+          kind: 'alert',
+          text: `Could not translate: ${(failure as RequestError).message}`,
+        });
+      }
+    });
   };
 
   return (
@@ -66,7 +69,7 @@ export function ExerciseTranslation({ exerciseId, label }: { exerciseId: number;
           Could not load the translation: {error}
         </p>
       ) : translation === undefined ? (
-        <Loading label="Loading the translation" kind="text" />
+        <LoadingRegion label="Loading the translation" shape="card" />
       ) : translation === null ? (
         <p className="status">Not translated yet</p>
       ) : (

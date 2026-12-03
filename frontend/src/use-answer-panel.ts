@@ -22,13 +22,11 @@ export function useAnswerPanel({
   mine,
   run,
   say,
-  nameNext,
   clearNotice,
 }: {
   mine: <T extends { contentId: number }>(state: T | undefined) => T | undefined;
-  run: (change: () => Promise<void>) => Promise<void>;
+  run: (change: () => Promise<void>, targetId?: number, name?: string) => Promise<unknown>;
   say: (kind: 'status' | 'alert', text: string) => void;
-  nameNext: (name: string) => void;
   clearNotice: () => void;
 }) {
   const client = useQueryClient();
@@ -74,26 +72,29 @@ export function useAnswerPanel({
     if (panel?.draft === undefined) return;
     const draft = panel.draft;
     const path = `/api/exercises/${panel.id}/answer`;
-    nameNext('answer');
-    void run(async () => {
-      if (draft.trim()) {
-        const data = await send.mutateAsync({ path, method: 'PUT', body: { body: draft } });
-        client.setQueryData(answerKey(panel.id), { answer: data?.answer ?? null });
-        say('status', 'Saved the answer');
-      } else if (panel.body) {
-        try {
-          await send.mutateAsync({ path, method: 'DELETE' });
-        } catch (failure) {
-          // Already deleted elsewhere: the answer is gone as asked. A missing exercise still fails.
-          if ((failure as RequestError).message !== 'Answer not found') throw failure;
+    void run(
+      async () => {
+        if (draft.trim()) {
+          const data = await send.mutateAsync({ path, method: 'PUT', body: { body: draft } });
+          client.setQueryData(answerKey(panel.id), { answer: data?.answer ?? null });
+          say('status', 'Saved the answer');
+        } else if (panel.body) {
+          try {
+            await send.mutateAsync({ path, method: 'DELETE' });
+          } catch (failure) {
+            // Already deleted elsewhere: the answer is gone as asked. A missing exercise still fails.
+            if ((failure as RequestError).message !== 'Answer not found') throw failure;
+          }
+          client.setQueryData(answerKey(panel.id), { answer: null });
+          say('status', 'Cleared the answer');
         }
-        client.setQueryData(answerKey(panel.id), { answer: null });
-        say('status', 'Cleared the answer');
-      }
-      setAnswer((current) =>
-        current?.id === panel.id ? { ...current, draft: undefined } : current,
-      );
-    });
+        setAnswer((current) =>
+          current?.id === panel.id ? { ...current, draft: undefined } : current,
+        );
+      },
+      undefined,
+      'answer',
+    );
   };
 
   const close = () => {

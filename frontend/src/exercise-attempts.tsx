@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { DeleteConfirm } from './delete-confirm';
 import type { ExerciseAttempt } from './exercise';
 import { ExerciseFeedback } from './exercise-feedback';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 
 // How each try at one exercise went (#356): record "correct" or "wrong" (with a hint or not) and read
 // the history, newest first. The list loads only when the panel is opened.
@@ -107,7 +107,7 @@ export function ExerciseAttempts({
               Could not load the attempts: {query.error.message}
             </p>
           ) : attempts === undefined ? (
-            <Loading label="Loading the attempts" kind="text" />
+            <LoadingRegion label="Loading the attempts" shape="card" />
           ) : attempts.length === 0 ? (
             <p className="status">No attempts yet</p>
           ) : (

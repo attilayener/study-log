@@ -1,9 +1,9 @@
 import React from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { type FinishedDay, finishedTotal, finishedWeeks } from './finished-stats';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { barWidth } from './study-stats';
 
 // The last 12 weeks (#420, #481): one row per week with the chapters and sections finished and the
@@ -23,7 +23,7 @@ export function TwelveWeekView({ today }: { today: string }) {
           Could not load the 12 weeks: {query.error.message}
         </p>
       ) : !weeks ? (
-        <Loading label="Loading the 12 weeks" kind="text" />
+        <LoadingRegion label="Loading the 12 weeks" shape="card" />
       ) : (
         <ol className="m-0 grid list-none gap-1 p-0">
           {weeks.map((week, index) => {

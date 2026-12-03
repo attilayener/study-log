@@ -1,16 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
+import { LoadingRegion } from './components/load-state/load-state';
 import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { dayNames, type Schedule, type ScheduleDetail } from './schedule';
 import { type NewSchedule, type Notice, ScheduleCreateForm } from './schedule-create-form';
 import { type Moving, ScheduleDays } from './schedule-days';
 import { type Renaming, ScheduleDetailView } from './schedule-detail';
 import { ScheduleList } from './schedule-list';
+import { useActionBusy } from './use-action-busy';
 
 // Study schedules (#35): a form that makes one from a period and daily hours, the schedules there
 // are, and the days of the one picked. A schedule's period and hours do not change once it is made
@@ -28,7 +28,7 @@ export function Schedules({ today }: { today: string }) {
   const [dayNotice, setDayNotice] = useState<Notice>(undefined);
   const [notice, setNotice] = useState<Notice>(undefined);
   const [listNotice, setListNotice] = useState<Notice>(undefined);
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
   const [wantFocus, setWantFocus] = useState<string>();
   useEffect(() => {
     if (!wantFocus || busy) return;
@@ -79,37 +79,37 @@ export function Schedules({ today }: { today: string }) {
   };
 
   const create = async (schedule: NewSchedule) => {
-    nameNext('create');
-    if (!begin()) return false;
-    clearNotices();
-    setMoving(undefined);
-    setRenaming(undefined);
-    setConfirming(undefined);
-    try {
-      const data = await sendRequest.mutateAsync({
-        path: '/api/schedules',
-        method: 'POST',
-        body: schedule,
-        // A retry of a create whose answer was lost must not add the schedule twice (#582).
-        headers: createKey.headerFor(JSON.stringify(schedule)),
-      });
-      createKey.settle();
-      showDetail(data);
-      setPickedId(data.schedule.id);
-      client.setQueryData<{ schedules: Schedule[] }>(listKey, (old) => ({
-        schedules: [data.schedule, ...(old?.schedules ?? [])],
-      }));
-      setNotice({ kind: 'status', text: 'Schedule created' });
-      setWantFocus('schedule-heading');
-      reload();
-      return true;
-    } catch (failure) {
-      createKey.settle(failure);
-      setNotice({ kind: 'alert', text: (failure as RequestError).message });
-      return false;
-    } finally {
-      end();
-    }
+    return (
+      (await run('create', async () => {
+        clearNotices();
+        setMoving(undefined);
+        setRenaming(undefined);
+        setConfirming(undefined);
+        try {
+          const data = await sendRequest.mutateAsync({
+            path: '/api/schedules',
+            method: 'POST',
+            body: schedule,
+            // A retry of a create whose answer was lost must not add the schedule twice (#582).
+            headers: createKey.headerFor(JSON.stringify(schedule)),
+          });
+          createKey.settle();
+          showDetail(data);
+          setPickedId(data.schedule.id);
+          client.setQueryData<{ schedules: Schedule[] }>(listKey, (old) => ({
+            schedules: [data.schedule, ...(old?.schedules ?? [])],
+          }));
+          setNotice({ kind: 'status', text: 'Schedule created' });
+          setWantFocus('schedule-heading');
+          reload();
+          return true;
+        } catch (failure) {
+          createKey.settle(failure);
+          setNotice({ kind: 'alert', text: (failure as RequestError).message });
+          return false;
+        }
+      })) ?? false
+    );
   };
 
   // A change to one day answers with the whole schedule: others can move with it.
@@ -121,35 +121,34 @@ export function Schedules({ today }: { today: string }) {
     focus: string,
     focusIfRefused: string = focus,
   ) => {
-    nameNext(name);
-    if (!begin()) return;
-    clearNotices();
-    try {
-      showDetail(await sendRequest.mutateAsync(request));
-      if (name === 'move') setMoving(undefined);
-      setDayNotice({ kind: 'status', text: success });
-      setWantFocus(focus);
-    } catch (failure) {
-      const { status, message } = failure as RequestError;
-      if (status === 404) {
-        // The schedule is gone, and its card with the reload: this goes where it stays.
-        setMoving(undefined);
-        setListNotice({ kind: 'alert', text: message });
-        setWantFocus('schedules-heading');
-      } else if (status === 409) {
-        // Done or reopened elsewhere: the reload may take the form and its button away.
-        setMoving(undefined);
-        setDayNotice({ kind: 'alert', text: message });
-        setWantFocus(`schedule-day-check-${dayId}`);
-      } else {
-        setDayNotice({ kind: 'alert', text: message });
-        setWantFocus(focusIfRefused);
+    await run(name, async () => {
+      clearNotices();
+      try {
+        showDetail(await sendRequest.mutateAsync(request));
+        if (name === 'move') setMoving(undefined);
+        setDayNotice({ kind: 'status', text: success });
+        setWantFocus(focus);
+      } catch (failure) {
+        const { status, message } = failure as RequestError;
+        if (status === 404) {
+          // The schedule is gone, and its card with the reload: this goes where it stays.
+          setMoving(undefined);
+          setListNotice({ kind: 'alert', text: message });
+          setWantFocus('schedules-heading');
+        } else if (status === 409) {
+          // Done or reopened elsewhere: the reload may take the form and its button away.
+          setMoving(undefined);
+          setDayNotice({ kind: 'alert', text: message });
+          setWantFocus(`schedule-day-check-${dayId}`);
+        } else {
+          setDayNotice({ kind: 'alert', text: message });
+          setWantFocus(focusIfRefused);
+        }
+      } finally {
+        // The list's end date follows, and after a refusal the days are read again.
+        reload();
       }
-    } finally {
-      // The list's end date follows, and after a refusal the days are read again.
-      reload();
-      end();
-    }
+    });
   };
 
   const toggleDay = (scheduleId: number, id: number, done: boolean) =>
@@ -176,30 +175,29 @@ export function Schedules({ today }: { today: string }) {
     );
 
   const remove = async (id: number) => {
-    nameNext('delete');
-    if (!begin()) return;
-    clearNotices();
-    setMoving(undefined);
-    setRenaming(undefined);
-    try {
-      await deleteRequest.mutateAsync(id);
-      // At once, and even if reading the list again fails.
-      client.setQueryData<{ schedules: Schedule[] }>(
-        listKey,
-        (old) => old && { schedules: old.schedules.filter((item) => item.id !== id) },
-      );
-      setListNotice({ kind: 'status', text: 'Schedule deleted' });
-      setWantFocus('schedules-heading');
-    } catch (failure) {
-      const { status, message } = failure as RequestError;
-      setListNotice({ kind: 'alert', text: message });
-      // Already gone elsewhere, so the button it would go back to goes with the reload.
-      setWantFocus(status === 404 ? 'schedules-heading' : `schedule-delete-${id}`);
-    } finally {
-      setConfirming(undefined);
-      reload();
-      end();
-    }
+    await run('delete', async () => {
+      clearNotices();
+      setMoving(undefined);
+      setRenaming(undefined);
+      try {
+        await deleteRequest.mutateAsync(id);
+        // At once, and even if reading the list again fails.
+        client.setQueryData<{ schedules: Schedule[] }>(
+          listKey,
+          (old) => old && { schedules: old.schedules.filter((item) => item.id !== id) },
+        );
+        setListNotice({ kind: 'status', text: 'Schedule deleted' });
+        setWantFocus('schedules-heading');
+      } catch (failure) {
+        const { status, message } = failure as RequestError;
+        setListNotice({ kind: 'alert', text: message });
+        // Already gone elsewhere, so the button it would go back to goes with the reload.
+        setWantFocus(status === 404 ? 'schedules-heading' : `schedule-delete-${id}`);
+      } finally {
+        setConfirming(undefined);
+        reload();
+      }
+    });
   };
 
   // Only the name changes after creating (docs/decisions/schedule-rules.md section 6, #179). The same
@@ -212,42 +210,41 @@ export function Schedules({ today }: { today: string }) {
     const trimmed = target.title.trim();
     if (!trimmed) return refuse('Enter the schedule name');
     if (trimmed.length > 200) return refuse('The schedule name must be at most 200 characters');
-    nameNext('rename');
-    if (!begin()) return;
-    clearNotices();
-    setRenaming({ ...target, error: undefined });
-    try {
-      const data = await sendRequest.mutateAsync({
-        path: `/api/schedules/${target.id}`,
-        method: 'PUT',
-        body: { title: target.title },
-      });
-      showDetail(data);
-      // At once, and even if reading the list again fails.
-      client.setQueryData<{ schedules: Schedule[] }>(
-        listKey,
-        (old) =>
-          old && {
-            schedules: old.schedules.map((item) =>
-              item.id === target.id ? { ...item, title: data.schedule.title } : item,
-            ),
-          },
-      );
-      setRenaming(undefined);
-      setDayNotice({ kind: 'status', text: 'Schedule renamed' });
-      setWantFocus('schedule-heading');
-    } catch (failure) {
-      const { status, message } = failure as RequestError;
-      if (status === 404) {
-        // Deleted elsewhere: its card goes with the reload.
+    await run('rename', async () => {
+      clearNotices();
+      setRenaming({ ...target, error: undefined });
+      try {
+        const data = await sendRequest.mutateAsync({
+          path: `/api/schedules/${target.id}`,
+          method: 'PUT',
+          body: { title: target.title },
+        });
+        showDetail(data);
+        // At once, and even if reading the list again fails.
+        client.setQueryData<{ schedules: Schedule[] }>(
+          listKey,
+          (old) =>
+            old && {
+              schedules: old.schedules.map((item) =>
+                item.id === target.id ? { ...item, title: data.schedule.title } : item,
+              ),
+            },
+        );
         setRenaming(undefined);
-        setListNotice({ kind: 'alert', text: message });
-        setWantFocus('schedules-heading');
-      } else refuse(message);
-    } finally {
-      reload();
-      end();
-    }
+        setDayNotice({ kind: 'status', text: 'Schedule renamed' });
+        setWantFocus('schedule-heading');
+      } catch (failure) {
+        const { status, message } = failure as RequestError;
+        if (status === 404) {
+          // Deleted elsewhere: its card goes with the reload.
+          setRenaming(undefined);
+          setListNotice({ kind: 'alert', text: message });
+          setWantFocus('schedules-heading');
+        } else refuse(message);
+      } finally {
+        reload();
+      }
+    });
   };
 
   const pick = (id: number) => {
@@ -348,7 +345,7 @@ export function Schedules({ today }: { today: string }) {
               Could not load the schedule days: {shownError}
             </p>
           ) : (
-            <Loading label="Loading the schedule days" />
+            <LoadingRegion label="Loading the schedule days" />
           )}
         </section>
       )}

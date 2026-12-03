@@ -1,7 +1,7 @@
 import React from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { periodLabels, reviewBars, type ReviewStats, type StatPeriod } from './study-stats';
 import { useRecharts } from './use-recharts';
 
@@ -14,7 +14,7 @@ function ReviewBars({ stats }: { stats: ReviewStats }) {
         Could not load the chart: {chartError}
       </p>
     );
-  if (!R) return <Loading label="Loading the chart" kind="text" />;
+  if (!R) return <LoadingRegion label="Loading the chart" shape="card" />;
   return (
     <div
       className="min-w-0 text-primary [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
@@ -67,7 +67,7 @@ export function ReviewRateChart({ period }: { period: StatPeriod }) {
           Could not load the review stats: {error}
         </p>
       ) : !stats ? (
-        <Loading label="Loading the review stats" kind="text" />
+        <LoadingRegion label="Loading the review stats" shape="card" />
       ) : stats.completionRate === null ? (
         <p className="status">No reviews were scheduled for {periodLabels[period].toLowerCase()}</p>
       ) : (

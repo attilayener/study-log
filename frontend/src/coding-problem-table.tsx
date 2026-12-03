@@ -15,12 +15,12 @@ import { CodingProblemCode } from './coding-problem-code';
 import { type Change, CodingProblemDetail } from './coding-problem-detail';
 import { CodingProblemMemo } from './coding-problem-memo';
 import { CodingStageProgress } from './coding-stage-progress';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 
 const rowKey = (row: Pick<TableRow, 'site' | 'problemKey'>) => `${row.site}:${row.problemKey}`;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
@@ -149,7 +149,7 @@ export function CodingProblemTable({
           Could not load the problems: {table.error.message}
         </p>
       ) : all === undefined ? (
-        <Loading label="Loading the problems" />
+        <LoadingRegion label="Loading the problems" />
       ) : all.length === 0 ? (
         <p className="status">No problems yet</p>
       ) : groups.length === 0 ? (

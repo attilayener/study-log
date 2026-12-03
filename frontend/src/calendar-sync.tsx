@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { serviceDateTime } from './date';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 
 type SyncStatus = {
   configured: boolean;
@@ -66,7 +66,7 @@ export function CalendarSync({
           Could not load the sync status: {query.error?.message}
         </p>
       ) : status === undefined ? (
-        <Loading label="Loading the sync status" kind="text" />
+        <LoadingRegion label="Loading the sync status" shape="card" />
       ) : !status.configured && !status.connected ? (
         <p className="status">Not set up on the server yet.</p>
       ) : status.connected ? (

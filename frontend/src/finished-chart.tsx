@@ -1,8 +1,8 @@
 import React from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { busiestFinished, finishedBars, finishedLabel, type FinishedStats } from './finished-stats';
-import { Loading } from './loading';
 import {
   type ChartUnit,
   chartUnitLabels,
@@ -69,7 +69,7 @@ export function FinishedChart({
               Could not load the chart: {chartError}
             </p>
           ) : !R ? (
-            <Loading label="Loading the chart" kind="text" />
+            <LoadingRegion label="Loading the chart" shape="card" />
           ) : (
             <div
               className="min-w-0 text-primary [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"

@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { useBusy } from './busy';
-import { Button } from './components/ui/button';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner } from './loading';
 import { Memo } from './memo';
 import { DateInput } from './picker-fields';
 import {
@@ -18,6 +16,7 @@ import {
   studyLogSearchPath,
 } from './study-logs-data';
 import type { Textbook } from './textbook';
+import { useActionBusy } from './use-action-busy';
 
 // Searching past study logs (#18) by words in the memo, a date range and a
 // textbook. Results are read-only; the shown results are searched again when study log queries are
@@ -28,7 +27,9 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
   // answer for an older search never replaces the newer results.
   const [submitted, setSubmitted] = useState<string>();
   const [pending, setPending] = useState(false);
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
+  // Settles the running search once its answer, or its failure, is in.
+  const settle = useRef<() => void>(undefined);
   const query = useApiQuery<{ studyLogs: StudyLog[] }>(
     apiKey('/api/study-logs', 'search', submitted),
     submitted ?? '',
@@ -51,20 +52,24 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
   useEffect(() => {
     if (!pending || query.isFetching) return;
     setPending(false);
-    end();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    settle.current?.();
   }, [pending, query.isFetching]);
 
   const find = (event: { preventDefault(): void }) => {
     event.preventDefault();
-    nameNext('search');
-    if (!begin()) return;
     const path = studyLogSearchPath(search);
-    if (path === submitted) void refetch().finally(end);
-    else {
-      setPending(true);
-      setSubmitted(path);
-    }
+    void run(
+      'search',
+      () =>
+        new Promise<void>((resolve) => {
+          settle.current = resolve;
+          if (path === submitted) void refetch().finally(resolve);
+          else {
+            setPending(true);
+            setSubmitted(path);
+          }
+        }),
+    );
   };
 
   const change = (field: keyof Search) => (event: { target: { value: string } }) =>
@@ -110,10 +115,9 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
           </NativeSelect>
         </label>
         <div className="actions wide">
-          <Button type="submit" disabled={busy}>
-            <ButtonSpinner when={action === 'search'} />
+          <BusyButton busy={action === 'search'} type="submit" disabled={busy}>
             Search
-          </Button>
+          </BusyButton>
         </div>
       </form>
       {error && (

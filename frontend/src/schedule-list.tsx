@@ -1,7 +1,7 @@
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { DeleteConfirm } from './delete-confirm';
 import { plural } from './lib/format';
-import { Loading } from './loading';
 import type { Schedule } from './schedule';
 import type { Notice } from './schedule-create-form';
 import { formatMinutes } from './study-logs-data';
@@ -51,7 +51,7 @@ export function ScheduleList({
         </p>
       )}
       {schedules === undefined ? (
-        !listError && <Loading label="Loading the schedules" />
+        !listError && <LoadingRegion label="Loading the schedules" />
       ) : schedules.length === 0 ? (
         <p className="status">No schedules yet</p>
       ) : (

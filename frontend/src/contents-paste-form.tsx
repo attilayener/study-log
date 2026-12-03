@@ -1,6 +1,6 @@
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { FileField } from './file-field';
-import { ButtonSpinner } from './loading';
 import { contentLabel } from './textbook';
 import { type TocEntry, tocLimits, type TocTree, tocTree } from './toc';
 
@@ -87,14 +87,14 @@ export function ContentsPasteForm({
         </ul>
       )}
       <div className="actions wide">
-        <Button
+        <BusyButton
+          busy={action === 'paste'}
           type="submit"
 
           disabled={busy || reading || !entries.length || problems.length > 0}
         >
-          <ButtonSpinner when={action === 'paste'} />
           {entries.length ? `Save ${entries.length}` : 'Save'}
-        </Button>
+        </BusyButton>
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>

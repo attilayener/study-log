@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { addDays } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { type FinishedDay, finishedLabel } from './finished-stats';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { studiedLabel, type StudyLog } from './study-logs-data';
 import { weekdayNames } from './study-stats';
 import { weekDays, weekStartOf } from './week-data';
@@ -56,7 +56,7 @@ export function WeekView({ today }: { today: string }) {
           Could not load the week: {(query.error ?? finishedQuery.error)?.message}
         </p>
       ) : !days || !finished ? (
-        <Loading label="Loading the week" kind="text" />
+        <LoadingRegion label="Loading the week" shape="card" />
       ) : (
         <>
           <p className="status">Finished {finishedLabel(total)}</p>

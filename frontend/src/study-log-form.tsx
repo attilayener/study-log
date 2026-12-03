@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Checkbox } from './components/ui/checkbox';
 import { NativeSelect } from './components/ui/native-select';
 import { GoalPicker } from './goal-picker';
 import { KeySentences } from './key-sentences';
-import { ButtonSpinner } from './loading';
 import { Memo } from './memo';
 import { DateInput, TimeInput } from './picker-fields';
 import {
@@ -254,10 +254,9 @@ export function StudyLogFormView({
         {crossesMidnight(form.startTime, form.endTime) ? ' (ends the next day)' : ''}
       </p>
       <div className="actions wide">
-        <Button type="submit" disabled={busy}>
-          <ButtonSpinner when={action === 'save'} />
+        <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
           {editing ? 'Save changes' : 'Save'}
-        </Button>
+        </BusyButton>
         {editing && (
           <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
             Cancel

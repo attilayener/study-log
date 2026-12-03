@@ -265,7 +265,7 @@ test("a slow answer for the previous period is not shown as the new one's", asyn
   server({ hold: { periods: ['week'], until } });
   render(<Stats />);
   // Announced while waiting, so the change to the cards is not silent.
-  await waitFor(() => expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(/Loading/));
+  await screen.findByRole('status', { name: 'Loading the stats' });
   pick('This month');
   await waitFor(() => expect(cards()[2]).toBe('This month:8 chapters'));
   // The late answer arrives. Picking another period afterwards and seeing its cards proves the

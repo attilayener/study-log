@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { NativeSelect } from './components/ui/native-select';
 import { FinishedChart } from './finished-chart';
@@ -7,7 +8,6 @@ import { finishedPath, type FinishedStats, perDay } from './finished-stats';
 import { Heatmap } from './heatmap';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { ReviewRateChart } from './review-rate-chart';
 import { StudyGoal } from './study-goal';
 import { type ChartUnit, periodLabels, type StatPeriod, statPeriods } from './study-stats';
@@ -82,7 +82,7 @@ export function Stats() {
           Could not load the stats: {error}
         </p>
       ) : !stats ? (
-        <Loading label="Loading the stats" kind="cards" />
+        <LoadingRegion label="Loading the stats" shape="cards" rows={4} />
       ) : (
         <section
           className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4"
