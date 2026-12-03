@@ -31,6 +31,7 @@ Left out on purpose (`notExportedTables`):
 | Table                       | Why                                                                           |
 | --------------------------- | ----------------------------------------------------------------------------- |
 | `schema_migrations`         | Migration bookkeeping, not study data                                         |
+| `request_keys`              | Idempotency keys of past requests, internal bookkeeping                       |
 | `calendar_connection`       | Holds the encrypted Google refresh token, a secret that must not be in a file |
 | `holiday_years`, `holidays` | Public holiday cache, fetched again when needed                               |
 

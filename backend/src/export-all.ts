@@ -50,6 +50,7 @@ export const exportedTables = [
 // Tables that are left out on purpose, with the reason.
 export const notExportedTables: Record<string, string> = {
   schema_migrations: 'migration bookkeeping, not study data',
+  request_keys: 'idempotency keys of past requests, internal bookkeeping',
   calendar_connection: 'holds the encrypted Google refresh token, a secret',
   holiday_years: 'public holiday cache, fetched again when needed',
   holidays: 'public holiday cache, fetched again when needed',
