@@ -68,7 +68,7 @@ After you open the PR, review it yourself 1 or 2 times (more only while blocking
 - After the merge, check that the linked issue (`Closes #N`) is closed, and report the issue URL, branch name, PR URL, merge commit SHA, verification results, and remaining work.
 - Merge stacked PRs in order. After the earlier PR is merged, merge `origin/main` into the next PR's branch to resolve conflicts, re-run the related tests, push normally (no force push), check that CI passes, and merge. Repeat to the end of the stack.
 - **Forbidden:** merging while a check has failed or is still running, bypassing branch protection with `--admin` or the like, replacing review by approving your own PR, committing or pushing directly to `main`, and force pushes. If you cannot get CI to pass, leave the PR open and report the cause.
-- Currently a merge to `main` does not trigger a deployment in this project (AWS deployment is not connected). When you connect deployment automation, add a step here that checks the deployment result after the merge.
+- A merge to `main` deploys by itself: the server's autodeploy (`deploy/autodeploy.sh`) deploys every CI-green `main` commit and runs new migrations on the production DB. A migration that drops or rewrites data therefore needs the user's OK before the merge. After the merge, check within about 10 minutes that the newest production deployment (`gh api repos/sirloinbh/study-log/deployments --jq '.[0].sha'`, with the project wrapper) is your merge commit or later. If CI on `main` fails or the deployment does not appear, stop and report it.
 
 ## Authentication and failure handling
 
