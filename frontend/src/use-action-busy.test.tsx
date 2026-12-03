@@ -58,3 +58,26 @@ test('a second press while one action runs does nothing', async () => {
   await waitFor(() => expect(go).toHaveAttribute('aria-busy', 'false'));
   expect(calls).toBe(1);
 });
+
+test('a button that is disabled while busy has focus again once the action ends', async () => {
+  let release = () => {};
+  const finish = new Promise<void>((resolve) => (release = resolve));
+  function Form() {
+    const { busy, run } = useActionBusy();
+    return (
+      <button type="button" disabled={busy} onClick={() => void run('save', () => finish)}>
+        Save
+      </button>
+    );
+  }
+  render(<Form />);
+  const save = screen.getByRole('button', { name: 'Save' });
+  save.focus();
+  fireEvent.click(save);
+  await waitFor(() => expect(save).toBeDisabled());
+  // A disabled element does not keep focus in the browser; the test stands in for that.
+  save.blur();
+  release();
+  await waitFor(() => expect(save).toBeEnabled());
+  await waitFor(() => expect(save).toHaveFocus());
+});
