@@ -1,4 +1,5 @@
-import { addDays, weekStart } from './stats.js';
+import { datePlusDays } from './dates.js';
+import { weekStart } from './stats.js';
 
 // How far a goal list is (#426). An item is solved once its problem has a solved attempt, whenever
 // that attempt was made: a problem solved before the list was imported counts at once, and a later
@@ -36,7 +37,7 @@ export function progressOf(
   today: string,
 ): Progress {
   const from = weekStart(today);
-  const to = addDays(from, 6);
+  const to = datePlusDays(from, 6);
   const progress: Progress = {
     total: items.length,
     solved: 0,

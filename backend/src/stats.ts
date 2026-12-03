@@ -23,8 +23,6 @@ const textbookIdParam = z
 // Calendar arithmetic on YYYY-MM-DD strings in UTC, so no local time zone shifts a day.
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
-// One implementation of the date arithmetic, in dates.ts (#583). Other modules still import it as `addDays`.
-export { datePlusDays as addDays };
 
 // Weeks start on Sunday (#96, the user's choice; it was Monday before).
 export const weekStart = (day: string) => datePlusDays(day, -toDate(day).getUTCDay());

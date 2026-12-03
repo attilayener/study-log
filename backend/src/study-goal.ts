@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import type { Pool } from 'pg';
 
+import { datePlusDays } from './dates.js';
 import { inSnapshot } from './sql.js';
-import { addDays, counted } from './stats.js';
+import { counted } from './stats.js';
 
 // One fixed goal for every day (#479): 2 hours, with no weekday, weekend or holiday difference.
 export const dailyGoalMinutes = 120;
@@ -45,7 +46,7 @@ export function studyGoalRoutes(pool: Pool, today: () => string) {
       };
     });
     const { studied, run, studiedToday } = result;
-    const live = run && (run.lastDay === to || run.lastDay === addDays(to, -1));
+    const live = run && (run.lastDay === to || run.lastDay === datePlusDays(to, -1));
     res.json({
       date: to,
       goalMinutes: dailyGoalMinutes,
