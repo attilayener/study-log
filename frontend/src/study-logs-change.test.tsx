@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
+import { dueReviewRefreshes } from './test/due-reviews';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { StudyLogScreen } from './test/study-log-screen';
@@ -43,20 +44,20 @@ const submit = () => fireEvent.submit(document.querySelector('form')!);
 
 test('saving a log reports a change, since it can make a review due', async () => {
   server();
-  const onChange = vi.fn();
-  render(<StudyLogScreen today={today} onChange={onChange} />);
+  const { client } = render(<StudyLogScreen today={today} />);
+  const refreshes = dueReviewRefreshes(client);
   await screen.findByRole('button', { name: /Delete log/ });
   submit();
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
 });
 
 test('a failed save reports too: the server may have changed anyway', async () => {
   server(500);
-  const onChange = vi.fn();
-  render(<StudyLogScreen today={today} onChange={onChange} />);
+  const { client } = render(<StudyLogScreen today={today} />);
+  const refreshes = dueReviewRefreshes(client);
   await screen.findByRole('button', { name: /Delete log/ });
   submit();
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
 });
 
 test.each([
@@ -64,9 +65,9 @@ test.each([
   ['a log already deleted elsewhere', 404],
 ])('%s reports a change, since its reviews go with it', async (_name, status) => {
   server(200, status);
-  const onChange = vi.fn();
-  render(<StudyLogScreen today={today} onChange={onChange} />);
+  const { client } = render(<StudyLogScreen today={today} />);
+  const refreshes = dueReviewRefreshes(client);
   fireEvent.click(await screen.findByRole('button', { name: /Delete log/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
 });

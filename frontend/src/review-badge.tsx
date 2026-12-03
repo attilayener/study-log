@@ -4,13 +4,14 @@ import { Link, useLocation } from 'react-router';
 
 import { Badge } from './components/ui/badge';
 import { plural } from './lib/format';
-import { apiKey, useApiQuery } from './lib/query';
+import { useApiQuery } from './lib/query';
+import { dueReviewsKey } from './review-keys';
 
 // The top bar link to the reviews page, shown while reviews are due (#44). It sits in the top bar
 // because on a phone the menu is folded away. It counts again on each page change, after a change
-// the pages report (`version`), when the service date changes (`day`), and on returning to the tab, which may have been left overnight.
+// the pages make (they invalidate `dueReviewsKey`), when the service date changes (`day`), and on returning to the tab, which may have been left overnight.
 // A failed count keeps the last one: the page itself reports server problems.
-export function ReviewBadge({ to, version, day }: { to: string; version: number; day?: string }) {
+export function ReviewBadge({ to, day }: { to: string; day?: string }) {
   const [returned, setReturned] = useState(0);
   const { pathname } = useLocation();
 
@@ -22,7 +23,7 @@ export function ReviewBadge({ to, version, day }: { to: string; version: number;
 
   // Each trigger is its own key, so it counts again, and a slower, older answer never replaces a newer one.
   const query = useApiQuery<{ count: number }>(
-    apiKey('/api/reviews/today/count', version, day, pathname, returned),
+    [...dueReviewsKey, day, pathname, returned],
     '/api/reviews/today/count',
   );
   // A failed or pending count keeps the last one shown.

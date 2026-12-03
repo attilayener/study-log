@@ -27,6 +27,7 @@ import { type RequestError, requestForm, requestJson } from './lib/api';
 import { apiKey, useApiQuery } from './lib/query';
 import { ButtonSpinner } from './loading';
 import { DateInput } from './picker-fields';
+import { useRefreshDueReviews } from './review-keys';
 
 export type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 const header = { 'x-requested-with': 'study-log' };
@@ -37,14 +38,13 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 // Goal lists (#425): attach an .xlsx file, check which column holds what, see what the import would
 // do, then import. Importing the same list again updates it.
 export function CodingGoals({
-  onChange,
   notify,
 }: {
-  onChange?: () => void;
   // Messages go to the one status line at the top of the Coding screen.
   notify: (notice: Notice) => void;
 }) {
   const client = useQueryClient();
+  const refreshDue = useRefreshDueReviews();
   const { busy, action, nameNext, begin, end } = useBusy();
   const setNotice = notify;
   const [file, setFile] = useState<File>();
@@ -146,7 +146,7 @@ export function CodingGoals({
       setSheets([]);
       setPlan(undefined);
       await client.invalidateQueries({ queryKey: apiKey('/api/coding') });
-      onChange?.();
+      refreshDue();
     });
 
   const importNotes = () =>
@@ -161,7 +161,7 @@ export function CodingGoals({
       setFile(undefined);
       setSheets([]);
       await client.invalidateQueries({ queryKey: apiKey('/api/coding') });
-      onChange?.();
+      refreshDue();
     });
 
   const remove = (list: GoalListRow) =>

@@ -33,23 +33,16 @@ type Editor = { contentId: number; id?: number; form: ExerciseForm };
 // Exercises of one chapter or section, picked from the textbook's contents. State is tagged with
 // its chapter, so picking another one never shows or edits the previous chapter's exercises.
 // `treeFailed` means the contents could not be loaded, so there is nothing to pick from.
-// `reloadKey` changes when exercises were changed elsewhere (the important card); `onChanged` is
-// called after each change made here. `onContentMissing` is called when the server says the
-// picked chapter no longer exists (deleted elsewhere), so the contents tree can be reloaded (#74).
+// A change made here refreshes every exercise list of the textbook (the important card too). When the server says the
+// picked chapter no longer exists (deleted elsewhere), the contents tree is read again (#74).
 export function Exercises({
   textbook,
   tree,
   treeFailed,
-  reloadKey,
-  onChanged,
-  onContentMissing,
 }: {
   textbook: Textbook;
   tree?: ContentNode[];
   treeFailed?: boolean;
-  reloadKey?: number;
-  onChanged?: () => void;
-  onContentMissing?: () => void;
 }) {
   const [chosen, setChosen] = useState<number>();
   const [editor, setEditor] = useState<Editor>();
@@ -76,8 +69,6 @@ export function Exercises({
   const { loaded, loadError, lost, setLost, noteMissing, refresh, url } = useExerciseData({
     textbookId: textbook.id,
     contentId,
-    reloadKey,
-    onContentMissing,
   });
 
   // `contentId` is undefined when there are no contents yet; nothing tagged matches it then.
@@ -119,7 +110,6 @@ export function Exercises({
     } finally {
       await refresh();
       end();
-      onChanged?.();
     }
   };
 

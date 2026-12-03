@@ -12,20 +12,16 @@ import { useCreateKey } from './create-key';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation } from './lib/query';
 import { ButtonSpinner } from './loading';
+import { useRefreshDueReviews } from './review-keys';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
 // The coding problem log (#368): the problems as tables by difficulty with the status set from the
 // row (#555), add a problem with its first attempt, and the imports.
-export function CodingProblems({
-  today,
-  onChange,
-}: {
-  today: string;
-  // A study log made from an attempt can make a review due.
-  onChange?: () => void;
-}) {
+export function CodingProblems({ today }: { today: string }) {
   const client = useQueryClient();
+  // A study log made from an attempt can make a review due.
+  const refreshDue = useRefreshDueReviews();
   const [notice, setNotice] = useState<Notice>(undefined);
   const { busy, action, nameNext, begin, end } = useBusy();
 
@@ -55,7 +51,7 @@ export function CodingProblems({
       return false;
     } finally {
       await client.invalidateQueries({ queryKey: apiKey('/api/coding') });
-      onChange?.();
+      refreshDue();
       end();
     }
   };
@@ -125,7 +121,7 @@ export function CodingProblems({
         </p>
       )}
       <CodingGoalDay date={today} />
-      <CodingGoals onChange={onChange} notify={setNotice} />
+      <CodingGoals notify={setNotice} />
       <section className="card" aria-label="Add a problem">
         <h2>Add a problem</h2>
         <CodingProblemForm

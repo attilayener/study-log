@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { Retrospectives } from './retrospectives';
+import { studyLogKeys } from './study-log-keys';
 import { StudyLogSearch } from './study-log-search';
 import type { StudyLog } from './study-logs-data';
 import { render } from './test/render';
@@ -47,11 +48,11 @@ test('an older search answer never replaces the latest results', async () => {
       );
     }),
   );
-  const { rerender } = render(<StudyLogSearch textbooks={[]} reloadKey={0} />);
+  const { client } = render(<StudyLogSearch textbooks={[]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
   expect(await screen.findByText('old memo')).toBeTruthy();
   // Logs changed elsewhere: the shown search runs again, slowly.
-  rerender(<StudyLogSearch textbooks={[]} reloadKey={1} />);
+  void client.invalidateQueries({ queryKey: studyLogKeys[0] });
   await waitFor(() => expect(slow).toHaveLength(1));
   // A new search is made and answered before the slow one.
   fireEvent.click(screen.getByRole('button', { name: 'Search' }));
