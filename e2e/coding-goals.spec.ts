@@ -1,4 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './support/overflow';
 
 // #425: a goal list is imported from an Excel file, checked in a preview first, and importing the
 // same file again changes nothing.

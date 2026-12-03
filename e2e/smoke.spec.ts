@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+
+import { expect, test } from './support/overflow';
 
 // #568/#569 (central): the smoke test every app has. The first screen loads, the API answers,
 // nothing throws in the browser, and axe finds no critical accessibility problem.
