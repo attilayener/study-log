@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { daysInPeriod, plannedItems } from '../src/schedules.js';
+import { daysInPeriod, plannedItems } from '../src/schedules/index.js';
 import { withApi } from './helpers.js';
 
 const amounts = { weekdayMinutes: 120, restDayMinutes: 300 };
