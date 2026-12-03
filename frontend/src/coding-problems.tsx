@@ -8,6 +8,7 @@ import { CodingGoals } from './coding-goals';
 import { CodingProblemForm } from './coding-problem-form';
 import { CodingProblemTable } from './coding-problem-table';
 import { Button } from './components/ui/button';
+import { useCreateKey } from './create-key';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation } from './lib/query';
 import { ButtonSpinner } from './loading';
@@ -28,14 +29,16 @@ export function CodingProblems({
   const [notice, setNotice] = useState<Notice>(undefined);
   const { busy, action, nameNext, begin, end } = useBusy();
 
-  const send = useApiMutation<unknown, { path: string; method: string; body?: object }>(
-    (request) => request,
-  );
+  const send = useApiMutation<
+    unknown,
+    { path: string; method: string; body?: object; headers?: Record<string, string> }
+  >((request) => request);
+  const createKey = useCreateKey();
 
   // One change at a time, then the lists are read again while still busy. Resolves to whether it worked.
   const change = async (
     name: string,
-    request: { path: string; method: string; body?: object },
+    request: { path: string; method: string; body?: object; headers?: Record<string, string> },
     done: string,
   ) => {
     nameNext(name);
@@ -43,9 +46,11 @@ export function CodingProblems({
     setNotice(undefined);
     try {
       await send.mutateAsync(request);
+      createKey.settle();
       setNotice({ kind: 'status', text: done });
       return true;
     } catch (failure) {
+      createKey.settle(failure);
       setNotice({ kind: 'alert', text: (failure as RequestError).message });
       return false;
     } finally {
@@ -56,7 +61,16 @@ export function CodingProblems({
   };
 
   const addProblem = (body: object) =>
-    change('add-problem', { path: '/api/coding/problems', method: 'POST', body }, 'Problem added');
+    change(
+      'add-problem',
+      {
+        path: '/api/coding/problems',
+        method: 'POST',
+        body,
+        headers: createKey.headerFor(JSON.stringify(body)),
+      },
+      'Problem added',
+    );
 
   // Reads from solved.ac without changing anything saved, so it only needs the one-at-a-time guard.
   const lookup = async (number: string): Promise<SolvedProblem | undefined> => {

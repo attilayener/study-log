@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { useBusy } from './busy';
 import { NativeSelect } from './components/ui/native-select';
+import { useCreateKey } from './create-key';
 import {
   contentPath,
   emptyExerciseForm,
@@ -70,6 +71,7 @@ export function Exercises({
 
   // A plain JSON write; `run` reloads the list after it, while busy.
   const send = useApiMutation<unknown, ApiRequest>((request) => request);
+  const createKey = useCreateKey();
 
   const { loaded, loadError, lost, setLost, noteMissing, refresh, url } = useExerciseData({
     textbookId: textbook.id,
@@ -163,7 +165,18 @@ export function Exercises({
     nameNext('save');
     void run(async () => {
       if (open.id === undefined) {
-        await send.mutateAsync({ path: url, method: 'POST', body: open.form });
+        try {
+          await send.mutateAsync({
+            path: url,
+            method: 'POST',
+            body: open.form,
+            headers: createKey.headerFor(`${url} ${JSON.stringify(open.form)}`),
+          });
+          createKey.settle();
+        } catch (error) {
+          createKey.settle(error);
+          throw error;
+        }
         say('status', 'Added');
         // Stays open, empty, for typing the next exercise.
         setEditor({ ...open, form: emptyExerciseForm() });
