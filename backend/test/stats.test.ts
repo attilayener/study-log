@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
+import { datePlusDays } from '../src/dates.js';
 import {
-  addDays,
   bucketFinished,
   completionRate,
   finishedPerDay,
@@ -65,14 +65,14 @@ test('period starts follow the service calendar (#47)', () => {
   assert.equal(periodStart('all', '2026-10-23', '2026-12-01'), '2026-10-23');
   // A log from long ago does not stretch the series past about ten years (security review).
   const capped = periodStart('all', '2026-10-23', '0001-01-01');
-  assert.equal(capped, addDays('2026-10-23', -(maxSeriesDays - 1)));
+  assert.equal(capped, datePlusDays('2026-10-23', -(maxSeriesDays - 1)));
   assert.equal(capped, '2016-10-23');
   assert.equal(periodStart('all', '2026-10-23', '2016-10-24'), '2016-10-24');
 });
 
 test('days add across month and year ends', () => {
-  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
-  assert.equal(addDays('2096-03-01', -1), '2096-02-29');
+  assert.equal(datePlusDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(datePlusDays('2096-03-01', -1), '2096-02-29');
 });
 
 test('an unknown period is an English 400 before touching the DB', async () => {

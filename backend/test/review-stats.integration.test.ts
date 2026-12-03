@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
-import { addDays } from '../src/stats.js';
+import { datePlusDays } from '../src/dates.js';
 import { holdExactTotalsLock, withApi } from './helpers.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -28,7 +28,7 @@ test('review statistics follow the original due dates', { skip: !url }, async (t
   // A Saturday in June, late enough that the whole week is in the month.
   const today = '0100-06-19';
   assert.equal(new Date(`${today}T00:00:00Z`).getUTCDay(), 6);
-  const day = (days: number) => addDays(today, days);
+  const day = (days: number) => datePlusDays(today, days);
 
   await withApi(
     pool,
@@ -43,7 +43,7 @@ test('review statistics follow the original due dates', { skip: !url }, async (t
         const created = await call('/api/study-logs', {
           method: 'POST',
           body: {
-            studyDate: addDays(original, -1),
+            studyDate: datePlusDays(original, -1),
             startTime: '09:00',
             endTime: '10:00',
             status: 'done',
