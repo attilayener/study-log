@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { useBusy } from './busy';
+import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
 import { Loading } from './loading';
@@ -58,6 +59,7 @@ export function Schedules({ today }: { today: string }) {
   const shownError = detailQuery.isFetching ? undefined : detailQuery.error?.message;
 
   const sendRequest = useApiMutation<ScheduleDetail, ApiRequest>((request) => request);
+  const createKey = useCreateKey();
   const deleteRequest = useApiMutation<unknown, number>((id) => ({
     path: `/api/schedules/${id}`,
     method: 'DELETE',
@@ -88,7 +90,10 @@ export function Schedules({ today }: { today: string }) {
         path: '/api/schedules',
         method: 'POST',
         body: schedule,
+        // A retry of a create whose answer was lost must not add the schedule twice (#582).
+        headers: createKey.headerFor(JSON.stringify(schedule)),
       });
+      createKey.settle();
       showDetail(data);
       setPickedId(data.schedule.id);
       client.setQueryData<{ schedules: Schedule[] }>(listKey, (old) => ({
@@ -99,6 +104,7 @@ export function Schedules({ today }: { today: string }) {
       reload();
       return true;
     } catch (failure) {
+      createKey.settle(failure);
       setNotice({ kind: 'alert', text: (failure as RequestError).message });
       return false;
     } finally {
