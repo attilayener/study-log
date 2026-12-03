@@ -35,7 +35,7 @@ Left out on purpose (`notExportedTables`):
 | `calendar_connection`       | Holds the encrypted Google refresh token, a secret that must not be in a file |
 | `holiday_years`, `holidays` | Public holiday cache, fetched again when needed                               |
 
-`exercise_files` holds only the file records (name, type, size, storage key). The uploaded PDFs and photos stay in S3 and are not in the file.
+`exercise_files` holds only the file records (name, type, size, storage key). The uploaded PDFs and photos stay in S3 and are not in the file. Settings says so next to the download (#603); a ZIP of the files is not offered yet.
 
 ## Adding a table
 
