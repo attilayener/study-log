@@ -3,9 +3,10 @@
 import { z } from 'zod/v4';
 
 import { calendarDate } from './dates.js';
-import { HttpError } from './standard/http.js';
+import { HttpError, serviceDate } from './standard/http.js';
 import { defineTool } from './standard/tools.js';
 import { type Db, listStudyLogs } from './study-logs.js';
+import { todaySummary } from './today-summary.js';
 
 const day = calendarDate(z.string(), 'Use the YYYY-MM-DD format');
 
@@ -71,6 +72,18 @@ const listInput = z.object({
 });
 
 export const tools = [
+  defineTool({
+    name: 'today_summary',
+    description:
+      "Today's figures of this app for the home screen: a headline, up to 4 label/value pairs, whether anything was recorded, and the app path to open. Counts only; no names, titles or notes.",
+    input: z.object({ date: z.iso.date().optional() }),
+    access: 'read',
+    action: 'read',
+    entity: 'summary',
+    run: async ({ date }, { db: Db }) => ({
+      result: await todaySummary(db, date ?? serviceDate()),
+    }),
+  }),
   defineTool({
     name: 'list_study_logs',
     description:
