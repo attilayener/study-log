@@ -59,6 +59,19 @@ test(
       [textbookId, contentId],
     );
 
+    // A log that finished two chapters (#480) shows both in finished_chapters.
+    const second = await pool.query<{ id: number }>(
+      `INSERT INTO textbook_contents (textbook_id, parent_id, position, number, title)
+       VALUES ($1, NULL, 1, '2', 'Matrices') RETURNING id`,
+      [textbookId],
+    );
+    await pool.query(
+      `INSERT INTO study_log_contents (study_log_id, textbook_id, content_id)
+       SELECT l.id, $1, c FROM study_logs l, unnest($2::bigint[]) AS c
+       WHERE l.study_date = '7002-03-01'`,
+      [textbookId, [contentId, second.rows[0].id]],
+    );
+
     await withApi(pool, async (call) => {
       const csv = await call('/api/export/study-logs.csv?from=7002-03-01&to=7002-03-02');
       assert.equal(csv.status, 200);
@@ -66,13 +79,13 @@ test(
       const lines = text.slice(1).split('\r\n');
       assert.equal(
         lines[0],
-        'id,date,start,end,minutes,status,type,textbook,chapter_number,chapter,understanding,goal_achieved,memo',
+        'id,date,start,end,minutes,status,type,textbook,chapter_number,chapter,finished_chapters,understanding,goal_achieved,memo',
       );
       assert.match(
         text,
-        /7002-03-01,09:00,10:30,90,done,new,export364-textbook,1,Vectors,,,"first, ""quoted""\nsecond"\r\n/,
+        /7002-03-01,09:00,10:30,90,done,new,export364-textbook,1,Vectors,1 Vectors; 2 Matrices,,,"first, ""quoted""\nsecond"\r\n/,
       );
-      assert.match(text, /7002-03-02,09:00,09:30,30,done,new,,,,,,'=1\+1\r\n$/);
+      assert.match(text, /7002-03-02,09:00,09:30,30,done,new,,,,,,,'=1\+1\r\n$/);
 
       const narrow = await call('/api/export/study-logs.csv?from=7002-03-02&to=7002-03-02');
       assert.equal(
