@@ -8,6 +8,7 @@ import { detectFormat, receive, removeStoredFiles, storedKeys } from './exercise
 import { ExtractionError, extractionLimit, type Extractor } from './extraction.js';
 import type { FileStorage } from './file-storage.js';
 import { countPdfPages } from './pdf-pages.js';
+import { fingerprintOf, oncePerKey, requestKeyOf } from './request-keys.js';
 import { inTransaction } from './sql.js';
 import { parseId, requestIdOf } from './standard/http.js';
 import { TranslationError, type Translator } from './translation.js';
@@ -169,21 +170,29 @@ export function contentExerciseRoutes(pool: Pool, extractor: Extractor) {
   router.post('/', async (req, res) => {
     const { textbookId, contentId } = target(req.params);
     const exercise = exerciseInput.parse(req.body);
+    const key = requestKeyOf(req);
     try {
-      const { rows } = await inTransaction(pool, async (client) => {
-        const added = await client.query(
-          `INSERT INTO exercises (textbook_id, content_id, number, body, important)
+      const saved = await inTransaction(pool, (client) =>
+        oncePerKey(
+          client,
+          key,
+          fingerprintOf(req, { textbookId, contentId, exercise }),
+          async () => {
+            const added = await client.query(
+              `INSERT INTO exercises (textbook_id, content_id, number, body, important)
            VALUES ($1, $2, $3, $4, $5) RETURNING ${columns}`,
-          [textbookId, contentId, exercise.number, exercise.body, exercise.important],
-        );
-        await auditChange(req, res, client, 'create', 'exercise', added.rows[0].id, {
-          textbookId,
-          contentId,
-          number: exercise.number,
-        });
-        return added;
-      });
-      res.status(201).json({ exercise: rows[0] });
+              [textbookId, contentId, exercise.number, exercise.body, exercise.important],
+            );
+            await auditChange(req, res, client, 'create', 'exercise', added.rows[0].id, {
+              textbookId,
+              contentId,
+              number: exercise.number,
+            });
+            return added.rows[0];
+          },
+        ),
+      );
+      res.status(201).json({ exercise: saved });
     } catch (error) {
       // A chapter that does not exist, or belongs to another textbook, fails the foreign key.
       if ((error as { code?: string }).code !== '23503') throw error;

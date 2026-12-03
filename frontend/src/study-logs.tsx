@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBusy } from './busy';
 import { Button } from './components/ui/button';
+import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
@@ -60,10 +61,13 @@ export function StudyLogs({
   // The History page reads its list again the next time it opens.
   const reloadAll = useRefreshStudyLogs();
 
+  const createKey = useCreateKey();
   const saveLog = useApiMutation<unknown, { id?: number; body: StudyLogForm }>(({ id, body }) => ({
     path: id === undefined ? '/api/study-logs' : `/api/study-logs/${id}`,
     method: id === undefined ? 'POST' : 'PUT',
     body,
+    // A retry of an add whose answer was lost must not save the log twice.
+    headers: id === undefined ? createKey.headerFor(JSON.stringify(body)) : undefined,
   }));
 
   // A change to the form takes back what was said about the last try.
@@ -94,6 +98,7 @@ export function StudyLogs({
     if (!begin()) return;
     try {
       await saveLog.mutateAsync({ id: editingId, body: form });
+      createKey.settle();
       setNotice({
         kind: 'status',
         text: editingId === undefined ? 'Saved' : 'Updated',
@@ -103,6 +108,7 @@ export function StudyLogs({
       else leaveEdit('Updated');
       reloadAll();
     } catch (error) {
+      createKey.settle(error);
       fail(error as RequestError, editingId);
     } finally {
       end();
