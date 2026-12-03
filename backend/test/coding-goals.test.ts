@@ -3,8 +3,10 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
-import { maxSheetRows } from '../src/coding-goal-import.js';
-import type { Sheet } from '../src/coding-goals.js';
+import { type GoalItem, maxSheetRows } from '../src/coding-goal-import.js';
+import type { Sheet } from '../src/coding-goals/index.js';
+import type { Stored } from '../src/coding-goals/queries.js';
+import { diffItems } from '../src/coding-goals/service.js';
 import { withApi } from './helpers.js';
 
 // Bad requests are refused before any query reaches the database.
@@ -160,4 +162,48 @@ test('an import with wrong fields, a missing column choice or a long sheet is re
     },
     { workbookReader: reader },
   );
+});
+
+test('diffItems sorts the file against the stored list: new, changed, unchanged, not in the file', () => {
+  const item = (key: string, over: Partial<GoalItem> = {}): GoalItem => ({
+    site: 'baekjoon',
+    problemKey: key,
+    title: `Problem ${key}`,
+    group: 'g',
+    topic: 't',
+    level: 3,
+    targetDate: null,
+    position: 1,
+    whenToSolve: '',
+    note: '',
+    attempt: null,
+    ...over,
+  });
+  const stored = (key: string, over: Partial<Stored> = {}): Stored => ({
+    site: 'baekjoon',
+    problemKey: key,
+    title: `Problem ${key}`,
+    group: 'g',
+    topic: 't',
+    level: 3,
+    targetDate: '2026-12-31',
+    whenToSolve: '',
+    position: 1,
+    ...over,
+  });
+  const result = diffItems(
+    [stored('1'), stored('2'), stored('3')],
+    // 1 is the same (a missing target date keeps the stored one), 2 changed, 4 is new, 3 is gone.
+    [item('1'), item('2', { title: 'New title' }), item('4')],
+  );
+  assert.deepEqual(
+    result.toAdd.map((i) => i.problemKey),
+    ['4'],
+  );
+  assert.deepEqual(
+    result.toUpdate.map((i) => i.problemKey),
+    ['2'],
+  );
+  assert.equal(result.unchanged, 1);
+  assert.equal(result.notInFile, 1);
 });

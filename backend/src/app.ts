@@ -13,7 +13,7 @@ import {
   syncRunner,
 } from './calendar-sync.js';
 import { readWorkbook } from './coding-goal-xlsx.js';
-import { codingGoalRoutes, type WorkbookReader } from './coding-goals.js';
+import { codingGoalRoutes, type WorkbookReader } from './coding-goals/index.js';
 import { leetCodeRoutes } from './coding-leetcode.js';
 import { codingRoutes } from './coding-problems.js';
 import { solvedAcRoutes } from './coding-solvedac.js';

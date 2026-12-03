@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 
 import { maxSheetRows } from './coding-goal-import.js';
-import type { Sheet, WorkbookReader } from './coding-goals.js';
+import type { Sheet, WorkbookReader } from './coding-goals/index.js';
 import { HttpError } from './standard/http.js';
 
 // A sheet this long is refused without reading further: rows past the limit are never imported.
