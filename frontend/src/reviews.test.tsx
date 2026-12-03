@@ -438,7 +438,7 @@ test('a retry unlocks the buttons, returns focus and shows that it is loading', 
   const button = screen.getByRole('button', { name: 'Today' });
   fireEvent.click(button);
   // The old error is gone while trying, so the same error coming back is announced again.
-  expect(await screen.findByText('Loading the reviews…')).toBeInTheDocument();
+  expect(await screen.findByRole('status', { name: 'Loading the reviews' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).toBeNull();
   expect(button).toBeDisabled();
   answer();

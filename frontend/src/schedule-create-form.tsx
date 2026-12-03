@@ -1,10 +1,9 @@
 import { useState } from 'react';
 
-import { Button } from './components/ui/button';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner } from './loading';
 import { DateInput } from './picker-fields';
 import { defaultEnd, defaultHours, hoursToMinutes } from './schedule';
 import { contentLabel, type ContentNode, type Textbook } from './textbook';
@@ -225,10 +224,9 @@ export function ScheduleCreateForm({
           <p className="status wide">This textbook has no chapters. Add its contents first</p>
         )}
         <div className="actions wide">
-          <Button type="submit" disabled={busy}>
-            <ButtonSpinner when={action === 'create'} />
+          <BusyButton busy={action === 'create'} type="submit" disabled={busy}>
             Create a schedule
-          </Button>
+          </BusyButton>
         </div>
       </form>
       {/* Always mounted so screen readers announce each new message. */}

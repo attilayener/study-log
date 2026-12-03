@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
-import { ButtonSpinner } from './loading';
+import { useActionBusy } from './use-action-busy';
 
 type Kind = 'definition' | 'theorem' | 'property' | 'claim' | 'formula' | 'summary';
 type Sentence = { kind: Kind; text: string };
@@ -47,7 +47,7 @@ export function KeySentences({
   const [pasted, setPasted] = useState('');
   const [rows, setRows] = useState<Row[]>();
   const [notice, setNotice] = useState<{ kind: 'status' | 'alert'; text: string }>();
-  const { busy: working, action, nameNext, begin, end } = useBusy();
+  const { busy: working, action, run } = useActionBusy();
   const busy = disabled || working;
 
   const read = async () => {
@@ -66,29 +66,27 @@ export function KeySentences({
         });
       form.append('text', pasted);
     }
-    nameNext('read');
-    if (!begin()) return;
-    setRows(undefined);
-    setNotice({ kind: 'status', text: 'Reading the section: this can take a minute' });
-    try {
-      const { sentences } = await requestForm<{ sentences: Sentence[] }>(url, form, {
-        headers: { 'x-requested-with': 'study-log' },
-      });
-      setRows(sentences.map((sentence, key) => ({ key, include: true, ...sentence })));
-      setNotice({
-        kind: 'status',
-        text: sentences.length
-          ? `Found ${sentences.length}. Check them before adding`
-          : 'No important sentences were found',
-      });
-    } catch (failure) {
-      setNotice({
-        kind: 'alert',
-        text: `Could not read the section: ${(failure as RequestError).message}`,
-      });
-    } finally {
-      end();
-    }
+    await run('read', async () => {
+      setRows(undefined);
+      setNotice({ kind: 'status', text: 'Reading the section: this can take a minute' });
+      try {
+        const { sentences } = await requestForm<{ sentences: Sentence[] }>(url, form, {
+          headers: { 'x-requested-with': 'study-log' },
+        });
+        setRows(sentences.map((sentence, key) => ({ key, include: true, ...sentence })));
+        setNotice({
+          kind: 'status',
+          text: sentences.length
+            ? `Found ${sentences.length}. Check them before adding`
+            : 'No important sentences were found',
+        });
+      } catch (failure) {
+        setNotice({
+          kind: 'alert',
+          text: `Could not read the section: ${(failure as RequestError).message}`,
+        });
+      }
+    });
   };
 
   const edit = (key: number, change: Partial<Row>) =>
@@ -161,10 +159,14 @@ export function KeySentences({
           />
         )}
         <div className="actions wide">
-          <Button type="button" disabled={busy} onClick={() => void read()}>
-            <ButtonSpinner when={action === 'read'} />
+          <BusyButton
+            busy={action === 'read'}
+            type="button"
+            disabled={busy}
+            onClick={() => void read()}
+          >
             Find sentences
-          </Button>
+          </BusyButton>
           <Button type="button" variant="outline" disabled={working} onClick={onClose}>
             Close
           </Button>

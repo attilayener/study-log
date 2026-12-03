@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
 import { Input } from './components/ui/input';
@@ -10,7 +11,6 @@ import { Exercises } from './exercises';
 import { ImportantExercises } from './important-exercises';
 import type { RequestError } from './lib/api';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
 import {
   type ContentNode,
   emptyTextbookForm,
@@ -20,6 +20,7 @@ import {
   textbookMeta,
 } from './textbook';
 import { TextbookContents } from './textbook-contents';
+import { useActionBusy } from './use-action-busy';
 
 const textbooksKey = apiKey('/api/textbooks');
 
@@ -37,7 +38,7 @@ export function Textbooks() {
   // The store link the person pasted to fill the form (#482).
   const [link, setLink] = useState('');
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
   const [selectedId, setSelectedId] = useState<number | undefined>(undefined);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -94,55 +95,51 @@ export function Textbooks() {
 
   const save = async (event: { preventDefault(): void }) => {
     event.preventDefault();
-    nameNext('save');
-    if (!begin()) return;
-    try {
-      const data = (await write.mutateAsync({
-        path: editingId === undefined ? '/api/textbooks' : `/api/textbooks/${editingId}`,
-        method: editingId === undefined ? 'POST' : 'PUT',
-        body: form,
-      })) as { textbook: Textbook };
-      setNotice({
-        kind: 'status',
-        text: editingId === undefined ? 'Registered' : 'Updated',
-      });
-      if (editingId === undefined) setForm(emptyTextbookForm());
-      else leaveEdit();
-      setSelectedId(data.textbook.id);
-      setConfirmingDelete(false);
-      reload();
-    } catch (error) {
-      fail(error as RequestError, editingId);
-    } finally {
-      end();
-    }
+    await run('save', async () => {
+      try {
+        const data = (await write.mutateAsync({
+          path: editingId === undefined ? '/api/textbooks' : `/api/textbooks/${editingId}`,
+          method: editingId === undefined ? 'POST' : 'PUT',
+          body: form,
+        })) as { textbook: Textbook };
+        setNotice({
+          kind: 'status',
+          text: editingId === undefined ? 'Registered' : 'Updated',
+        });
+        if (editingId === undefined) setForm(emptyTextbookForm());
+        else leaveEdit();
+        setSelectedId(data.textbook.id);
+        setConfirmingDelete(false);
+        reload();
+      } catch (error) {
+        fail(error as RequestError, editingId);
+      }
+    });
   };
 
   // Asks the server to read a Yes24 or Kyobo link with Claude. Nothing is saved: the answer fills
   // the form, and the person fixes it and presses Register.
   const fillFromLink = async () => {
     if (!link.trim()) return;
-    nameNext('link');
-    if (!begin()) return;
-    setNotice(undefined);
-    try {
-      const data = (await write.mutateAsync({
-        path: '/api/textbooks/from-link',
-        method: 'POST',
-        body: { url: link.trim() },
-      })) as { textbook: TextbookForm };
-      setForm({
-        title: data.textbook.title,
-        author: data.textbook.author,
-        edition: data.textbook.edition,
-      });
-      setLink('');
-      setNotice({ kind: 'status', text: 'Filled in from the link. Check it, then register' });
-    } catch (error) {
-      setNotice({ kind: 'alert', text: (error as RequestError).message });
-    } finally {
-      end();
-    }
+    await run('link', async () => {
+      setNotice(undefined);
+      try {
+        const data = (await write.mutateAsync({
+          path: '/api/textbooks/from-link',
+          method: 'POST',
+          body: { url: link.trim() },
+        })) as { textbook: TextbookForm };
+        setForm({
+          title: data.textbook.title,
+          author: data.textbook.author,
+          edition: data.textbook.edition,
+        });
+        setLink('');
+        setNotice({ kind: 'status', text: 'Filled in from the link. Check it, then register' });
+      } catch (error) {
+        setNotice({ kind: 'alert', text: (error as RequestError).message });
+      }
+    });
   };
 
   const select = (id: number) => {
@@ -164,23 +161,22 @@ export function Textbooks() {
   };
 
   const remove = async (id: number) => {
-    nameNext('delete');
-    if (!begin()) return;
-    try {
-      await write.mutateAsync({ path: `/api/textbooks/${id}`, method: 'DELETE' });
-      setNotice({ kind: 'status', text: 'Deleted' });
-      if (editingId === id) leaveEdit();
-      setSelectedId(undefined);
-      reload();
-      setWantFocus('textbook-list');
-    } catch (error) {
-      fail(error as RequestError, id);
-      // Already gone elsewhere: like a delete. Otherwise the detail stays with its delete button.
-      setWantFocus((error as RequestError).status === 404 ? 'textbook-list' : 'textbook-delete');
-    } finally {
-      setConfirmingDelete(false);
-      end();
-    }
+    await run('delete', async () => {
+      try {
+        await write.mutateAsync({ path: `/api/textbooks/${id}`, method: 'DELETE' });
+        setNotice({ kind: 'status', text: 'Deleted' });
+        if (editingId === id) leaveEdit();
+        setSelectedId(undefined);
+        reload();
+        setWantFocus('textbook-list');
+      } catch (error) {
+        fail(error as RequestError, id);
+        // Already gone elsewhere: like a delete. Otherwise the detail stays with its delete button.
+        setWantFocus((error as RequestError).status === 404 ? 'textbook-list' : 'textbook-delete');
+      } finally {
+        setConfirmingDelete(false);
+      }
+    });
   };
 
   return (
@@ -209,15 +205,15 @@ export function Textbooks() {
                     void fillFromLink();
                   }}
                 />
-                <Button
+                <BusyButton
+                  busy={action === 'link'}
                   type="button"
                   variant="outline"
                   disabled={busy || !link.trim()}
                   onClick={() => void fillFromLink()}
                 >
-                  <ButtonSpinner when={action === 'link'} />
                   Fill in
-                </Button>
+                </BusyButton>
               </div>
             </div>
           )}
@@ -257,10 +253,9 @@ export function Textbooks() {
             />
           </div>
           <div className="actions wide">
-            <Button type="submit" disabled={busy}>
-              <ButtonSpinner when={action === 'save'} />
+            <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
               {editingId === undefined ? 'Register' : 'Save changes'}
-            </Button>
+            </BusyButton>
             {editingId !== undefined && (
               <Button type="button" variant="outline" disabled={busy} onClick={leaveEdit}>
                 Cancel
@@ -289,7 +284,7 @@ export function Textbooks() {
             </p>
           )}
           {books === undefined ? (
-            !loadError && <Loading label="Loading the textbooks" />
+            !loadError && <LoadingRegion label="Loading the textbooks" />
           ) : books.length === 0 ? (
             <p className="status">No textbooks registered yet</p>
           ) : (

@@ -1,6 +1,7 @@
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { exerciseLimits } from './exercise';
-import { ButtonSpinner, Loading } from './loading';
 import type { AnswerPanel } from './use-answer-panel';
 
 // What the panel shows under an exercise: the answer being typed, its error, loading, or the saved
@@ -43,10 +44,9 @@ export function ExerciseAnswerView({
           </label>
           <p className="wide status">Saving it empty clears the answer</p>
           <div className="actions wide">
-            <Button type="submit" disabled={busy}>
-              <ButtonSpinner when={action === 'answer'} />
+            <BusyButton busy={action === 'answer'} type="submit" disabled={busy}>
               Save answer
-            </Button>
+            </BusyButton>
             <Button type="button" variant="outline" disabled={busy} onClick={onCancelEdit}>
               Cancel
             </Button>
@@ -57,7 +57,7 @@ export function ExerciseAnswerView({
           Could not load the answer: {panel.error}
         </p>
       ) : panel.body === undefined ? (
-        <Loading label="Loading the answer" kind="text" />
+        <LoadingRegion label="Loading the answer" shape="card" />
       ) : (
         <>
           <p className="answer-label">Answer</p>

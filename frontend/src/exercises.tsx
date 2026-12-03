@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
+import { LoadingRegion } from './components/load-state/load-state';
 import { NativeSelect } from './components/ui/native-select';
 import { useCreateKey } from './create-key';
 import {
@@ -20,8 +20,8 @@ import { ExerciseToolbar } from './exercise-toolbar';
 import { ExerciseTranslation } from './exercise-translation';
 import type { RequestError } from './lib/api';
 import { type ApiRequest, useApiMutation } from './lib/query';
-import { Loading } from './loading';
 import { type ContentNode, contentOptions, type Textbook } from './textbook';
+import { useActionBusy } from './use-action-busy';
 import { useAnswerPanel } from './use-answer-panel';
 import { useExerciseData } from './use-exercise-data';
 
@@ -53,7 +53,7 @@ export function Exercises({
   const [reading, setReading] = useState<number>();
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time, including the reload after a change, like the contents card.
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run: runBusy } = useActionBusy();
   // The element to focus once the controls are enabled again: the body after an add, or along
   // the delete flow the confirm button, the delete button, or the card heading (#86).
   const [wantFocus, setWantFocus] = useState<string>();
@@ -98,26 +98,24 @@ export function Exercises({
 
   // Runs one change and then reloads the list, both while busy. A 404 closes the editor only when
   // it is about the exercise being edited (`targetId`), so other unsaved input survives.
-  const run = async (change: () => Promise<void>, targetId?: number) => {
-    if (!begin()) return;
-    try {
-      await change();
-    } catch (failure) {
-      const { message, status } = failure as RequestError;
-      say('alert', message);
-      if (status === 404 && targetId !== undefined && targetId === open?.id) setEditor(undefined);
-      if (contentId !== undefined) noteMissing(failure as RequestError, contentId);
-    } finally {
-      await refresh();
-      end();
-    }
-  };
+  const run = (change: () => Promise<void>, targetId?: number, name = 'busy') =>
+    runBusy(name, async () => {
+      try {
+        await change();
+      } catch (failure) {
+        const { message, status } = failure as RequestError;
+        say('alert', message);
+        if (status === 404 && targetId !== undefined && targetId === open?.id) setEditor(undefined);
+        if (contentId !== undefined) noteMissing(failure as RequestError, contentId);
+      } finally {
+        await refresh();
+      }
+    });
 
   const answerPanel = useAnswerPanel({
     mine,
     run,
     say,
-    nameNext,
     clearNotice: () => setNotice(undefined),
   });
   const answerShown = answerPanel.shown;
@@ -152,56 +150,63 @@ export function Exercises({
   const save = (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!open) return;
-    nameNext('save');
-    void run(async () => {
-      if (open.id === undefined) {
-        try {
+    void run(
+      async () => {
+        if (open.id === undefined) {
+          try {
+            await send.mutateAsync({
+              path: url,
+              method: 'POST',
+              body: open.form,
+              headers: createKey.headerFor(`${url} ${JSON.stringify(open.form)}`),
+            });
+            createKey.settle();
+          } catch (error) {
+            createKey.settle(error);
+            throw error;
+          }
+          say('status', 'Added');
+          // Stays open, empty, for typing the next exercise.
+          setEditor({ ...open, form: emptyExerciseForm() });
+          setWantFocus('exercise-body');
+        } else {
           await send.mutateAsync({
-            path: url,
-            method: 'POST',
+            path: `/api/exercises/${open.id}`,
+            method: 'PUT',
             body: open.form,
-            headers: createKey.headerFor(`${url} ${JSON.stringify(open.form)}`),
           });
-          createKey.settle();
-        } catch (error) {
-          createKey.settle(error);
-          throw error;
+          say('status', 'Updated');
+          setEditor(undefined);
         }
-        say('status', 'Added');
-        // Stays open, empty, for typing the next exercise.
-        setEditor({ ...open, form: emptyExerciseForm() });
-        setWantFocus('exercise-body');
-      } else {
-        await send.mutateAsync({
-          path: `/api/exercises/${open.id}`,
-          method: 'PUT',
-          body: open.form,
-        });
-        say('status', 'Updated');
-        setEditor(undefined);
-      }
-    }, open.id);
+      },
+      open.id,
+      'save',
+    );
   };
 
   const remove = (exercise: Exercise) =>
-    run(async () => {
-      try {
-        await send.mutateAsync({ path: `/api/exercises/${exercise.id}`, method: 'DELETE' });
-      } catch (failure) {
-        // Already gone elsewhere: like a delete. Otherwise the exercise stays with its button.
-        setWantFocus(
-          (failure as RequestError).status === 404
-            ? 'exercise-heading'
-            : `exercise-delete-${exercise.id}`,
-        );
-        throw failure;
-      } finally {
-        setDeleting(undefined);
-      }
-      say('status', 'Deleted');
-      setWantFocus('exercise-heading');
-      if (open?.id === exercise.id) setEditor(undefined);
-    }, exercise.id);
+    run(
+      async () => {
+        try {
+          await send.mutateAsync({ path: `/api/exercises/${exercise.id}`, method: 'DELETE' });
+        } catch (failure) {
+          // Already gone elsewhere: like a delete. Otherwise the exercise stays with its button.
+          setWantFocus(
+            (failure as RequestError).status === 404
+              ? 'exercise-heading'
+              : `exercise-delete-${exercise.id}`,
+          );
+          throw failure;
+        } finally {
+          setDeleting(undefined);
+        }
+        say('status', 'Deleted');
+        setWantFocus('exercise-heading');
+        if (open?.id === exercise.id) setEditor(undefined);
+      },
+      exercise.id,
+      'delete',
+    );
 
   // Marks or unmarks the exercise as important. An open edit of it follows, so saving the edit
   // does not undo the mark.
@@ -264,7 +269,7 @@ export function Exercises({
       {treeFailed ? (
         <p className="status">Could not load the contents, so a section cannot be chosen</p>
       ) : tree === undefined ? (
-        <Loading label="Loading the contents" kind="text" />
+        <LoadingRegion label="Loading the contents" shape="card" />
       ) : options.length === 0 ? (
         <p className="status">Add contents first to enter problems by chapter and section</p>
       ) : (
@@ -339,7 +344,7 @@ export function Exercises({
       )}
       {contentId !== undefined &&
         (exercises === undefined ? (
-          !error && <Loading label="Loading the exercises" />
+          !error && <LoadingRegion label="Loading the exercises" />
         ) : exercises.length === 0 ? (
           <p className="status">No problems entered for this section</p>
         ) : (
@@ -377,7 +382,6 @@ export function Exercises({
                     translationOpen={translationShown === exercise.id}
                     busy={busy}
                     onConfirmDelete={() => {
-                      nameNext('delete');
                       return remove(exercise);
                     }}
                     onCancelDelete={() => {

@@ -2,9 +2,9 @@ import { useState } from 'react';
 
 import { type Attempt, codingLimits, resultLabels } from './coding';
 import type { Change } from './coding-problem-detail';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner } from './loading';
 
 // The answer code of each attempt (#557). The latest attempt's code is edited from the problem's
 // row; the code of earlier attempts is listed under it, so each solve keeps its own code.
@@ -152,10 +152,9 @@ function LatestCode({
         </p>
       )}
       <div className="actions">
-        <Button type="submit" disabled={busy || tooLong}>
-          <ButtonSpinner when={action === 'save-code'} />
+        <BusyButton busy={action === 'save-code'} type="submit" disabled={busy || tooLong}>
           Save code
-        </Button>
+        </BusyButton>
         <Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(undefined)}>
           Cancel
         </Button>

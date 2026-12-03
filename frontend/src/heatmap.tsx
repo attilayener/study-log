@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import {
   type FinishedDay,
   finishedHeatBands,
@@ -9,7 +10,6 @@ import {
 } from './finished-stats';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { heatCellStyle, heatWeeks, monthLabel } from './study-stats';
 
 const cellBase = 'block size-[11px] rounded-xs';
@@ -54,7 +54,7 @@ export function Heatmap() {
           Could not load the heatmap: {error}
         </p>
       ) : !data ? (
-        <Loading label="Loading the heatmap" kind="text" />
+        <LoadingRegion label="Loading the heatmap" shape="card" />
       ) : (
         <>
           <p className="status mt-0 mb-3">{summary}</p>

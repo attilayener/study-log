@@ -1,7 +1,7 @@
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { plural } from './lib/format';
-import { ButtonSpinner } from './loading';
 import type { ScheduleDetail } from './schedule';
 import type { Notice } from './schedule-create-form';
 import { formatMinutes } from './study-logs-data';
@@ -61,10 +61,9 @@ export function ScheduleDetailView({
             />
           </label>
           <div className="actions">
-            <Button type="submit" disabled={busy}>
-              <ButtonSpinner when={action === 'rename'} />
+            <BusyButton busy={action === 'rename'} type="submit" disabled={busy}>
               Save name
-            </Button>
+            </BusyButton>
             <Button
               type="button"
               variant="outline"

@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { useBusy } from './busy';
 import {
   columnLabel,
   type GoalField,
@@ -18,6 +17,7 @@ import {
   tierLabel,
 } from './coding';
 import { ProgressBar } from './coding-goal-list';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Input } from './components/ui/input';
@@ -25,9 +25,9 @@ import { NativeSelect } from './components/ui/native-select';
 import { FileField } from './file-field';
 import { type RequestError, requestForm, requestJson } from './lib/api';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner } from './loading';
 import { DateInput } from './picker-fields';
 import { useRefreshDueReviews } from './review-keys';
+import { useActionBusy } from './use-action-busy';
 
 export type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 const header = { 'x-requested-with': 'study-log' };
@@ -45,7 +45,7 @@ export function CodingGoals({
 }) {
   const client = useQueryClient();
   const refreshDue = useRefreshDueReviews();
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run: runBusy } = useActionBusy();
   const setNotice = notify;
   const [file, setFile] = useState<File>();
   const [sheets, setSheets] = useState<InspectedSheet[]>([]);
@@ -63,18 +63,15 @@ export function CodingGoals({
   );
   const sheet = sheets.find((candidate) => candidate.name === sheetName);
 
-  const run = async (label: string, work: () => Promise<void>) => {
-    nameNext(label);
-    if (!begin()) return;
-    setNotice(undefined);
-    try {
-      await work();
-    } catch (failure) {
-      setNotice({ kind: 'alert', text: (failure as RequestError).message });
-    } finally {
-      end();
-    }
-  };
+  const run = (label: string, work: () => Promise<void>) =>
+    runBusy(label, async () => {
+      setNotice(undefined);
+      try {
+        await work();
+      } catch (failure) {
+        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+      }
+    });
 
   const form = (extra: Record<string, string>) => {
     const data = new FormData();
@@ -223,10 +220,14 @@ export function CodingGoals({
             updates the notes.
           </p>
           <div className="wide actions">
-            <Button type="button" disabled={busy} onClick={() => void importNotes()}>
-              <ButtonSpinner when={action === 'notes'} />
+            <BusyButton
+              busy={action === 'notes'}
+              type="button"
+              disabled={busy}
+              onClick={() => void importNotes()}
+            >
               Import the topic notes
-            </Button>
+            </BusyButton>
           </div>
         </div>
       )}
@@ -307,23 +308,23 @@ export function CodingGoals({
             </p>
           )}
           <div className="wide actions">
-            <Button
+            <BusyButton
+              busy={action === 'preview'}
               type="button"
               variant="outline"
               disabled={busy || needsKey || sheet.tooLong || !name.trim()}
               onClick={() => void preview()}
             >
-              <ButtonSpinner when={action === 'preview'} />
               Preview the import
-            </Button>
-            <Button
+            </BusyButton>
+            <BusyButton
+              busy={action === 'import'}
               type="button"
               disabled={busy || !plan || plan.total === 0}
               onClick={() => void importList()}
             >
-              <ButtonSpinner when={action === 'import'} />
               Import
-            </Button>
+            </BusyButton>
           </div>
         </div>
       )}

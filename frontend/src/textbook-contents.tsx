@@ -1,18 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useRef, useState } from 'react';
 
-import { useBusy } from './busy';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ContentsEntryForm } from './contents-entry-form';
 import { ContentsPasteForm } from './contents-paste-form';
 import { ContentsTree } from './contents-tree';
 import type { RequestError } from './lib/api';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { readPdfToc } from './pdf-import';
 import { pdfSizeLimit } from './pdf-toc';
 import { contentLabel, type ContentNode } from './textbook';
 import { parseToc, tocLimits, tocProblems } from './toc';
+import { useActionBusy } from './use-action-busy';
 
 type Notice = { kind: 'status' | 'alert'; text: string; textbookId: number } | undefined;
 
@@ -54,7 +54,7 @@ export function TextbookContents({
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time: fields and buttons stay disabled while a change and the reload after
   // it are pending, so the next change never starts from an outdated tree.
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run: runBusy } = useActionBusy();
   // Along the delete flow: the confirm button, the delete button after a cancel, or the card
   // heading once the entry is gone. Focused once the controls are enabled again (#86).
   const [wantFocus, setWantFocus] = useState<string>();
@@ -103,20 +103,19 @@ export function TextbookContents({
   // Runs one change and then reloads the tree, both while busy. On failure shows the server's
   // message. A 404 closes the editor only when it is about the entry being edited (`targetId`)
   // or the textbook.
-  const run = async (change: () => Promise<boolean | void>, targetId?: number) => {
-    if (!begin()) return;
-    try {
-      // A change that already returned the new tree (reorder) answers true.
-      if (!(await change())) await refresh();
-    } catch (failure) {
-      const { message, status } = failure as RequestError;
-      say('alert', message);
-      if (status === 404 && (targetId === undefined || targetId === open?.id)) setEditor(undefined);
-      await refresh();
-    } finally {
-      end();
-    }
-  };
+  const run = (change: () => Promise<boolean | void>, targetId?: number, name = 'busy') =>
+    runBusy(name, async () => {
+      try {
+        // A change that already returned the new tree (reorder) answers true.
+        if (!(await change())) await refresh();
+      } catch (failure) {
+        const { message, status } = failure as RequestError;
+        say('alert', message);
+        if (status === 404 && (targetId === undefined || targetId === open?.id))
+          setEditor(undefined);
+        await refresh();
+      }
+    });
 
   const startAdd = (parent?: ContentNode) => {
     dropRead();
@@ -150,24 +149,27 @@ export function TextbookContents({
   const save = (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!open) return;
-    nameNext('save');
-    void run(async () => {
-      const body = { number: open.number, title: open.title };
-      if (open.id === undefined)
-        await write.mutateAsync({
-          path: contentsPath,
-          method: 'POST',
-          body: { ...body, parentId: open.parentId },
-        });
-      else
-        await write.mutateAsync({
-          path: `${contentsPath}/${open.id}`,
-          method: 'PUT',
-          body,
-        });
-      say('status', open.id === undefined ? 'Added' : 'Updated');
-      setEditor(undefined);
-    }, open.id);
+    void run(
+      async () => {
+        const body = { number: open.number, title: open.title };
+        if (open.id === undefined)
+          await write.mutateAsync({
+            path: contentsPath,
+            method: 'POST',
+            body: { ...body, parentId: open.parentId },
+          });
+        else
+          await write.mutateAsync({
+            path: `${contentsPath}/${open.id}`,
+            method: 'PUT',
+            body,
+          });
+        say('status', open.id === undefined ? 'Added' : 'Updated');
+        setEditor(undefined);
+      },
+      open.id,
+      'save',
+    );
   };
 
   const startPaste = () => {
@@ -213,40 +215,47 @@ export function TextbookContents({
   const savePaste = (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!pasted.length || pasteProblems.length) return;
-    nameNext('paste');
-    void run(async () => {
-      const data = (await write.mutateAsync({
-        path: `${contentsPath}/bulk`,
-        method: 'POST',
-        body: { entries: pasted.map(({ level, number, title }) => ({ level, number, title })) },
-      })) as { contents: ContentNode[] };
-      client.setQueryData(contentsKey, data);
-      say('status', `Added ${pasted.length} contents entries`);
-      setPaste(undefined);
-      return true;
-    });
+    void run(
+      async () => {
+        const data = (await write.mutateAsync({
+          path: `${contentsPath}/bulk`,
+          method: 'POST',
+          body: { entries: pasted.map(({ level, number, title }) => ({ level, number, title })) },
+        })) as { contents: ContentNode[] };
+        client.setQueryData(contentsKey, data);
+        say('status', `Added ${pasted.length} contents entries`);
+        setPaste(undefined);
+        return true;
+      },
+      undefined,
+      'paste',
+    );
   };
 
   const remove = (node: ContentNode) =>
-    run(async () => {
-      try {
-        await write.mutateAsync({ path: `${contentsPath}/${node.id}`, method: 'DELETE' });
-      } catch (failure) {
-        // Already gone elsewhere: like a delete. Otherwise (e.g. study logs still point at it)
-        // the entry stays with its delete button.
-        setWantFocus(
-          (failure as RequestError).status === 404
-            ? 'contents-heading'
-            : `content-delete-${node.id}`,
-        );
-        throw failure;
-      } finally {
-        setDeleting(undefined);
-      }
-      setWantFocus('contents-heading');
-      say('status', 'Deleted');
-      if (open?.id === node.id) setEditor(undefined);
-    }, node.id);
+    run(
+      async () => {
+        try {
+          await write.mutateAsync({ path: `${contentsPath}/${node.id}`, method: 'DELETE' });
+        } catch (failure) {
+          // Already gone elsewhere: like a delete. Otherwise (e.g. study logs still point at it)
+          // the entry stays with its delete button.
+          setWantFocus(
+            (failure as RequestError).status === 404
+              ? 'contents-heading'
+              : `content-delete-${node.id}`,
+          );
+          throw failure;
+        } finally {
+          setDeleting(undefined);
+        }
+        setWantFocus('contents-heading');
+        say('status', 'Deleted');
+        if (open?.id === node.id) setEditor(undefined);
+      },
+      node.id,
+      'delete',
+    );
 
   // Swaps the entry with its neighbour and saves the siblings' new order.
   const move = (siblings: ContentNode[], index: number, step: -1 | 1, parentId: number | null) =>
@@ -342,7 +351,7 @@ export function TextbookContents({
         </p>
       )}
       {tree === undefined ? (
-        !error && <Loading label="Loading the contents" />
+        !error && <LoadingRegion label="Loading the contents" />
       ) : tree.length === 0 ? (
         <p className="status">No contents yet</p>
       ) : (
@@ -357,7 +366,6 @@ export function TextbookContents({
           onEdit={startEdit}
           onAskDelete={(node) => setDeleting({ textbookId, id: node.id })}
           onConfirmDelete={(node) => {
-            nameNext('delete');
             return remove(node);
           }}
           onCancelDelete={(node) => {

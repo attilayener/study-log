@@ -11,10 +11,9 @@ import {
   tierLabel,
 } from './coding';
 import { AttemptFields } from './coding-attempt-fields';
-import { Button } from './components/ui/button';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
-import { ButtonSpinner } from './loading';
 
 // Adds a problem together with its first attempt. `onSubmit` resolves when the problem is saved and
 // rejects with the server's message; the form is emptied only after it resolves.
@@ -106,15 +105,15 @@ export function CodingProblemForm({
       </label>
       {site === 'baekjoon' && (
         <div className="actions wide">
-          <Button
+          <BusyButton
+            busy={action === 'lookup'}
             type="button"
             variant="outline"
             disabled={busy || !problemKey.trim()}
             onClick={() => void lookup()}
           >
-            <ButtonSpinner when={action === 'lookup'} />
             Fill in from solved.ac
-          </Button>
+          </BusyButton>
           {level !== undefined && (
             <span className="status">
               {tierLabel(level)}
@@ -149,10 +148,9 @@ export function CodingProblemForm({
         onChange={(change) => setDraft((current) => ({ ...current, ...change }))}
       />
       <div className="actions wide">
-        <Button type="submit" disabled={busy}>
-          <ButtonSpinner when={spinning} />
+        <BusyButton busy={spinning} type="submit" disabled={busy}>
           Add problem
-        </Button>
+        </BusyButton>
       </div>
     </form>
   );

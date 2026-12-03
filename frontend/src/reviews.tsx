@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ExerciseReviewList } from './exercise-review-list';
 import type { RequestError } from './lib/api';
 import { plural } from './lib/format';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
 import { Memo } from './memo';
 import { DateInput } from './picker-fields';
 import {
@@ -18,6 +18,7 @@ import {
   reviewTitle,
 } from './review';
 import { useRefreshDueReviews } from './review-keys';
+import { useActionBusy } from './use-action-busy';
 
 // `reviewId` is the review an alert is about.
 type Notice = { kind: 'status' | 'alert'; text: string; reviewId?: number } | undefined;
@@ -46,7 +47,7 @@ export function Reviews() {
   const [editor, setEditor] = useState<Editor>();
   const [notice, setNotice] = useState<Notice>(undefined);
   // One change at a time, including the reload after it.
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run: runBusy } = useActionBusy();
   // The element to focus once the change is done and the controls are enabled again.
   const [wantFocus, setWantFocus] = useState<string>();
 
@@ -130,43 +131,43 @@ export function Reviews() {
   // Runs one change, then reloads the list and has the badge count again. `done` is where focus
   // goes after it worked and `failed` after a failure that leaves the review in place. A 404 or
   // 409 means it was completed or removed elsewhere, so it leaves the list on the reload.
-  const run = async (
+  const run = (
+    name: string,
     reviewId: number,
     change: () => Promise<void>,
     done: string,
     failed: string,
-  ) => {
-    if (!begin()) return;
-    // Cleared first, so the same message twice in a row is still announced.
-    setNotice(undefined);
-    try {
-      await change();
-      setWantFocus(done);
-    } catch (failure) {
-      const { message, status } = failure as RequestError;
-      setNotice({ kind: 'alert', text: message, reviewId });
-      const gone = status === 404 || status === 409;
-      if (gone) setEditor(undefined);
-      setWantFocus(gone ? headingId : failed);
-    } finally {
-      await load();
-      end();
-      refreshDue();
-    }
-  };
+  ) =>
+    runBusy(name, async () => {
+      // Cleared first, so the same message twice in a row is still announced.
+      setNotice(undefined);
+      try {
+        await change();
+        setWantFocus(done);
+      } catch (failure) {
+        const { message, status } = failure as RequestError;
+        setNotice({ kind: 'alert', text: message, reviewId });
+        const gone = status === 404 || status === 409;
+        if (gone) setEditor(undefined);
+        setWantFocus(gone ? headingId : failed);
+      } finally {
+        await load();
+        refreshDue();
+      }
+    });
 
   // Loads a failed list again. The old error goes first, so the same one coming back is announced
   // again, and an earlier change's error goes unless a date form it belongs to is still open.
-  const retry = async () => {
-    if (!begin()) return;
-    if (!editor) setNotice(undefined);
-    setWantFocus(rangeId(range));
-    await load();
-    end();
-  };
+  const retry = () =>
+    runBusy('retry', async () => {
+      if (!editor) setNotice(undefined);
+      setWantFocus(rangeId(range));
+      await load();
+    });
 
   const complete = (review: Review) =>
     run(
+      'complete',
       review.id,
       async () => {
         const { next } = await completeReview.mutateAsync(review.id);
@@ -184,6 +185,7 @@ export function Reviews() {
 
   const snooze = (review: Review) =>
     run(
+      'snooze',
       review.id,
       async () => {
         const { dueDate } = await snoozeReview.mutateAsync(review.id);
@@ -197,8 +199,8 @@ export function Reviews() {
   const saveDate = (event: { preventDefault(): void }, review: Review) => {
     event.preventDefault();
     if (!editor) return;
-    nameNext('date');
     void run(
+      'date',
       review.id,
       async () => {
         const { dueDate } = await moveReview.mutateAsync({
@@ -267,7 +269,7 @@ export function Reviews() {
           </p>
         )}
         {shown === undefined ? (
-          !error && <Loading label="Loading the reviews" />
+          !error && <LoadingRegion label="Loading the reviews" />
         ) : shown.reviews.length === 0 && !shown.exerciseReviews?.length ? (
           <p className="status">{empty}</p>
         ) : shown.reviews.length === 0 ? null : (
@@ -305,15 +307,15 @@ export function Reviews() {
                         }
                       />
                       <div className="actions wide">
-                        <Button
+                        <BusyButton
+                          busy={action === 'date'}
                           type="submit"
 
                           disabled={busy}
                           aria-label={`Save due date: ${name}`}
                         >
-                          <ButtonSpinner when={action === 'date'} />
                           Save
-                        </Button>
+                        </BusyButton>
                         <Button
                           type="button"
                           variant="outline"

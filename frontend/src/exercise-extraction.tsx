@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
@@ -8,7 +8,7 @@ import { type Exercise, exerciseLabel, exerciseLimits, matchExercise } from './e
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
 import { type ApiRequest, useApiMutation } from './lib/query';
-import { ButtonSpinner } from './loading';
+import { useActionBusy } from './use-action-busy';
 
 type Kind = 'problems' | 'answers';
 // What the API read from the file (#30). `body` is empty for an answers-only file.
@@ -45,7 +45,7 @@ export function ExerciseExtraction({
   const [file, setFile] = useState<File>();
   const [review, setReview] = useState<Review>();
   const [notice, setNotice] = useState<{ kind: 'status' | 'alert'; text: string }>();
-  const { busy: working, action, nameNext, begin, end } = useBusy();
+  const { busy: working, action, run } = useActionBusy();
   // Saving is a plain JSON write; the screen above reloads its list after onSaved.
   const saveRows = useApiMutation<unknown, ApiRequest>((request) => request);
   const busy = disabled || working;
@@ -55,53 +55,51 @@ export function ExerciseExtraction({
     if (!file) return setNotice({ kind: 'alert', text: 'Choose a PDF or photo first' });
     if (file.size > maxBytes)
       return setNotice({ kind: 'alert', text: 'The file must be at most 20 MB' });
-    nameNext('read');
-    if (!begin()) return;
-    setReview(undefined);
-    setNotice({ kind: 'status', text: 'Reading the file… this can take a minute' });
-    try {
-      const form = new FormData();
-      form.append('kind', kind);
-      form.append('file', file);
-      const { items } = await requestForm<{ items: Item[] }>(`${url}/extract`, form, {
-        headers: { 'x-requested-with': 'study-log' },
-      });
-      setReview(
-        kind === 'problems'
-          ? {
-              kind,
-              rows: items.map((item, key) => ({
-                key,
-                include: true,
-                number: item.number,
-                body: item.body,
-                answer: item.answer ?? '',
-              })),
-            }
-          : {
-              kind,
-              rows: items.map((item, key) => ({
-                key,
-                number: item.number,
-                answer: item.answer ?? '',
-                exerciseId: String(matchExercise(item.number, exercises)?.id ?? ''),
-              })),
-            },
-      );
-      setNotice({
-        kind: 'status',
-        text: items.length
-          ? `Found ${items.length}. Check them before saving`
-          : `No ${kind} were found in this file`,
-      });
-    } catch (failure) {
-      setNotice({
-        kind: 'alert',
-        text: `Could not read the file: ${(failure as RequestError).message}`,
-      });
-    } finally {
-      end();
-    }
+    await run('read', async () => {
+      setReview(undefined);
+      setNotice({ kind: 'status', text: 'Reading the file… this can take a minute' });
+      try {
+        const form = new FormData();
+        form.append('kind', kind);
+        form.append('file', file);
+        const { items } = await requestForm<{ items: Item[] }>(`${url}/extract`, form, {
+          headers: { 'x-requested-with': 'study-log' },
+        });
+        setReview(
+          kind === 'problems'
+            ? {
+                kind,
+                rows: items.map((item, key) => ({
+                  key,
+                  include: true,
+                  number: item.number,
+                  body: item.body,
+                  answer: item.answer ?? '',
+                })),
+              }
+            : {
+                kind,
+                rows: items.map((item, key) => ({
+                  key,
+                  number: item.number,
+                  answer: item.answer ?? '',
+                  exerciseId: String(matchExercise(item.number, exercises)?.id ?? ''),
+                })),
+              },
+        );
+        setNotice({
+          kind: 'status',
+          text: items.length
+            ? `Found ${items.length}. Check them before saving`
+            : `No ${kind} were found in this file`,
+        });
+      } catch (failure) {
+        setNotice({
+          kind: 'alert',
+          text: `Could not read the file: ${(failure as RequestError).message}`,
+        });
+      }
+    });
   };
 
   // A review belongs to what the file was read as; reading it as something else starts over.
@@ -171,22 +169,21 @@ export function ExerciseExtraction({
         kind: 'alert',
         text: 'This is too much to save at once. Untick some, save, then read the file again for the rest',
       });
-    nameNext('save');
-    if (!begin()) return;
-    try {
-      await saveRows.mutateAsync({
-        path: review.kind === 'problems' ? `${url}/bulk` : `${url}/answers`,
-        method: review.kind === 'problems' ? 'POST' : 'PUT',
-        body,
-      });
-      end();
-      onSaved(
-        `Saved ${kept.length} ${review.kind === 'problems' ? 'problem' : 'answer'}${kept.length === 1 ? '' : 's'}`,
-      );
-    } catch (failure) {
-      setNotice({ kind: 'alert', text: `Could not save: ${(failure as RequestError).message}` });
-      end();
-    }
+    // `onSaved` runs once the request is over, so the caller may start its own busy action.
+    let saved: string | undefined;
+    await run('save', async () => {
+      try {
+        await saveRows.mutateAsync({
+          path: review.kind === 'problems' ? `${url}/bulk` : `${url}/answers`,
+          method: review.kind === 'problems' ? 'POST' : 'PUT',
+          body,
+        });
+        saved = `Saved ${kept.length} ${review.kind === 'problems' ? 'problem' : 'answer'}${kept.length === 1 ? '' : 's'}`;
+      } catch (failure) {
+        setNotice({ kind: 'alert', text: `Could not save: ${(failure as RequestError).message}` });
+      }
+    });
+    if (saved) onSaved(saved);
   };
 
   return (
@@ -229,10 +226,9 @@ export function ExerciseExtraction({
           </label>
         </fieldset>
         <div className="actions wide">
-          <Button type="submit" disabled={busy}>
-            <ButtonSpinner when={action === 'read'} />
+          <BusyButton busy={action === 'read'} type="submit" disabled={busy}>
             Read file
-          </Button>
+          </BusyButton>
           <Button type="button" variant="outline" disabled={working} onClick={onClose}>
             Close
           </Button>
@@ -345,15 +341,15 @@ export function ExerciseExtraction({
             </ul>
           )}
           <div className="actions">
-            <Button
+            <BusyButton
+              busy={action === 'save'}
               type="button"
 
               disabled={busy || !kept.length || problems.length > 0}
               onClick={() => void save()}
             >
-              <ButtonSpinner when={action === 'save'} />
               {`Save ${kept.length} ${review.kind === 'problems' ? 'problem' : 'answer'}${kept.length === 1 ? '' : 's'}`}
-            </Button>
+            </BusyButton>
             <Button
               type="button"
               variant="outline"

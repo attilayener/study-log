@@ -246,7 +246,7 @@ async function open(api: ReturnType<typeof serve>) {
     expect(api.requests.filter((request) => request.method === 'GET').length).toBeGreaterThan(0);
   });
   await waitFor(() =>
-    expect(screen.queryByRole('group', { name: /Loading the recent/ })).toBeNull(),
+    expect(screen.queryByRole('status', { name: /Loading the recent/ })).toBeNull(),
   );
 }
 

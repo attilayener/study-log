@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
 import { Calendar } from './calendar';
+import { LoadingRegion } from './components/load-state/load-state';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { useRefreshDueReviews } from './review-keys';
 import { StudyLogItem } from './study-log-item';
 import { useRefreshStudyLogs } from './study-log-keys';
 import { StudyLogSearch } from './study-log-search';
 import type { StudyLog } from './study-logs-data';
 import type { Textbook } from './textbook';
+import { useActionBusy } from './use-action-busy';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -33,7 +33,7 @@ export function StudyHistory({
     arrived ? { kind: 'status', text: arrived } : undefined,
   );
   // One request at a time: action buttons are disabled while a delete is pending.
-  const { busy, nameNext, begin, end } = useBusy();
+  const { busy, run } = useActionBusy();
   const [deletingId, setDeletingId] = useState<number | undefined>(undefined);
   const refreshDue = useRefreshDueReviews();
 
@@ -71,26 +71,25 @@ export function StudyHistory({
   }));
 
   const remove = async (id: number) => {
-    nameNext('delete');
-    if (!begin()) return;
-    try {
-      await deleteLog.mutateAsync(id);
-      setNotice({ kind: 'status', text: 'Deleted' });
-      reloadAll();
-      setWantFocus('study-log-list');
-    } catch (error) {
-      setNotice({ kind: 'alert', text: (error as RequestError).message });
-      // The log may have been deleted elsewhere; show the server's current list.
-      reloadAll();
-      // Already gone elsewhere: like a delete. Otherwise the entry stays with its delete button.
-      setWantFocus(
-        (error as RequestError).status === 404 ? 'study-log-list' : `study-log-delete-${id}`,
-      );
-    } finally {
-      setDeletingId(undefined);
-      end();
-      refreshDue();
-    }
+    await run('delete', async () => {
+      try {
+        await deleteLog.mutateAsync(id);
+        setNotice({ kind: 'status', text: 'Deleted' });
+        reloadAll();
+        setWantFocus('study-log-list');
+      } catch (error) {
+        setNotice({ kind: 'alert', text: (error as RequestError).message });
+        // The log may have been deleted elsewhere; show the server's current list.
+        reloadAll();
+        // Already gone elsewhere: like a delete. Otherwise the entry stays with its delete button.
+        setWantFocus(
+          (error as RequestError).status === 404 ? 'study-log-list' : `study-log-delete-${id}`,
+        );
+      } finally {
+        setDeletingId(undefined);
+        refreshDue();
+      }
+    });
   };
 
   return (
@@ -114,7 +113,7 @@ export function StudyHistory({
           </p>
         )}
         {logs === undefined ? (
-          !loadError && <Loading label="Loading the recent logs" />
+          !loadError && <LoadingRegion label="Loading the recent logs" />
         ) : logs.length === 0 ? (
           <p className="status">No study logs yet</p>
         ) : (

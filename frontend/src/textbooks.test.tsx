@@ -78,7 +78,7 @@ const calculus: Book = { id: 2, title: '미적분학', author: '', edition: '' }
 async function open() {
   render(<Textbooks />);
   await waitFor(() =>
-    expect(screen.queryByRole('group', { name: 'Loading the textbooks' })).toBeNull(),
+    expect(screen.queryByRole('status', { name: 'Loading the textbooks' })).toBeNull(),
   );
 }
 
@@ -316,7 +316,7 @@ test('leaving a page and coming back starts it fresh', async () => {
   serve([linear]);
   const first = render(<Textbooks />);
   await waitFor(() =>
-    expect(screen.queryByRole('group', { name: 'Loading the textbooks' })).toBeNull(),
+    expect(screen.queryByRole('status', { name: 'Loading the textbooks' })).toBeNull(),
   );
   expect(field('Title')).toBe('');
   fill('Title', '작성 중');

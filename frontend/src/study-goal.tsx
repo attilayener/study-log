@@ -1,8 +1,8 @@
 import React from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { formatMinutes } from './study-logs-data';
 
 type Goal = {
@@ -30,7 +30,7 @@ export function StudyGoal() {
           Could not load the daily goal: {query.error?.message}
         </p>
       ) : !goal ? (
-        <Loading label="Loading the daily goal" kind="text" />
+        <LoadingRegion label="Loading the daily goal" shape="card" />
       ) : (
         <>
           <p className="status m-0">{goal.date}</p>

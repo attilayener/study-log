@@ -2,9 +2,10 @@ import { useState } from 'react';
 
 import type { TableRow } from './coding';
 import type { Change } from './coding-problem-detail';
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
 import { Memo } from './memo';
 
 export const codingMemoLimit = 50000;
@@ -55,7 +56,7 @@ function SavedMemo({
         Could not load the memo: {detail.error.message}
       </p>
     );
-  if (!detail.data) return <Loading label="Loading the memo" />;
+  if (!detail.data) return <LoadingRegion label="Loading the memo" />;
   return (
     <MemoEditor
       row={row}
@@ -144,10 +145,9 @@ function MemoEditor({
         />
       </label>
       <div className="actions">
-        <Button type="submit" disabled={busy}>
-          <ButtonSpinner when={action === 'save-memo'} />
+        <BusyButton busy={action === 'save-memo'} type="submit" disabled={busy}>
           Save memo
-        </Button>
+        </BusyButton>
         <Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(undefined)}>
           Cancel
         </Button>

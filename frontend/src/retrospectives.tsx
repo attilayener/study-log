@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { addDays } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { DeleteConfirm } from './delete-confirm';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
 import {
   kindLabels,
   periodTitle,
@@ -20,6 +20,7 @@ import {
 } from './retrospective';
 import { formatMinutes } from './study-logs-data';
 import { StudyPattern } from './study-pattern';
+import { useActionBusy } from './use-action-busy';
 
 const periodPath = '/api/retrospectives/period';
 const recentPath = '/api/retrospectives';
@@ -37,7 +38,7 @@ export function Retrospectives({ today }: { today: string }) {
   const [draft, setDraft] = useState<{ key: string; text: string }>();
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<Notice>(undefined);
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
   // Along the delete flow, as on the other screens (#65): the confirm button, the delete button
   // after a cancel, the heading once it is gone. Focused once the controls are enabled again.
   const [wantFocus, setWantFocus] = useState<string>();
@@ -96,29 +97,29 @@ export function Retrospectives({ today }: { today: string }) {
     setNotice(undefined);
   };
 
-  const change = async (request: () => Promise<void>) => {
-    if (!period || !begin()) return;
-    try {
-      await request();
-    } catch (failure) {
-      setNotice({ kind: 'alert', text: (failure as RequestError).message });
-    } finally {
-      setConfirming(false);
-      // The period and the recent list are read again before the controls come back.
-      await Promise.all([
-        client.invalidateQueries({ queryKey: apiKey(periodPath) }),
-        client.invalidateQueries({ queryKey: apiKey(recentPath) }),
-        client.invalidateQueries({ queryKey: apiKey('/api/stats/patterns') }),
-      ]);
-      end();
-    }
+  const change = async (name: string, request: () => Promise<void>) => {
+    if (!period) return;
+    await run(name, async () => {
+      try {
+        await request();
+      } catch (failure) {
+        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+      } finally {
+        setConfirming(false);
+        // The period and the recent list are read again before the controls come back.
+        await Promise.all([
+          client.invalidateQueries({ queryKey: apiKey(periodPath) }),
+          client.invalidateQueries({ queryKey: apiKey(recentPath) }),
+          client.invalidateQueries({ queryKey: apiKey('/api/stats/patterns') }),
+        ]);
+      }
+    });
   };
 
   const submit = (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!period) return;
-    nameNext('save');
-    void change(async () => {
+    void change('save', async () => {
       const data = await save.mutateAsync({ kind: period.kind, from: period.from, body: text });
       // Show the saved text at once, not the old one until the reload comes back.
       client.setQueryData(apiKey(periodPath, kind, date), {
@@ -135,27 +136,25 @@ export function Retrospectives({ today }: { today: string }) {
   const [replacing, setReplacing] = useState(false);
   const draftWithClaude = async () => {
     if (!period || !draftKey) return;
-    nameNext('draft');
-    if (!begin()) return;
-    setNotice(undefined);
-    try {
-      const result = await requestJson<{ draft: string }>(
-        `/api/retrospectives/${period.kind}/${period.from}/draft`,
-        { method: 'POST', body: {}, timeoutMs: 270_000 },
-      );
-      setDraft({ key: draftKey, text: result.draft });
-      setNotice({ kind: 'status', text: 'Draft ready. Edit it, then save' });
-    } catch (failure) {
-      setNotice({ kind: 'alert', text: (failure as RequestError).message });
-    } finally {
-      end();
-    }
+    await run('draft', async () => {
+      setNotice(undefined);
+      try {
+        const result = await requestJson<{ draft: string }>(
+          `/api/retrospectives/${period.kind}/${period.from}/draft`,
+          { method: 'POST', body: {}, timeoutMs: 270_000 },
+        );
+        setDraft({ key: draftKey, text: result.draft });
+        setNotice({ kind: 'status', text: 'Draft ready. Edit it, then save' });
+      } catch (failure) {
+        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+      }
+    });
   };
   const askDraft = () => (text.trim() ? setReplacing(true) : void draftWithClaude());
 
   const remove = () =>
     period &&
-    change(async () => {
+    change('delete', async () => {
       try {
         await del.mutateAsync({ kind: period.kind, from: period.from });
       } catch (failure) {
@@ -224,7 +223,7 @@ export function Retrospectives({ today }: { today: string }) {
           </p>
         )}
         {!period ? (
-          !error && <Loading label="Loading the retrospective" kind="text" />
+          !error && <LoadingRegion label="Loading the retrospective" shape="card" />
         ) : (
           <>
             <h2 id="retro-heading" tabIndex={-1}>
@@ -269,14 +268,18 @@ export function Retrospectives({ today }: { today: string }) {
                 />
               </label>
               <div className="actions wide">
-                <Button type="submit" disabled={busy}>
-                  <ButtonSpinner when={action === 'save'} />
+                <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
                   {period.retrospective ? 'Save changes' : 'Save'}
-                </Button>
-                <Button type="button" variant="outline" disabled={busy} onClick={askDraft}>
-                  <ButtonSpinner when={action === 'draft'} />
+                </BusyButton>
+                <BusyButton
+                  busy={action === 'draft'}
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={askDraft}
+                >
                   Draft with Claude
-                </Button>
+                </BusyButton>
                 {period.retrospective && (
                   <>
                     <Button
@@ -293,7 +296,6 @@ export function Retrospectives({ today }: { today: string }) {
                       title="Delete this retrospective?"
                       description={`${period.from} to ${period.to}`}
                       onConfirm={() => {
-                        nameNext('delete');
                         return remove();
                       }}
                       onCancel={() => {
@@ -342,7 +344,7 @@ export function Retrospectives({ today }: { today: string }) {
           </div>
         )}
         {recent === undefined ? (
-          recentError === undefined && <Loading label="Loading the retrospectives" />
+          recentError === undefined && <LoadingRegion label="Loading the retrospectives" />
         ) : recent.length === 0 ? (
           <p className="status">No retrospectives yet</p>
         ) : (

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 
-import { useBusy } from './busy';
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import type { AttemptFeedback, FeedbackMode } from './exercise';
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
-import { ButtonSpinner } from './loading';
+import { useActionBusy } from './use-action-busy';
 
 const maxBytes = 20 * 1024 * 1024;
 const modes: { mode: FeedbackMode; label: string }[] = [
@@ -36,36 +36,34 @@ export function ExerciseFeedback({
   const [solution, setSolution] = useState('');
   const [file, setFile] = useState<File | undefined>();
   const [notice, setNotice] = useState<{ kind: 'status' | 'alert'; text: string } | undefined>();
-  const { busy, action, nameNext, begin, end } = useBusy();
+  const { busy, action, run } = useActionBusy();
 
   const ask = async (mode: FeedbackMode) => {
     if (!solution.trim() && !file)
       return setNotice({ kind: 'alert', text: 'Enter your solution or choose a photo of it' });
     if (file && file.size > maxBytes)
       return setNotice({ kind: 'alert', text: 'The photo must be at most 20 MB' });
-    nameNext(mode);
-    if (!begin()) return;
-    setNotice({ kind: 'status', text: 'Asking Claude… this can take a minute' });
-    try {
-      const form = new FormData();
-      form.append('mode', mode);
-      form.append('solution', solution);
-      if (file) form.append('file', file);
-      await requestForm(`/api/exercise-attempts/${attemptId}/feedback`, form, {
-        headers: { 'x-requested-with': 'study-log' },
-      });
-      setNotice({ kind: 'status', text: `${modeName[mode]} saved with this attempt` });
-      setSolution('');
-      setFile(undefined);
-      onSaved();
-    } catch (failure) {
-      setNotice({
-        kind: 'alert',
-        text: `Could not get feedback: ${(failure as RequestError).message}`,
-      });
-    } finally {
-      end();
-    }
+    await run(mode, async () => {
+      setNotice({ kind: 'status', text: 'Asking Claude… this can take a minute' });
+      try {
+        const form = new FormData();
+        form.append('mode', mode);
+        form.append('solution', solution);
+        if (file) form.append('file', file);
+        await requestForm(`/api/exercise-attempts/${attemptId}/feedback`, form, {
+          headers: { 'x-requested-with': 'study-log' },
+        });
+        setNotice({ kind: 'status', text: `${modeName[mode]} saved with this attempt` });
+        setSolution('');
+        setFile(undefined);
+        onSaved();
+      } catch (failure) {
+        setNotice({
+          kind: 'alert',
+          text: `Could not get feedback: ${(failure as RequestError).message}`,
+        });
+      }
+    });
   };
 
   return (
@@ -108,7 +106,8 @@ export function ExerciseFeedback({
           />
           <div className="log-actions">
             {modes.map(({ mode, label: text }) => (
-              <Button
+              <BusyButton
+                busy={action === mode}
                 key={mode}
                 type="button"
                 variant="outline"
@@ -116,9 +115,8 @@ export function ExerciseFeedback({
                 aria-label={`${label} get ${mode}`}
                 onClick={() => void ask(mode)}
               >
-                <ButtonSpinner when={action === mode} />
                 {text}
-              </Button>
+              </BusyButton>
             ))}
           </div>
           {/* Always mounted so screen readers announce each new message. */}

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { apiKey, useApiQuery } from './lib/query';
-import { Loading } from './loading';
 import { Memo } from './memo';
 import {
   calendarCells,
@@ -81,7 +81,7 @@ export function Calendar({ today }: { today: string }) {
         </p>
       )}
       {!days ? (
-        !error && <Loading label="Loading the calendar" kind="text" />
+        !error && <LoadingRegion label="Loading the calendar" shape="card" />
       ) : (
         <div
           className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1 max-sm:-mx-3"
@@ -128,7 +128,7 @@ export function Calendar({ today }: { today: string }) {
             Could not load the logs: {logsError}
           </p>
         ) : logs === undefined ? (
-          <Loading label="Loading the logs" />
+          <LoadingRegion label="Loading the logs" />
         ) : logs.length === 0 ? (
           <p className="status">No logs on this date</p>
         ) : (

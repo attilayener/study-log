@@ -1,6 +1,6 @@
+import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
-import { ButtonSpinner } from './loading';
 
 // The form that adds a chapter or section, or edits an entry (`isNew` tells which).
 export function ContentsEntryForm({
@@ -44,10 +44,9 @@ export function ContentsEntryForm({
         />
       </label>
       <div className="actions wide">
-        <Button type="submit" disabled={busy}>
-          <ButtonSpinner when={action === 'save'} />
+        <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
           {isNew ? 'Add' : 'Save changes'}
-        </Button>
+        </BusyButton>
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
         </Button>

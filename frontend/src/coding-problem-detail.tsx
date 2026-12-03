@@ -2,10 +2,11 @@ import { useState } from 'react';
 
 import { type Attempt, attemptBody, draftOf, emptyAttempt, resultLabels } from './coding';
 import { AttemptFields } from './coding-attempt-fields';
+import { BusyButton } from './components/busy-button/busy-button';
+import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { apiKey, useApiQuery } from './lib/query';
-import { ButtonSpinner, Loading } from './loading';
 
 // What the screen lets the detail do: run one change at a time and show its message.
 export type Change = (
@@ -72,7 +73,7 @@ export function CodingProblemDetail({
           Could not load the attempts: {detail.error.message}
         </p>
       ) : detail.data === undefined ? (
-        <Loading label="Loading the attempts" />
+        <LoadingRegion label="Loading the attempts" />
       ) : (
         <ul className="log-list">
           {detail.data.attempts.map((attempt) =>
@@ -90,10 +91,9 @@ export function CodingProblemDetail({
                     }
                   />
                   <div className="actions wide">
-                    <Button type="submit" disabled={busy}>
-                      <ButtonSpinner when={action === 'save-attempt'} />
+                    <BusyButton busy={action === 'save-attempt'} type="submit" disabled={busy}>
                       Save attempt
-                    </Button>
+                    </BusyButton>
                     <Button
                       type="button"
                       variant="outline"
@@ -161,10 +161,9 @@ export function CodingProblemDetail({
           onChange={(patch) => setAdding((current) => ({ ...current, ...patch }))}
         />
         <div className="actions wide">
-          <Button type="submit" disabled={busy}>
-            <ButtonSpinner when={action === 'add-attempt'} />
+          <BusyButton busy={action === 'add-attempt'} type="submit" disabled={busy}>
             Add attempt
-          </Button>
+          </BusyButton>
         </div>
       </form>
     </div>
