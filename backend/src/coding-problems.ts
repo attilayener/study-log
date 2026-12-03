@@ -6,6 +6,7 @@ import { auditChange } from './audit-log.js';
 import { codingSummary } from './coding-summary.js';
 import { codingTable, topicNotes } from './coding-table.js';
 import { calendarDate } from './dates.js';
+import { fingerprintOf, oncePerKey, requestKeyOf } from './request-keys.js';
 import { inTransaction, likePattern } from './sql.js';
 import { parseId } from './standard/http.js';
 import { missingOrInvalid } from './validation.js';
@@ -274,43 +275,46 @@ export function codingRoutes(pool: Pool, today: () => string) {
   // Adds a problem, with its first attempt when one is sent.
   router.post('/problems', async (req, res) => {
     const input = problemInput.parse(req.body);
+    const key = requestKeyOf(req);
     try {
-      const created = await inTransaction(pool, async (client) => {
-        const url = input.url ?? defaultUrl(input.site, input.problemKey);
-        const { rows } = await client.query<Problem & { url: string | null }>(
-          `INSERT INTO coding_problems (site, problem_key, title, url, level, tags, memo)
+      const created = await inTransaction(pool, (client) =>
+        oncePerKey(client, key, fingerprintOf(req, input), async () => {
+          const url = input.url ?? defaultUrl(input.site, input.problemKey);
+          const { rows } = await client.query<Problem & { url: string | null }>(
+            `INSERT INTO coding_problems (site, problem_key, title, url, level, tags, memo)
            VALUES ($1, $2, $3, $4, $5, $6, $7)
            RETURNING id, site, problem_key AS "problemKey", title, url, level, tags, memo`,
-          [
-            input.site,
-            input.problemKey,
-            input.title,
-            url,
-            input.level ?? null,
-            input.tags,
-            input.memo,
-          ],
-        );
-        const problem = rows[0];
-        await auditChange(req, res, client, 'create', 'coding_problem', problem.id, {
-          site: problem.site,
-          problemKey: problem.problemKey,
-          title: problem.title,
-        });
-        const attempts = input.attempt
-          ? [
-              await addAttempt(
-                client,
-                problem,
-                input.attempt,
-                input.attempt.date ?? today(),
-                (entity, id, summary) =>
-                  auditChange(req, res, client, 'create', entity, id, summary),
-              ),
-            ]
-          : [];
-        return { problem, attempts };
-      });
+            [
+              input.site,
+              input.problemKey,
+              input.title,
+              url,
+              input.level ?? null,
+              input.tags,
+              input.memo,
+            ],
+          );
+          const problem = rows[0];
+          await auditChange(req, res, client, 'create', 'coding_problem', problem.id, {
+            site: problem.site,
+            problemKey: problem.problemKey,
+            title: problem.title,
+          });
+          const attempts = input.attempt
+            ? [
+                await addAttempt(
+                  client,
+                  problem,
+                  input.attempt,
+                  input.attempt.date ?? today(),
+                  (entity, id, summary) =>
+                    auditChange(req, res, client, 'create', entity, id, summary),
+                ),
+              ]
+            : [];
+          return { problem, attempts };
+        }),
+      );
       res.status(201).json(created);
     } catch (error) {
       if (!isDuplicate(error)) throw error;

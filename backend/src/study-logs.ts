@@ -4,6 +4,7 @@ import { z } from 'zod/v4';
 
 import { auditChange } from './audit-log.js';
 import { calendarDate } from './dates.js';
+import { fingerprintOf, oncePerKey, requestKeyOf } from './request-keys.js';
 import { syncFirstReview } from './reviews.js';
 import { inTransaction, likePattern } from './sql.js';
 import { parseId } from './standard/http.js';
@@ -237,36 +238,39 @@ export function studyLogRoutes(pool: Pool) {
 
   router.post('/', async (req, res) => {
     const log = studyLogInput.parse(req.body);
+    const key = requestKeyOf(req);
     const result = await write(() =>
-      inTransaction(pool, async (client) => {
-        const { rows } = await client.query<{ id: number }>(
-          `WITH saved AS (
+      inTransaction(pool, (client) =>
+        oncePerKey(client, key, fingerprintOf(req, log), async () => {
+          const { rows } = await client.query<{ id: number }>(
+            `WITH saved AS (
              INSERT INTO study_logs (study_date, start_time, end_time, duration_minutes, memo,
                status, textbook_id, content_id, understanding, goal_achieved, study_type)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *)
            ${select('saved')}`,
-          [
-            log.studyDate,
-            log.startTime,
-            log.endTime,
-            studyMinutes(log.startTime, log.endTime),
-            log.memo,
-            log.status,
-            log.textbookId,
-            log.contentId,
-            log.understanding,
-            log.goalAchieved,
-            log.studyType,
-          ],
-        );
-        await syncFirstReview(client, rows[0].id, undefined, log);
-        await auditChange(req, res, client, 'create', 'study_log', rows[0].id, {
-          studyDate: log.studyDate,
-          status: log.status,
-          textbookId: log.textbookId,
-        });
-        return readOne(client, rows[0].id, log);
-      }),
+            [
+              log.studyDate,
+              log.startTime,
+              log.endTime,
+              studyMinutes(log.startTime, log.endTime),
+              log.memo,
+              log.status,
+              log.textbookId,
+              log.contentId,
+              log.understanding,
+              log.goalAchieved,
+              log.studyType,
+            ],
+          );
+          await syncFirstReview(client, rows[0].id, undefined, log);
+          await auditChange(req, res, client, 'create', 'study_log', rows[0].id, {
+            studyDate: log.studyDate,
+            status: log.status,
+            textbookId: log.textbookId,
+          });
+          return readOne(client, rows[0].id, log);
+        }),
+      ),
     );
     if (!result.ok) return void res.status(400).json({ error: result.error });
     res.status(201).json({ studyLog: result.value });
