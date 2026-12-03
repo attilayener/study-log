@@ -4,16 +4,11 @@ import { expect, test } from 'vitest';
 import { BusyButton } from './components/busy-button/busy-button';
 import { useActionBusy } from './use-action-busy';
 
-function Screen() {
+function Screen({ finish }: { finish: Promise<void> }) {
   const { busy, action, run } = useActionBusy();
   return (
     <>
-      <BusyButton
-        busy={action === 'save'}
-        onClick={() =>
-          void run('save', () => new Promise<void>((resolve) => setTimeout(resolve, 20)))
-        }
-      >
+      <BusyButton busy={action === 'save'} onClick={() => void run('save', () => finish)}>
         Save
       </BusyButton>
       <button type="button" disabled={busy}>
@@ -24,12 +19,13 @@ function Screen() {
 }
 
 test('only the pressed button shows its spinner, and every other control waits', async () => {
-  render(<Screen />);
-  const save = screen.getByRole('button', { name: 'Save' });
-  save.focus();
-  fireEvent.click(save);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Other' })).toBeDisabled());
+  let release = () => {};
+  const finish = new Promise<void>((resolve) => (release = resolve));
+  render(<Screen finish={finish} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('button', { name: 'Other' })).toBeDisabled();
   expect(screen.getAllByRole('status', { name: 'Working' })).toHaveLength(1);
+  release();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Other' })).toBeEnabled());
   expect(screen.queryByRole('status', { name: 'Working' })).toBeNull();
 });
