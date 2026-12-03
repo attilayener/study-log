@@ -1,5 +1,5 @@
 {
-  "centralSha": "a8b7b537a060e08a483659c064c08a2405b09328",
+  "centralSha": "5df30ab949f78b4a599a6511860a6dcaebd974b3",
   "profile": "app",
   "project": "study-log",
   "files": {
@@ -1563,7 +1563,7 @@
     },
     "playwright.config.ts": {
       "mode": "full",
-      "sha256": "e97aeff8e7884fe0cdd3646aab8ec1ede0f15fb5761d51ffb4fa585655e6d23a",
+      "sha256": "0fd67724c9c607f2900cff927d851c0403d9d0b1f0331211f87a0e6b0cd3e96b",
       "source": "templates/e2e/playwright.config.ts.tmpl"
     },
     "prettier.config.mjs": {
