@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
-import type { Sheet } from '../src/coding-goals.js';
+import type { Sheet } from '../src/coding-goals/index.js';
 import { withApi } from './helpers.js';
 
 const url = process.env.TEST_DATABASE_URL;
