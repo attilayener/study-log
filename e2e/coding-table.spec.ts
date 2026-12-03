@@ -1,4 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { expect, expectNoHorizontalOverflow, test } from './support/overflow';
 
 // #555: a problem's status is set from its table row with one tap on a phone, and the screen does
 // not scroll sideways at 390x844.
@@ -29,10 +31,7 @@ test('a status set on a table row is saved as an attempt', async ({ page }) => {
       'true',
     );
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoHorizontalOverflow(page);
 
     const detail = await page.request.get(`/api/coding/problems?q=${key}`);
     const { problems } = (await detail.json()) as { problems: { attemptCount: number }[] };

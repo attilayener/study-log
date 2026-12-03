@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { expect, expectNoHorizontalOverflow, test } from './support/overflow';
 
 // #426: a goal list shows how far it is, a status set on a problem row moves it at once, and
 // the day log shows the goals. Seeded from the same fixture as the import spec.
@@ -14,12 +16,6 @@ async function cleanUp(page: Page) {
   const problems = await page.request.get('/api/coding/problems?q=E2E goal');
   const { problems: rows } = (await problems.json()) as { problems: { id: number }[] };
   for (const row of rows) await page.request.delete(`/api/coding/problems/${row.id}`);
-}
-
-async function overflow(page: Page) {
-  return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
 }
 
 for (const viewport of [
@@ -67,7 +63,7 @@ for (const viewport of [
       ).toHaveAttribute('aria-valuenow', '1');
       await expect(lists).toContainText('1 of 4 solved (25%)');
       await expect(page.getByRole('table')).not.toHaveCount(0);
-      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await expectNoHorizontalOverflow(page);
 
       // Marking the next goal problem solved moves the bar at once.
       await page.getByRole('button', { name: 'Solved alone: E2E goal two' }).click();
@@ -78,14 +74,14 @@ for (const viewport of [
         lists.getByRole('progressbar', { name: `${listName} progress` }).first(),
       ).toHaveAttribute('aria-valuenow', '2');
       await expect(lists).toContainText('2 of 4 solved (50%)');
-      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await expectNoHorizontalOverflow(page);
 
       // The page shows the goal and what was solved today, at its top.
       await page.goto('/coding');
       const day = page.getByRole('region', { name: 'Algorithm goals today' });
       await expect(day).toContainText(listName);
       await expect(day).toContainText('Solved today: E2E goal two');
-      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await expectNoHorizontalOverflow(page);
     } finally {
       await cleanUp(page);
     }
