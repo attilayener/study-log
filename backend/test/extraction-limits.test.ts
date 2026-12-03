@@ -5,7 +5,7 @@ import { deflateSync } from 'node:zlib';
 import type { Pool } from 'pg';
 
 import { maxConcurrentClaudeCalls } from '../src/claude-call.js';
-import { maxExtractionPages } from '../src/exercises.js';
+import { maxExtractionPages } from '../src/exercises/index.js';
 import type { Extractor } from '../src/extraction.js';
 import { countPdfPages } from '../src/pdf-pages.js';
 import type { Translator } from '../src/translation.js';

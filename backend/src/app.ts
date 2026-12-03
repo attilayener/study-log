@@ -23,7 +23,11 @@ import { attemptRoutes, exerciseAttemptRoutes } from './exercise-attempts.js';
 import { claudeFeedbacker, type Feedbacker } from './exercise-feedback.js';
 import { feedbackRoutes } from './exercise-feedback-routes.js';
 import { exerciseFileRoutes, fileRoutes } from './exercise-files.js';
-import { contentExerciseRoutes, exerciseRoutes, textbookExerciseRoutes } from './exercises.js';
+import {
+  contentExerciseRoutes,
+  exerciseRoutes,
+  textbookExerciseRoutes,
+} from './exercises/index.js';
 import { exportRoutes } from './export.js';
 import { claudeExtractor, type Extractor } from './extraction.js';
 import { type FileStorage, s3Storage } from './file-storage.js';

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod/v4';
 
-import { calendarDate } from './dates.js';
+import { calendarDate, datePlusDays } from './dates.js';
 import { inSnapshot } from './sql.js';
 
 export const statPeriods = ['week', 'month', '3months', 'all'] as const;
@@ -23,14 +23,11 @@ const textbookIdParam = z
 // Calendar arithmetic on YYYY-MM-DD strings in UTC, so no local time zone shifts a day.
 const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
-export const addDays = (day: string, days: number) => {
-  const date = toDate(day);
-  date.setUTCDate(date.getUTCDate() + days);
-  return toDay(date);
-};
+// One implementation of the date arithmetic, in dates.ts (#583). Other modules still import it as `addDays`.
+export { datePlusDays as addDays };
 
 // Weeks start on Sunday (#96, the user's choice; it was Monday before).
-export const weekStart = (day: string) => addDays(day, -toDate(day).getUTCDay());
+export const weekStart = (day: string) => datePlusDays(day, -toDate(day).getUTCDay());
 
 // The longest series "all" returns, in days (about ten years). Study dates as early as year 1 are
 // accepted, so without a bound one such log would make every request build hundreds of
@@ -45,7 +42,7 @@ export function periodStart(period: StatPeriod, today: string, firstLog?: string
   if (period === 'week') return weekStart(today);
   if (period === 'month') return `${today.slice(0, 8)}01`;
   if (period === 'all') {
-    const earliest = addDays(today, -(maxSeriesDays - 1));
+    const earliest = datePlusDays(today, -(maxSeriesDays - 1));
     if (!firstLog || firstLog >= today) return today;
     return firstLog < earliest ? earliest : firstLog;
   }
@@ -53,7 +50,7 @@ export function periodStart(period: StatPeriod, today: string, firstLog?: string
   const back = new Date(Date.UTC(year, month - 1 - 3, 1));
   const lastDay = new Date(Date.UTC(back.getUTCFullYear(), back.getUTCMonth() + 1, 0)).getUTCDate();
   back.setUTCDate(Math.min(day, lastDay));
-  return addDays(toDay(back), 1);
+  return datePlusDays(toDay(back), 1);
 }
 
 export const finishedContentsQuery = statsPeriodQuery.extend({ textbookId: textbookIdParam });
@@ -68,7 +65,7 @@ export function finishedPerDay(
   to: string,
 ): FinishedDay[] {
   const days = new Map<string, FinishedDay>();
-  for (let day = from; day <= to; day = addDays(day, 1))
+  for (let day = from; day <= to; day = datePlusDays(day, 1))
     days.set(day, { date: day, chapters: 0, sections: 0 });
   for (const row of firsts) {
     const day = days.get(row.date);
@@ -94,7 +91,8 @@ export const counted = `status <> 'planned' AND study_date <= $1`;
 
 // The heatmap's weeks (#50): this week and the 52 before it, each from Sunday.
 export const heatmapWeeks = 53;
-export const heatmapStart = (today: string) => addDays(weekStart(today), -7 * (heatmapWeeks - 1));
+export const heatmapStart = (today: string) =>
+  datePlusDays(weekStart(today), -7 * (heatmapWeeks - 1));
 
 // The study pattern of a set of sessions (#20): minutes per hour of the day, spread over the
 // hours actually studied (20:30 to 22:00 gives 30 minutes to 20h and 60 to 21h; past midnight
