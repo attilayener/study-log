@@ -22,7 +22,7 @@ import {
   exerciseInput,
   importantInput,
   textbookListQuery,
-} from './exercises.js';
+} from './exercises/index.js';
 import { exportQuery } from './export.js';
 import {
   bodyInput as retrospectiveInput,
@@ -172,6 +172,12 @@ export const operations: Record<string, Operation> = {
     summary: 'Download retrospectives as Markdown, by the start of their period',
     query: exportQuery,
     status: [200, 400],
+  },
+
+  'GET /api/export/all.json': {
+    summary:
+      'Download every study record as one JSON file (all tables, with a schema version), see docs/export-format.md',
+    status: [200],
   },
 
   'GET /api/coding/solvedac/problems/:number': {
