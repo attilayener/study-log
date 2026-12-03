@@ -1,42 +1,81 @@
 # Study Log
 
-A personal service for recording what you studied and for how long, and for looking back at how your learning went. There is one user (the owner), and it runs locally without a login.
+A personal web app for recording what I study and for how long, and for looking back at how the learning is going: study sessions, textbooks with their chapters and exercises, spaced reviews, schedules, algorithm practice and retrospectives in one place.
 
-## Development baseline
+![Dashboard on a desktop screen](docs/images/dashboard-desktop.png)
 
-Node.js **24.21.0**, npm **11.19.0**. If you use Volta, the pinned `volta` values in `package.json` apply automatically inside the repository. Install with `npm ci --ignore-scripts` (after the user confirms), format with `npm run format`, and run the full check with `npm run check`. The full baseline is in the [development setup document](docs/project-setup.md) and [AGENTS.md](AGENTS.md).
+## Why
 
-Changes go in this order: **GitHub issue -> issue-number branch -> implementation, tests, and docs record -> `npm run check` -> PR -> automated code review (at most 2 rounds) -> the agent merges after CI passes**.
+Studying across several textbooks and algorithm sites leaves the record scattered: notes in one place, time in another, and nothing that says what to review today. Study Log keeps one record, schedules the reviews from it, and shows the pattern back (streaks, finished chapters, goal progress) so the next week can be planned from facts.
+
+There is one user, the owner. The screenshots use sample data only.
+
+## Screenshots
+
+| History on a desktop screen                          | History on a phone                                |
+| ---------------------------------------------------- | ------------------------------------------------- |
+| ![History, desktop](docs/images/history-desktop.png) | ![History, phone](docs/images/history-mobile.png) |
+
+## Demo
+
+The app is private and has no public demo. It is signed in through the shared sign-in service when it runs on the server; local runs have no login.
+
+## Key features
+
+- **Study log and history:** sessions with start and end time, status, understanding and goal achieved; each log can finish several chapters or sections of a textbook.
+- **Textbooks:** chapters and sections, exercises with answers and original files (PDF or photo), text extraction from files, translation, and AI feedback on attempts.
+- **Reviews:** spaced review rounds for finished chapters and for exercises, with due dates and snooze.
+- **Schedules:** study plans with items per day, holidays taken into account, and a one-way sync to a Google Calendar.
+- **Algorithms:** a problem log (Baekjoon, LeetCode, other) with attempts, code and memos, tier and tags from solved.ac, and goal lists imported from an Excel file.
+- **Dashboard and level:** finished trend, heatmap, study streak, daily goal, and level plans with sub-goals.
+- **Retrospectives:** weekly and monthly notes with an AI-drafted start.
+- **Reminders and export:** reminder e-mails, and downloads of the study logs (CSV), exercises and retrospectives (Markdown), and everything as one JSON file ([format](docs/export-format.md)).
+
+## Architecture
+
+```text
+browser (React + Vite + TypeScript)
+   |  /api (JSON)
+Express + Zod  --  pg  -->  PostgreSQL 17
+   |                         (migrations in database/migrations)
+   +-- S3 (uploaded files), Anthropic API, Google Calendar, SES, solved.ac, LeetCode
+```
+
+- **Frontend:** React, Vite, TypeScript, the shared design system components, one lazily loaded chunk per page.
+- **Backend:** Express with Zod validation, plain SQL through `pg`; each feature is split into routes, a service for the rules and a queries file for the SQL.
+- **Database:** PostgreSQL 17, forward-only SQL migrations, the schema and the list of exported tables kept in step by tests.
+- **Deployment:** Docker Compose on a server. Every CI-green commit on `main` is deployed by a pull-based autodeploy timer, and new migrations run on the production database. Database dumps are taken daily and checked by a weekly restore test.
+- **Layout:** `frontend/`, `backend/`, `database/`, `deploy/`, `e2e/`, `docs/`; npm workspaces in one repository.
+
+## Technical highlights
+
+- **API contract:** `docs/openapi.json` is generated from one table of operations in `backend/src/openapi.ts`, and a test fails when a registered route is missing from it or the other way round.
+- **Safe retries:** create requests carry an `Idempotency-Key`, so a double submit or a retried request does not create a second record.
+- **Migrations:** the runner records a checksum per file, refuses a new file that sorts before one already applied, and runs each file in a transaction.
+- **Complete export:** `GET /api/export/all.json` streams every table from one read-only snapshot in batches, and a contract test fails when a migration adds a table that the export does not list ([format](docs/export-format.md)).
+- **Bounded external work:** extraction, translation and AI calls go through fixed slots that answer 503 when full, so work does not pile up in memory or on a paid API.
+- **Tests:** unit tests per layer, DB integration tests against a real PostgreSQL, Playwright browser checks, and a standards check in CI.
 
 ## Run
 
-```powershell
-Copy-Item .env.example .env
+```sh
+cp .env.example .env
 docker compose up --build -d
 ```
 
-Open http://localhost:8102 . Change the password in `.env` before you run it. Data is stored in the `study-log-data` volume, and `docker compose down -v` deletes the data.
+Open http://localhost:8102. Set the database password in `.env` before you run it. Data lives in the `study-log-data` volume; `docker compose down -v` deletes it.
 
 Development run:
 
-```powershell
+```sh
 docker compose up -d db
 npm run dev
 ```
 
-Vite http://localhost:5202, API http://localhost:3102/api/health, host DB port 15402.
+Vite http://localhost:5202, API http://localhost:3102/api/health, host DB port 15402. Without `AUTH_INTERNAL_URL` the API runs without sign-in, for local use only.
 
-## Verification
+## More
 
-- `npm run check`: format, lint, types, tests, skill sync check, build.
-- The DB integration tests need `TEST_DATABASE_URL` pointing to a dedicated test DB with the migrations applied. They are skipped if it is not set.
-- GitHub Actions runs the full check with a PostgreSQL service and builds the Docker images.
-
-## Repository layout
-
-This repository is an umbrella monorepo that holds all the source. `frontend`, `backend`, and `database` are synced with `git subtree split` to the private deployment repositories `study-log-frontend`, `study-log-backend`, and `study-log-db` (`scripts/push-repositories.ps1`, only on request). The AWS infrastructure is managed in the shared repository `shared-aws-infrastructure`.
-
-## Documents
-
-- [AI instructions](AGENTS.md) · [Claude instructions](CLAUDE.md) · [DB](database/README.md)
-- [Change records](docs/changes/README.md) · [Daily logs](docs/daily/README.md) · [Next steps](docs/next-steps/README.md)
+- How to build, test and change the app: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Instructions for AI agents: [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md)
+- [DB](database/README.md) · [Export format](docs/export-format.md) · [Change records](docs/changes/README.md) · [Daily logs](docs/daily/README.md) · [Next steps](docs/next-steps/README.md)
