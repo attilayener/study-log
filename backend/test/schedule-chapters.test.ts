@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chapterDays } from '../src/schedules.js';
+import { chapterDays } from '../src/schedules/index.js';
 
 test('the example of the rules: longer days hold more of the book', () => {
   // docs/decisions/schedule-rules.md section 2: boundaries at 5, 10, 15 and 20.
