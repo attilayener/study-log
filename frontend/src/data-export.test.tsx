@@ -42,6 +42,7 @@ test('the full JSON copy is always offered and ignores the date range', () => {
   fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-01' } });
   expect(link(/all data/)).toHaveAttribute('href', '/api/export/all.json');
   expect(link(/all data/)).toHaveAttribute('download');
+  expect(screen.getByText(/contents are not included/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } });
   expect(link(/all data/)).toHaveAttribute('href', '/api/export/all.json');
 });

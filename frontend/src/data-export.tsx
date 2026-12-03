@@ -65,7 +65,8 @@ export function DataExport() {
         </div>
         <p className="muted wide">
           The full copy has every table (textbooks, schedules, reviews, coding problems, goals and
-          more) in one JSON file. The date range above does not apply to it.
+          more) in one JSON file. The date range above does not apply to it. Uploaded problem and
+          answer files (PDFs and photos) are listed by name but their contents are not included.
         </p>
         <div className="actions wide flex-wrap">
           <a href={allDataPath} download className={buttonVariants({ variant: 'outline' })}>
