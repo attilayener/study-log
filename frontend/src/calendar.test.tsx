@@ -159,7 +159,7 @@ test('deleting a log on the History page reloads the calendar', async () => {
   fireEvent.click(await screen.findByRole('button', { name: /Delete log: 2026-09-30/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() =>
-    expect(calendarOf(api).slice(before)).toEqual([
+    expect(calendarOf(api).slice(before).sort()).toEqual([
       '/api/study-logs/calendar?month=2026-10',
       '/api/study-logs?date=2026-10-22',
     ]),

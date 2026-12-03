@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { overdueDays, type Review, reviewTitle } from './review';
 import { Reviews } from './reviews';
+import { dueReviewRefreshes } from './test/due-reviews';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -207,19 +208,19 @@ test('the same message twice is cleared in between, so it is announced again', a
 
 test('a completion reports the change once the list is up to date', async () => {
   server([review()], done({ round: 2, dueDate: '2026-11-02' }));
-  const onChange = vi.fn();
-  render(<Reviews onChange={onChange} />);
+  const { client } = render(<Reviews />);
+  const refreshes = dueReviewRefreshes(client);
   fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
   expect(screen.getByText('Nothing to review today')).toBeInTheDocument();
 });
 
 test('a failed completion reports a change too: it may be gone elsewhere', async () => {
   server([review()], () => ({ status: 409, body: { error: 'This review is already completed' } }));
-  const onChange = vi.fn();
-  render(<Reviews onChange={onChange} />);
+  const { client } = render(<Reviews />);
+  const refreshes = dueReviewRefreshes(client);
   fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
 });
 
 // Each range has its own list; changes answer `moved` and take the review out when told to.
@@ -304,15 +305,15 @@ test('snoozing reports the new date, reloads the range and tells the badge', asy
     body: { dueDate: '2026-11-01' },
     leaves: true,
   }));
-  const onChange = vi.fn();
-  render(<Reviews onChange={onChange} />);
+  const { client } = render(<Reviews />);
+  const refreshes = dueReviewRefreshes(client);
   fireEvent.click(await screen.findByRole('button', { name: /Postpone a day/ }));
   expect(
     await screen.findByText('Postponed by a day. The new due date is 2026-11-01'),
   ).toBeInTheDocument();
   expect(await screen.findByText('Nothing to review today')).toBeInTheDocument();
   expect(api.sent[0].path).toBe('/api/reviews/1/snooze');
-  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(refreshes()).toBe(1));
   // Its button left with the review, so focus goes to the heading.
   await waitFor(() => expect(document.activeElement?.id).toBe('reviews-today'));
 });
@@ -327,8 +328,8 @@ test('a snooze that keeps the review in the range keeps focus on its button', as
 
 test('changing a date sends it, closes the form and returns focus', async () => {
   const api = rangeServer({ today: [review({ dueDate: today })] });
-  const onChange = vi.fn();
-  render(<Reviews onChange={onChange} />);
+  const { client } = render(<Reviews />);
+  const refreshes = dueReviewRefreshes(client);
   fireEvent.click(await screen.findByRole('button', { name: /Change date/ }));
   const field = screen.getByLabelText('New due date');
   expect(field).toHaveValue(today);
@@ -341,7 +342,7 @@ test('changing a date sends it, closes the form and returns focus', async () => 
     { method: 'PUT', path: '/api/reviews/1/due-date', body: { dueDate: '2026-11-05' } },
   ]);
   await waitFor(() => expect(document.activeElement?.id).toBe('review-edit-1'));
-  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(refreshes()).toBe(1);
 });
 
 test('cancelling a date change sends nothing and returns focus', async () => {

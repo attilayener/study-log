@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useBusy } from './busy';
@@ -21,22 +20,15 @@ import {
 import type { Textbook } from './textbook';
 
 // Searching past study logs (#18) by words in the memo, a date range and a
-// textbook. Results are read-only; `reloadKey` changes when logs were saved or deleted, and the
-// shown results are searched again.
-export function StudyLogSearch({
-  textbooks,
-  reloadKey,
-}: {
-  textbooks: Textbook[];
-  reloadKey?: number;
-}) {
+// textbook. Results are read-only; the shown results are searched again when study log queries are
+// invalidated (a save or a delete).
+export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
   const [search, setSearch] = useState<Search>(emptySearch);
   // The search submitted last, as its request path. Its answer is cached under that path, so a slow
   // answer for an older search never replaces the newer results.
   const [submitted, setSubmitted] = useState<string>();
   const [pending, setPending] = useState(false);
   const { busy, action, nameNext, begin, end } = useBusy();
-  const client = useQueryClient();
   const query = useApiQuery<{ studyLogs: StudyLog[] }>(
     apiKey('/api/study-logs', 'search', submitted),
     submitted ?? '',
@@ -62,16 +54,6 @@ export function StudyLogSearch({
     end();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, query.isFetching]);
-
-  // Only a change elsewhere (reloadKey) searches the shown results again.
-  const lastReload = useRef(reloadKey);
-  useEffect(() => {
-    if (lastReload.current === reloadKey) return;
-    lastReload.current = reloadKey;
-    if (submitted === undefined || reloadKey === undefined) return;
-    void client.invalidateQueries({ queryKey: apiKey('/api/study-logs', 'search', submitted) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reloadKey]);
 
   const find = (event: { preventDefault(): void }) => {
     event.preventDefault();

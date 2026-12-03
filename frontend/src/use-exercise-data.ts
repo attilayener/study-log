@@ -8,6 +8,11 @@ import { apiKey, useApiQuery } from './lib/query';
 // The API's answer for a chapter that does not exist (or belongs to another textbook).
 const contentMissing = 'Contents entry not found';
 
+/** Key prefix of every exercise list of a textbook, so one invalidation refreshes the chapter list and the important list. */
+export function exercisesKeyPath(textbookId: number) {
+  return `/api/textbooks/${textbookId}/exercises`;
+}
+
 // The exercises of one chapter. The query key carries the chapter, so a slow answer for another
 // one is never shown. `refresh` reads them again (used after each change); `noteMissing` records
 // a 404 about the chapter itself and tells the contents tree to reload (#74), and `lost` is that
@@ -15,13 +20,9 @@ const contentMissing = 'Contents entry not found';
 export function useExerciseData({
   textbookId,
   contentId,
-  reloadKey,
-  onContentMissing,
 }: {
   textbookId: number;
   contentId: number | undefined;
-  reloadKey?: number;
-  onContentMissing?: () => void;
 }) {
   const client = useQueryClient();
   // The chapter the server reported missing; once the reloaded tree no longer has it, the card
@@ -33,25 +34,19 @@ export function useExerciseData({
   const noteMissing = (failure: RequestError, id: number) => {
     if (failure.status !== 404 || failure.message !== contentMissing) return;
     setLost(id);
-    onContentMissing?.();
+    // The contents tree is out of date: the contents card reads it again (#74).
+    void client.invalidateQueries({ queryKey: apiKey(`/api/textbooks/${textbookId}/contents`) });
   };
 
   // Always stale, so picking a chapter reads it again as it did before the query layer.
-  const query = useApiQuery<{ exercises: Exercise[] }>(apiKey(url), url, {
-    enabled: contentId !== undefined,
-    staleTime: 0,
-  });
-  const { refetch } = query;
-
-  // Exercises changed elsewhere (the important card): read them again, keeping what is shown.
-  const lastReload = useRef(reloadKey);
-  useEffect(() => {
-    if (lastReload.current === reloadKey) return;
-    lastReload.current = reloadKey;
-    if (contentId !== undefined) void refetch();
-    // Only a new reloadKey reads again; the chapter has its own key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reloadKey]);
+  const query = useApiQuery<{ exercises: Exercise[] }>(
+    apiKey(exercisesKeyPath(textbookId), 'chapter', contentId),
+    url,
+    {
+      enabled: contentId !== undefined,
+      staleTime: 0,
+    },
+  );
 
   // A failed read that says the chapter is gone, once per answer and not again for a chapter
   // already reported by a failed change.
@@ -69,7 +64,8 @@ export function useExerciseData({
 
   const refresh = async () => {
     if (contentId === undefined) return;
-    await client.invalidateQueries({ queryKey: apiKey(url) });
+    // Every exercise list of the textbook: this chapter's and the important problems.
+    await client.invalidateQueries({ queryKey: apiKey(exercisesKeyPath(textbookId)) });
   };
 
   const loaded =

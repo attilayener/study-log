@@ -17,6 +17,7 @@ import {
   reviewRanges,
   reviewTitle,
 } from './review';
+import { useRefreshDueReviews } from './review-keys';
 
 // `reviewId` is the review an alert is about.
 type Notice = { kind: 'status' | 'alert'; text: string; reviewId?: number } | undefined;
@@ -39,7 +40,8 @@ const listPath = (range: ReviewRange) => `${reviewsPath}/${range}`;
 // Reviews (#43, #45): rounds not yet completed, up to today, this week or all of them. Overdue ones
 // stay until they are completed. Completing cannot be undone (docs/decisions/review-rules.md), so
 // the next round's date is shown right after, and can be changed like any other.
-export function Reviews({ onChange }: { onChange?: () => void }) {
+export function Reviews() {
+  const refreshDue = useRefreshDueReviews();
   const [range, setRange] = useState<ReviewRange>('today');
   const [editor, setEditor] = useState<Editor>();
   const [notice, setNotice] = useState<Notice>(undefined);
@@ -149,7 +151,7 @@ export function Reviews({ onChange }: { onChange?: () => void }) {
     } finally {
       await load();
       end();
-      onChange?.();
+      refreshDue();
     }
   };
 
@@ -371,7 +373,7 @@ export function Reviews({ onChange }: { onChange?: () => void }) {
             today={shown.today}
             onChanged={() => {
               void load();
-              onChange?.();
+              refreshDue();
             }}
           />
         )}

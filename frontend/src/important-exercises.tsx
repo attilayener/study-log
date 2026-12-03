@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 
 import { useBusy } from './busy';
 import { Button } from './components/ui/button';
@@ -9,6 +9,7 @@ import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { Loading } from './loading';
 import { contentLabel, type ContentNode, contentOptions, type Textbook } from './textbook';
+import { exercisesKeyPath } from './use-exercise-data';
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -22,20 +23,15 @@ function importantLabel(tree: ContentNode[], exercise: Exercise) {
 }
 
 // The textbook's important exercises (#27), across all chapters or within one chapter and its
-// sections. `reloadKey` changes when exercises were changed in the exercises card; `onChanged`
-// is called after an exercise is unmarked here.
+// sections. It reads again when the exercises card changes an exercise (both lists share one key prefix).
 export function ImportantExercises({
   textbook,
   tree,
   treeFailed,
-  reloadKey,
-  onChanged,
 }: {
   textbook: Textbook;
   tree?: ContentNode[];
   treeFailed?: boolean;
-  reloadKey?: number;
-  onChanged?: () => void;
 }) {
   // 0 is the whole textbook.
   const [chosen, setChosen] = useState(0);
@@ -50,27 +46,19 @@ export function ImportantExercises({
     `/api/textbooks/${textbook.id}/exercises?important=true` + (scope ? `&contentId=${scope}` : '');
 
   // One cached list per scope, always stale so picking a scope reads it again.
-  const query = useApiQuery<{ exercises: Exercise[] }>(apiKey(url), url, {
-    enabled: tree !== undefined,
-    staleTime: 0,
-  });
-  const { refetch } = query;
+  const query = useApiQuery<{ exercises: Exercise[] }>(
+    apiKey(exercisesKeyPath(textbook.id), 'important', scope),
+    url,
+    {
+      enabled: tree !== undefined,
+      staleTime: 0,
+    },
+  );
   const unmarkExercise = useApiMutation<unknown, number>((id) => ({
     path: `/api/exercises/${id}/important`,
     method: 'PATCH',
     body: { important: false },
   }));
-
-  // Exercises changed in the exercises card, or the contents reloaded: read them again, keeping
-  // what is shown.
-  const last = useRef({ reloadKey, tree });
-  useEffect(() => {
-    const before = last.current;
-    last.current = { reloadKey, tree };
-    if (!tree || (before.reloadKey === reloadKey && before.tree === tree)) return;
-    // The first tree arriving is the query's own first read.
-    if (before.tree) void refetch();
-  }, [reloadKey, tree, refetch]);
 
   const exercises = query.data?.exercises;
   const error = query.error?.message;
@@ -83,9 +71,8 @@ export function ImportantExercises({
     } catch (failure) {
       setNotice({ kind: 'alert', text: (failure as RequestError).message });
     } finally {
-      await client.invalidateQueries({ queryKey: apiKey(url) });
+      await client.invalidateQueries({ queryKey: apiKey(exercisesKeyPath(textbook.id)) });
       end();
-      onChanged?.();
     }
   };
 

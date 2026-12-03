@@ -36,8 +36,6 @@ export function Retrospectives({ today }: { today: string }) {
   // and coming back to this one does.
   const [draft, setDraft] = useState<{ key: string; text: string }>();
   const [confirming, setConfirming] = useState(false);
-  // Bumped after each change so the study pattern reads again.
-  const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState<Notice>(undefined);
   const { busy, action, nameNext, begin, end } = useBusy();
   // Along the delete flow, as on the other screens (#65): the confirm button, the delete button
@@ -110,8 +108,8 @@ export function Retrospectives({ today }: { today: string }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: apiKey(periodPath) }),
         client.invalidateQueries({ queryKey: apiKey(recentPath) }),
+        client.invalidateQueries({ queryKey: apiKey('/api/stats/patterns') }),
       ]);
-      setReload((count) => count + 1);
       end();
     }
   };
@@ -310,7 +308,7 @@ export function Retrospectives({ today }: { today: string }) {
             {period.retrospective && (
               <p className="status">Last saved {period.retrospective.updatedAt}</p>
             )}
-            <StudyPattern from={period.from} to={period.to} reloadKey={reload} />
+            <StudyPattern from={period.from} to={period.to} />
           </>
         )}
         <ConfirmDialog

@@ -3,6 +3,7 @@ import { Link, MemoryRouter } from 'react-router';
 import { expect, test } from 'vitest';
 
 import { ReviewBadge } from './review-badge';
+import { dueReviewsKey } from './review-keys';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -18,10 +19,10 @@ function counts(...values: (number | 'fail')[]) {
   });
 }
 
-const page = (version = 0) => (
+const page = () => (
   <MemoryRouter>
     <Link to="/other">다른 화면</Link>
-    <ReviewBadge to="/reviews" version={version} />
+    <ReviewBadge to="/reviews" />
   </MemoryRouter>
 );
 
@@ -45,11 +46,13 @@ test('nothing due shows no badge', async () => {
   expect(screen.queryByRole('link', { name: /reviews today/ })).toBeNull();
 });
 
-test('a change a page reports counts again, down to no badge', async () => {
+test('a change a page makes counts again, down to no badge', async () => {
   counts(1, 0);
-  const { rerender } = render(page(0));
+  const { client } = render(page());
   await badge(1);
-  rerender(page(1));
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: dueReviewsKey });
+  });
   await waitFor(() => expect(screen.queryByRole('link', { name: /reviews today/ })).toBeNull());
 });
 
@@ -71,9 +74,9 @@ test('returning to the tab counts again', async () => {
 
 test('a failed count keeps the last one', async () => {
   const api = counts(2, 'fail');
-  const { rerender } = render(page(0));
+  const { client } = render(page());
   await badge(2);
-  rerender(page(1));
+  void client.invalidateQueries({ queryKey: dueReviewsKey });
   await waitFor(() => expect(api.requests).toHaveLength(2));
   await act(async () => {});
   expect(await badge(2)).toBeInTheDocument();
@@ -87,8 +90,10 @@ test('a slow older answer does not overwrite a newer count', async () => {
     'GET /api/reviews/today/count': () =>
       ++asked === 1 ? { hold: old, body: { count: 9 } } : { body: { count: 5 } },
   });
-  const { rerender } = render(page(0));
-  rerender(page(1));
+  const { client } = render(page());
+  await waitFor(() => expect(asked).toBe(1));
+  await client.cancelQueries({ queryKey: dueReviewsKey });
+  await client.invalidateQueries({ queryKey: dueReviewsKey });
   await badge(5);
   await act(async () => {
     answerOld();
