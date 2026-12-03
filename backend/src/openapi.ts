@@ -48,6 +48,12 @@ import { textbookInput } from './textbooks.js';
 // The retrospective period is a kind and a start date; every other path parameter is an id.
 const retrospectiveParams = { kind: z.enum(retrospectiveKinds), start: z.iso.date() };
 
+const idempotencyKey = {
+  description:
+    'Optional UUID, one per user action. Sending the same request again with the same key returns the first answer and adds nothing; the same key with a different request is a 409.',
+  schema: z.uuid(),
+};
+
 // Every registered route must appear here exactly once (checked when building).
 // Every route that reads an id, a body or a query also answers 400 when validation fails.
 export const operations: Record<string, Operation> = {
@@ -73,7 +79,8 @@ export const operations: Record<string, Operation> = {
     summary:
       'Add a study log; the end time must differ from the start time and a contents entry needs a textbook',
     body: ['StudyLog', studyLogInput],
-    status: [201, 400],
+    headers: { 'Idempotency-Key': idempotencyKey },
+    status: [201, 400, 409],
   },
   'PUT /api/study-logs/:id': {
     summary: 'Replace a study log; the same cross-field rules as adding apply',
@@ -244,6 +251,7 @@ export const operations: Record<string, Operation> = {
     summary:
       'Add a problem (site and ID are unique), with a first attempt and optionally a study log',
     body: ['CodingProblem', problemInput],
+    headers: { 'Idempotency-Key': idempotencyKey },
     status: [201, 400, 409],
   },
   'PUT /api/coding/problems/:id/memo': {
@@ -329,7 +337,8 @@ export const operations: Record<string, Operation> = {
     summary:
       'Create a schedule from a period and daily amounts, spreading chapters over the days; reads holidays',
     body: ['ScheduleCreate', scheduleCreateInput],
-    status: [201, 400, 503],
+    headers: { 'Idempotency-Key': idempotencyKey },
+    status: [201, 400, 409, 503],
   },
   'PUT /api/schedules/:id': {
     summary: 'Rename a schedule',
@@ -412,7 +421,8 @@ export const operations: Record<string, Operation> = {
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises': {
     summary: 'Add an exercise to a chapter',
     body: ['Exercise', exerciseInput],
-    status: [201, 400, 404],
+    headers: { 'Idempotency-Key': idempotencyKey },
+    status: [201, 400, 404, 409],
   },
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises/extract': {
     summary:
