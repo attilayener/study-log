@@ -5,6 +5,7 @@ import { z } from 'zod/v4';
 import { auditChange } from './audit-log.js';
 import { calendarDate, datePlusDays, isCalendarDate } from './dates.js';
 import { dayKind, HolidayError, type HolidayFetcher, loadHolidays } from './holidays.js';
+import { fingerprintOf, oncePerKey, requestKeyOf } from './request-keys.js';
 import { inTransaction } from './sql.js';
 import { parseId } from './standard/http.js';
 import { bodyId } from './textbook-contents.js';
@@ -470,64 +471,71 @@ export function scheduleRoutes(pool: Pool, today: () => string, fetcher: Holiday
     const items = plannedItems(input.startDate, input.endDate, holidays, input);
     if (items.length === 0)
       return void res.status(400).json({ error: 'No day in this period has a target time' });
-    const reply = await inTransaction(pool, async (client) => {
-      let chapterIds: number[] = [];
-      if (input.chapters) {
-        // Adding, deleting and reordering chapters take this row's lock (textbook-contents.ts).
-        await client.query('SELECT 1 FROM textbooks WHERE id = $1 FOR SHARE', [
-          input.chapters.textbookId,
-        ]);
-        const chosen = await chaptersInRange(client, input.chapters);
-        if ('error' in chosen) return { status: 400, body: { error: chosen.error } };
-        chapterIds = chosen.ids;
-      }
-      const { rows } = await client.query<{ id: number }>(
-        `INSERT INTO schedules
+    const key = requestKeyOf(req);
+    const reply = await inTransaction(pool, (client) =>
+      oncePerKey(client, key, fingerprintOf(req, input), async () => {
+        let chapterIds: number[] = [];
+        if (input.chapters) {
+          // Adding, deleting and reordering chapters take this row's lock (textbook-contents.ts).
+          await client.query('SELECT 1 FROM textbooks WHERE id = $1 FOR SHARE', [
+            input.chapters.textbookId,
+          ]);
+          const chosen = await chaptersInRange(client, input.chapters);
+          if ('error' in chosen) return { status: 400, body: { error: chosen.error } };
+          chapterIds = chosen.ids;
+        }
+        const { rows } = await client.query<{ id: number }>(
+          `INSERT INTO schedules
            (title, start_date, end_date, weekday_minutes, rest_day_minutes, textbook_id)
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [
-          input.title,
-          input.startDate,
-          input.endDate,
-          input.weekdayMinutes,
-          input.restDayMinutes,
-          input.chapters?.textbookId ?? null,
-        ],
-      );
-      const saved = await client.query<{ id: number; date: string }>(
-        `INSERT INTO schedule_items (schedule_id, item_date, original_date, target_minutes)
-         SELECT $1, day, day, target FROM unnest($2::date[], $3::int[]) AS p(day, target)
-         RETURNING id, to_char(item_date, 'YYYY-MM-DD') AS date`,
-        [rows[0].id, items.map((item) => item.date), items.map((item) => item.targetMinutes)],
-      );
-      if (input.chapters) {
-        const idOfDate = new Map(saved.rows.map((row) => [row.date, row.id]));
-        const days = chapterDays(
-          items.map((item) => item.targetMinutes),
-          chapterIds.length,
-        );
-        const pairs = days.flatMap((chapters, day) =>
-          chapters.map((chapter) => [idOfDate.get(items[day].date), chapterIds[chapter], chapter]),
-        );
-        await client.query(
-          `INSERT INTO schedule_item_contents (schedule_item_id, textbook_id, content_id, position)
-           SELECT item, $1, content, position
-           FROM unnest($2::bigint[], $3::bigint[], $4::int[]) AS p(item, content, position)`,
           [
-            input.chapters.textbookId,
-            pairs.map((pair) => pair[0]),
-            pairs.map((pair) => pair[1]),
-            pairs.map((pair) => pair[2]),
+            input.title,
+            input.startDate,
+            input.endDate,
+            input.weekdayMinutes,
+            input.restDayMinutes,
+            input.chapters?.textbookId ?? null,
           ],
         );
-      }
-      await auditChange(req, res, client, 'create', 'schedule', rows[0].id, {
-        title: input.title,
-        startDate: input.startDate,
-        endDate: input.endDate,
-      });
-      return { status: 201, body: await loadSchedule(client, rows[0].id) };
-    });
+        const saved = await client.query<{ id: number; date: string }>(
+          `INSERT INTO schedule_items (schedule_id, item_date, original_date, target_minutes)
+         SELECT $1, day, day, target FROM unnest($2::date[], $3::int[]) AS p(day, target)
+         RETURNING id, to_char(item_date, 'YYYY-MM-DD') AS date`,
+          [rows[0].id, items.map((item) => item.date), items.map((item) => item.targetMinutes)],
+        );
+        if (input.chapters) {
+          const idOfDate = new Map(saved.rows.map((row) => [row.date, row.id]));
+          const days = chapterDays(
+            items.map((item) => item.targetMinutes),
+            chapterIds.length,
+          );
+          const pairs = days.flatMap((chapters, day) =>
+            chapters.map((chapter) => [
+              idOfDate.get(items[day].date),
+              chapterIds[chapter],
+              chapter,
+            ]),
+          );
+          await client.query(
+            `INSERT INTO schedule_item_contents (schedule_item_id, textbook_id, content_id, position)
+           SELECT item, $1, content, position
+           FROM unnest($2::bigint[], $3::bigint[], $4::int[]) AS p(item, content, position)`,
+            [
+              input.chapters.textbookId,
+              pairs.map((pair) => pair[0]),
+              pairs.map((pair) => pair[1]),
+              pairs.map((pair) => pair[2]),
+            ],
+          );
+        }
+        await auditChange(req, res, client, 'create', 'schedule', rows[0].id, {
+          title: input.title,
+          startDate: input.startDate,
+          endDate: input.endDate,
+        });
+        return { status: 201, body: await loadSchedule(client, rows[0].id) };
+      }),
+    );
     res.status(reply.status).json(reply.body);
   });
 
