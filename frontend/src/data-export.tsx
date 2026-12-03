@@ -10,6 +10,9 @@ const downloads = [
   { path: '/api/export/retrospectives.md', label: 'Download retrospectives (Markdown)' },
 ] as const;
 
+// The whole database as one JSON file (#584). It ignores the date range: a full copy is the point.
+const allDataPath = '/api/export/all.json';
+
 // Data export (#364): a copy of the study logs (CSV, opens in a spreadsheet), the exercises with their
 // answers and the retrospectives (Markdown), optionally for one date range. The browser downloads
 // the answer as a file, so nothing is held in the page.
@@ -59,6 +62,15 @@ export function DataExport() {
               </a>
             ),
           )}
+        </div>
+        <p className="muted wide">
+          The full copy has every table (textbooks, schedules, reviews, coding problems, goals and
+          more) in one JSON file. The date range above does not apply to it.
+        </p>
+        <div className="actions wide flex-wrap">
+          <a href={allDataPath} download className={buttonVariants({ variant: 'outline' })}>
+            Download all data (JSON)
+          </a>
         </div>
       </div>
     </section>

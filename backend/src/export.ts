@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod/v4';
 
 import { calendarDate } from './dates.js';
+import { streamExport } from './export-all.js';
 
 const exportDate = calendarDate(
   z.string({ error: 'The date format is invalid' }),
@@ -161,6 +162,10 @@ export function exportRoutes(pool: Pool, today: () => string) {
       params,
     );
     download(res, 'text/markdown', `retrospectives-${today()}.md`, retrospectivesMarkdown(rows));
+  });
+
+  router.get('/all.json', async (_req, res) => {
+    await streamExport(pool, res, new Date());
   });
 
   return router;

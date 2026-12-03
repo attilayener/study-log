@@ -36,6 +36,16 @@ test('three downloads follow the range typed in', () => {
   );
 });
 
+test('the full JSON copy is always offered and ignores the date range', () => {
+  render(<DataExport />);
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-30' } });
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-01' } });
+  expect(link(/all data/)).toHaveAttribute('href', '/api/export/all.json');
+  expect(link(/all data/)).toHaveAttribute('download');
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } });
+  expect(link(/all data/)).toHaveAttribute('href', '/api/export/all.json');
+});
+
 test('a start date after the end date says so and offers no download', () => {
   render(<DataExport />);
   fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-30' } });
@@ -43,5 +53,5 @@ test('a start date after the end date says so and offers no download', () => {
   expect(screen.getByRole('alert')).toHaveTextContent(
     'The start date cannot be after the end date',
   );
-  expect(screen.queryByRole('link', { name: /Download/ })).toBeNull();
+  expect(screen.queryByRole('link', { name: /study logs|exercises|retrospectives/ })).toBeNull();
 });
