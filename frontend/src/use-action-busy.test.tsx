@@ -32,19 +32,29 @@ test('only the pressed button shows its spinner, and every other control waits',
 
 test('a second press while one action runs does nothing', async () => {
   let calls = 0;
+  let release = () => {};
+  const finish = new Promise<void>((resolve) => (release = resolve));
   function Twice() {
-    const { run } = useActionBusy();
+    const { busy, run } = useActionBusy();
     const task = () => {
       calls++;
-      return new Promise<void>((resolve) => setTimeout(resolve, 20));
+      return finish;
     };
     return (
-      <button type="button" onClick={() => void Promise.all([run('a', task), run('b', task)])}>
+      <button
+        type="button"
+        aria-busy={busy}
+        onClick={() => void Promise.all([run('a', task), run('b', task)])}
+      >
         Go
       </button>
     );
   }
   render(<Twice />);
-  fireEvent.click(screen.getByRole('button', { name: 'Go' }));
-  await waitFor(() => expect(calls).toBe(1));
+  const go = screen.getByRole('button', { name: 'Go' });
+  fireEvent.click(go);
+  await waitFor(() => expect(go).toHaveAttribute('aria-busy', 'true'));
+  release();
+  await waitFor(() => expect(go).toHaveAttribute('aria-busy', 'false'));
+  expect(calls).toBe(1);
 });
