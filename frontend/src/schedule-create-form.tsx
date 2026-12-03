@@ -148,6 +148,7 @@ export function ScheduleCreateForm({
           Weekdays (hours)
           <Input
             type="number"
+            inputMode="decimal"
             required
             min={0}
             max={24}
@@ -161,6 +162,7 @@ export function ScheduleCreateForm({
           Weekends and holidays (hours)
           <Input
             type="number"
+            inputMode="decimal"
             required
             min={0}
             max={24}

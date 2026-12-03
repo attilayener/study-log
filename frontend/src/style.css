@@ -129,7 +129,7 @@
   @apply m-0 [overflow-wrap:anywhere];
 }
 .contents-head {
-  @apply mb-3 flex items-center justify-between gap-3;
+  @apply mb-3 flex flex-wrap items-center justify-between gap-3;
 }
 .contents-head h3 {
   @apply m-0 text-body;
