@@ -56,12 +56,6 @@ export function Textbooks() {
     tree?: ContentNode[];
     failed: boolean;
   }>();
-  // Changes made in each exercise card, so the other one reloads.
-  const [exerciseChanges, setExerciseChanges] = useState({ list: 0, important: 0 });
-  // Bumped when the exercises card finds its chapter deleted elsewhere: the contents reload.
-  const [contentsReload, setContentsReload] = useState(0);
-  const changed = (card: 'list' | 'important') => () =>
-    setExerciseChanges((counts) => ({ ...counts, [card]: counts[card] + 1 }));
 
   // The list is read again after a change (and after a failed one, which may mean it is out of date).
   // A failed read keeps the list on screen and only reports that it could not be refreshed.
@@ -373,12 +367,7 @@ export function Textbooks() {
       </div>
       {selected && (
         <section className="card" aria-label={`${selected.title} contents`}>
-          <TextbookContents
-            key={selected.id}
-            textbookId={selected.id}
-            onTree={setContents}
-            reloadKey={contentsReload}
-          />
+          <TextbookContents key={selected.id} textbookId={selected.id} onTree={setContents} />
         </section>
       )}
       {selected && (
@@ -388,9 +377,6 @@ export function Textbooks() {
             textbook={selected}
             tree={contents?.textbookId === selected.id ? contents.tree : undefined}
             treeFailed={contents?.textbookId === selected.id && contents.failed}
-            reloadKey={exerciseChanges.important}
-            onChanged={changed('list')}
-            onContentMissing={() => setContentsReload((count) => count + 1)}
           />
         </section>
       )}
@@ -401,8 +387,6 @@ export function Textbooks() {
             textbook={selected}
             tree={contents?.textbookId === selected.id ? contents.tree : undefined}
             treeFailed={contents?.textbookId === selected.id && contents.failed}
-            reloadKey={exerciseChanges.list}
-            onChanged={changed('important')}
           />
         </section>
       )}

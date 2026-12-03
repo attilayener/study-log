@@ -98,9 +98,6 @@ function Page({
 function AppBody() {
   const health = useHealth();
   const today = useServiceDate();
-  // Pages that can change what is due bump this, so the badge counts again without a page change.
-  const [reviewVersion, setReviewVersion] = useState(0);
-  const reviewsChanged = () => setReviewVersion((version) => version + 1);
   return (
     <BrowserRouter>
       <SignInGate>
@@ -110,7 +107,7 @@ function AppBody() {
           searchContent={searchContent}
           actions={
             <>
-              <ReviewBadge to={pages.reviews} version={reviewVersion} day={today} />
+              <ReviewBadge to={pages.reviews} day={today} />
               <AccountActions />
             </>
           }
@@ -120,7 +117,7 @@ function AppBody() {
               path={pages.logs}
               element={
                 <Page title="Study log" health={health} today={today}>
-                  {(today) => <StudyLogPage today={today} onChange={reviewsChanged} />}
+                  {(today) => <StudyLogPage today={today} />}
                 </Page>
               }
             />
@@ -128,7 +125,7 @@ function AppBody() {
               path={pages.history}
               element={
                 <Page title="History" health={health} today={today}>
-                  {(today) => <StudyHistoryPage today={today} onChange={reviewsChanged} />}
+                  {(today) => <StudyHistoryPage today={today} />}
                 </Page>
               }
             />
@@ -144,7 +141,7 @@ function AppBody() {
               path={pages.reviews}
               element={
                 <Page title="Reviews" health={health} today={today}>
-                  {() => <Reviews onChange={reviewsChanged} />}
+                  {() => <Reviews />}
                 </Page>
               }
             />
@@ -160,7 +157,7 @@ function AppBody() {
               path={pages.coding}
               element={
                 <Page title="Algorithms" health={health} today={today}>
-                  {(today) => <CodingProblems today={today} onChange={reviewsChanged} />}
+                  {(today) => <CodingProblems today={today} />}
                 </Page>
               }
             />

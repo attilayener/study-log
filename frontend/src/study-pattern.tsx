@@ -6,20 +6,12 @@ import { formatMinutes } from './study-logs-data';
 import { barWidth, hourLabel, type StudyPattern as Pattern, weekdayNames } from './study-stats';
 
 // When study went best in a period (#20): the busiest hour and weekday, and minutes per hour
-// and weekday as bars. Shown on the retrospective of that period; `reloadKey` changes with it.
-export function StudyPattern({
-  from,
-  to,
-  reloadKey,
-}: {
-  from: string;
-  to: string;
-  reloadKey?: number;
-}) {
-  // One cached answer per period, so a slow answer for another period never shows here. `reloadKey`
-  // changes when the retrospective is saved, so the pattern is read again.
+// and weekday as bars. Shown on the retrospective of that period. Saved or deleted retrospectives invalidate its key.
+export function StudyPattern({ from, to }: { from: string; to: string }) {
+  // One cached answer per period, so a slow answer for another period never shows here. The retrospective
+  // screen invalidates the key after a save, so the pattern is read again.
   const query = useApiQuery<Pattern>(
-    apiKey('/api/stats/patterns', from, to, reloadKey),
+    apiKey('/api/stats/patterns', from, to),
     `/api/stats/patterns?from=${from}&to=${to}`,
   );
   const pattern = query.data;

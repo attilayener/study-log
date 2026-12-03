@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
 
 import { useBusy } from './busy';
@@ -6,7 +5,9 @@ import { Calendar } from './calendar';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { Loading } from './loading';
+import { useRefreshDueReviews } from './review-keys';
 import { StudyLogItem } from './study-log-item';
+import { useRefreshStudyLogs } from './study-log-keys';
 import { StudyLogSearch } from './study-log-search';
 import type { StudyLog } from './study-logs-data';
 import type { Textbook } from './textbook';
@@ -17,18 +18,16 @@ const recentLimit = 20;
 
 // The History page (#478): the recent logs with edit and delete, the study log search and the
 // calendar. Editing a log opens the Study log page form with that log (`onEdit` gets its id).
-// `onChange` hears each delete attempt, since it can change which reviews are due.
+// Each delete attempt refreshes the due-review badge, since it can change which reviews are due.
 export function StudyHistory({
   today,
   notice: arrived,
   onEdit,
-  onChange,
 }: {
   today: string;
   // A status to show on arrival, such as "Updated" after saving an edit on the Study log page.
   notice?: string;
   onEdit: (id: number) => void;
-  onChange?: () => void;
 }) {
   const [notice, setNotice] = useState<Notice>(
     arrived ? { kind: 'status', text: arrived } : undefined,
@@ -36,8 +35,7 @@ export function StudyHistory({
   // One request at a time: action buttons are disabled while a delete is pending.
   const { busy, nameNext, begin, end } = useBusy();
   const [deletingId, setDeletingId] = useState<number | undefined>(undefined);
-  // Tells the calendar and the search to read again after a delete.
-  const [reload, setReload] = useState(0);
+  const refreshDue = useRefreshDueReviews();
 
   // The element to focus once the delete flow has re-rendered and the buttons are enabled again:
   // the confirm button, the delete button after a cancel, or the list heading once the entry is
@@ -51,7 +49,7 @@ export function StudyHistory({
 
   // The recent list. A failed refresh keeps whatever list is on screen and only reports that it could not
   // be refreshed; the error is hidden while a retry runs.
-  const client = useQueryClient();
+  const reloadAll = useRefreshStudyLogs();
   const recentKey = apiKey('/api/study-logs', 'recent');
   const recent = useApiQuery<{ studyLogs: StudyLog[] }>(
     recentKey,
@@ -66,11 +64,6 @@ export function StudyHistory({
     '/api/textbooks',
   );
   const textbooks = textbooksQuery.data?.textbooks ?? [];
-
-  const reloadAll = () => {
-    void client.invalidateQueries({ queryKey: recentKey });
-    setReload((count) => count + 1);
-  };
 
   const deleteLog = useApiMutation<unknown, number>((id) => ({
     path: `/api/study-logs/${id}`,
@@ -96,7 +89,7 @@ export function StudyHistory({
     } finally {
       setDeletingId(undefined);
       end();
-      onChange?.();
+      refreshDue();
     }
   };
 
@@ -145,8 +138,8 @@ export function StudyHistory({
           </ul>
         )}
       </section>
-      <StudyLogSearch textbooks={textbooks} reloadKey={reload} />
-      <Calendar today={today} reloadKey={reload} />
+      <StudyLogSearch textbooks={textbooks} />
+      <Calendar today={today} />
     </div>
   );
 }

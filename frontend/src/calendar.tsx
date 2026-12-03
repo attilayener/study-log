@@ -1,5 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 
 import { Button } from './components/ui/button';
 import { apiKey, useApiQuery } from './lib/query';
@@ -17,33 +16,19 @@ import { formatMinutes, statusLabels, type StudyLog } from './study-logs-data';
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // Study log calendar (#17): a month of days with the time studied, and the logs of the picked
-// day. `reloadKey` changes when logs were saved or deleted on the page.
-export function Calendar({ today, reloadKey }: { today: string; reloadKey?: number }) {
+// day. It reads again when study log queries are invalidated (a save or a delete).
+export function Calendar({ today }: { today: string }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [selected, setSelected] = useState(today);
   // One cached answer per month and per day, so a slow answer for another one never shows here.
-  const client = useQueryClient();
-  const monthKey = apiKey('/api/study-logs/calendar', month);
-  const dayKey = apiKey('/api/study-logs', 'date', selected);
   const monthQuery = useApiQuery<{ month: string; days: CalendarDay[] }>(
-    monthKey,
+    apiKey('/api/study-logs/calendar', month),
     `/api/study-logs/calendar?month=${month}`,
   );
   const dayQuery = useApiQuery<{ studyLogs: StudyLog[] }>(
-    dayKey,
+    apiKey('/api/study-logs', 'date', selected),
     `/api/study-logs?date=${selected}`,
   );
-
-  // Logs saved or deleted elsewhere on the page: read what is shown again.
-  const lastReload = useRef(reloadKey);
-  useEffect(() => {
-    if (lastReload.current === reloadKey) return;
-    lastReload.current = reloadKey;
-    void client.invalidateQueries({ queryKey: monthKey });
-    void client.invalidateQueries({ queryKey: dayKey });
-    // Only a change of reloadKey reads again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reloadKey]);
 
   const days = monthQuery.data?.days;
   const logs = dayQuery.data?.studyLogs;

@@ -66,12 +66,8 @@ export function Schedules({ today }: { today: string }) {
   // Shows a schedule's days at once, and even if reading them again fails.
   const showDetail = (data: ScheduleDetail) =>
     client.setQueryData(apiKey('/api/schedules', data.schedule.id), data);
-  // Reads the list and the days shown again, once what was just changed has been drawn.
-  const [reloads, setReloads] = useState(0);
-  const reload = () => setReloads((count) => count + 1);
-  useEffect(() => {
-    if (reloads > 0) void client.invalidateQueries({ queryKey: listKey });
-  }, [reloads, client]);
+  // Reads the list and the days shown again.
+  const reload = () => void client.invalidateQueries({ queryKey: listKey });
 
   // A new action takes back what was said about the last one, beside all three buttons.
   const clearNotices = () => {

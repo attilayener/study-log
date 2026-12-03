@@ -31,15 +31,13 @@ type Editor = {
 // while loading, with `failed` when the first load failed), so the exercises card picks from the
 // same contents. It may change on every render: it is called through a ref, only when the tree,
 // the error or the textbook changes.
-// `reloadKey` changes when another card learned the tree is out of date (#74).
+// Another card that learns the tree is out of date invalidates its query key (#74).
 export function TextbookContents({
   textbookId,
   onTree,
-  reloadKey,
 }: {
   textbookId: number;
   onTree?: (shown: { textbookId: number; tree?: ContentNode[]; failed: boolean }) => void;
-  reloadKey?: number;
 }) {
   const [editor, setEditor] = useState<Editor>();
   const [deleting, setDeleting] = useState<{ textbookId: number; id: number }>();
@@ -67,7 +65,7 @@ export function TextbookContents({
   }, [wantFocus, busy]);
 
   // The tree of this textbook, keyed by it, so another textbook's answer is never shown here. The first load, and a
-  // reload asked for by another card (`reloadKey`). Reloads after a change made here happen inside that change (see
+  // reload another card asks for by invalidating the key. Reloads after a change made here happen inside that change (see
   // `run`). The tree on screen stays until the new one arrives, and a failed reload is shown next to it.
   const client = useQueryClient();
   const contentsPath = `/api/textbooks/${textbookId}/contents`;
@@ -75,12 +73,6 @@ export function TextbookContents({
   const query = useApiQuery<{ contents: ContentNode[] }>(contentsKey, contentsPath);
   const { refetch } = query;
   const write = useApiMutation<unknown, ApiRequest>((request) => request);
-  const lastReloadKey = useRef(reloadKey);
-  useEffect(() => {
-    if (lastReloadKey.current === reloadKey) return;
-    lastReloadKey.current = reloadKey;
-    void refetch();
-  }, [reloadKey, refetch]);
 
   const tree = query.data?.contents;
   const error = query.error?.message;

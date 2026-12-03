@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBusy } from './busy';
@@ -6,7 +5,9 @@ import { Button } from './components/ui/button';
 import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
+import { useRefreshDueReviews } from './review-keys';
 import { StudyLogFormView } from './study-log-form';
+import { useRefreshStudyLogs } from './study-log-keys';
 import { emptyForm, type StudyLog, type StudyLogForm } from './study-logs-data';
 import { type ContentNode, contentOptions, type Textbook } from './textbook';
 
@@ -14,20 +15,19 @@ type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
 // The Study log page: the entry form only (the recent list, search and calendar are on the History
 // page, #478). `editId` opens the form with that log; `onEditEnd` hears when the edit is saved,
-// cancelled or no longer possible. `onChange` hears each save attempt, since it can change which
-// reviews are due.
+// cancelled or no longer possible. Each save attempt refreshes the due-review badge, since it can
+// change which reviews are due.
 export function StudyLogs({
   today,
-  onChange,
   editId,
   onEditEnd,
 }: {
   today: string;
-  onChange?: () => void;
   editId?: number;
   // `saved` is the status text when the edit ended with a save.
   onEditEnd?: (saved?: string) => void;
 }) {
+  const refreshDue = useRefreshDueReviews();
   const [form, setForm] = useState<StudyLogForm>(() => emptyForm(today));
   const [editingId, setEditingId] = useState<number | undefined>(undefined);
   // The unsaved new entry, restored after an edit is saved or cancelled.
@@ -35,8 +35,6 @@ export function StudyLogs({
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
   const { busy, action, nameNext, begin, end } = useBusy();
-
-  const client = useQueryClient();
 
   // Textbooks to link a log to. Without them the log is simply saved unlinked.
   const textbooksQuery = useApiQuery<{ textbooks: Textbook[] }>(
@@ -61,9 +59,7 @@ export function StudyLogs({
   );
 
   // The History page reads its list again the next time it opens.
-  const reloadAll = () => {
-    void client.invalidateQueries({ queryKey: apiKey('/api/study-logs') });
-  };
+  const reloadAll = useRefreshStudyLogs();
 
   const createKey = useCreateKey();
   const saveLog = useApiMutation<unknown, { id?: number; body: StudyLogForm }>(({ id, body }) => ({
@@ -116,7 +112,7 @@ export function StudyLogs({
       fail(error as RequestError, editingId);
     } finally {
       end();
-      onChange?.();
+      refreshDue();
     }
   };
 
