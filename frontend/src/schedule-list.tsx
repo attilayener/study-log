@@ -1,10 +1,12 @@
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { EmptyState } from './components/ui/empty-state';
+import { Notice } from './components/ui/notice';
 import { DeleteConfirm } from './delete-confirm';
 import { plural } from './lib/format';
+import { noticeOf } from './lib/notice-of';
 import type { Schedule } from './schedule';
-import type { Notice } from './schedule-create-form';
+import type { Notice as Message } from './schedule-create-form';
 import { formatMinutes } from './study-logs-data';
 
 // "My schedules" (#35): the list with its message, the schedule shown, and the delete button with
@@ -23,7 +25,7 @@ export function ScheduleList({
 }: {
   schedules: Schedule[] | undefined;
   listError: string | undefined;
-  listNotice: Notice;
+  listNotice: Message;
   shownId: number | undefined;
   confirming: number | undefined;
   busy: boolean;
@@ -37,15 +39,7 @@ export function ScheduleList({
       <h2 id="schedules-heading" tabIndex={-1}>
         My schedules
       </h2>
-      {/* Above the rows: a long list would put it out of sight. */}
-      <p role="status" className="status">
-        {listNotice?.kind === 'status' ? listNotice.text : ''}
-      </p>
-      {listNotice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {listNotice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(listNotice)} />
       {listError && (
         <p role="alert" className="error">
           Could not load the schedules: {listError}

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import { plural } from './lib/format';
+import { noticeOf } from './lib/notice-of';
 import { useApiMutation } from './lib/query';
 import type { ExerciseReview } from './review';
 import { overdueDays } from './review';
@@ -37,15 +39,7 @@ export function ExerciseReviewList({
   return (
     <section aria-label="Problems to practise again">
       <h3>Problems to practise again ({items.length})</h3>
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {message?.kind === 'status' ? message.text : ''}
-      </p>
-      {message?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {message.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(message)} />
       <ul className="log-list">
         {items.map((item) => {
           const number = item.number.trim()

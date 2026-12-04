@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { Notice } from './components/ui/notice';
 import { serviceDateTime } from './date';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 
 type SyncStatus = {
@@ -131,14 +133,7 @@ export function CalendarSync({
           </Button>
         </div>
       )}
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
     </section>
   );
 }

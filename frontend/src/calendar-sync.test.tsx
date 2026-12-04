@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import { CalendarSync } from './calendar-sync';
+import { findAlert } from './test/alert';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -43,7 +44,7 @@ test('a failed connect request shows the server message', async () => {
   });
   render(<CalendarSync go={vi.fn()} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Google sync is not set up');
+  expect(await findAlert()).toHaveTextContent('Google sync is not set up');
 });
 
 test('when connected it shows the state, syncs on request and reports the counts', async () => {
@@ -73,7 +74,7 @@ test('the last failure is shown as an alert', async () => {
     },
   });
   render(<CalendarSync />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Connect again');
+  expect(await findAlert()).toHaveTextContent('Connect again');
 });
 
 test('disconnecting asks first, then removes the connection', async () => {

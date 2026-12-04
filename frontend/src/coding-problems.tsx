@@ -7,8 +7,10 @@ import { CodingGoals } from './coding-goals';
 import { CodingProblemForm } from './coding-problem-form';
 import { CodingProblemTable } from './coding-problem-table';
 import { BusyButton } from './components/busy-button/busy-button';
+import { Notice } from './components/ui/notice';
 import { useCreateKey } from './create-key';
 import { type RequestError, requestJson } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
 import { useActionBusy } from './use-action-busy';
@@ -110,15 +112,7 @@ export function CodingProblems({ today }: { today: string }) {
 
   return (
     <div className="coding">
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
       <CodingGoalDay date={today} />
       <CodingGoals notify={setNotice} />
       <section className="card" aria-label="Add a problem">

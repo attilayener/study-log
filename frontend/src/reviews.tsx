@@ -3,9 +3,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BusyButton } from './components/busy-button/busy-button';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import { ExerciseReviewList } from './exercise-review-list';
 import type { RequestError } from './lib/api';
 import { plural } from './lib/format';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { Memo } from './memo';
 import { DateInput } from './picker-fields';
@@ -254,15 +256,7 @@ export function Reviews() {
           {heading}
           {shown && shown.reviews.length > 0 ? ` (${shown.reviews.length})` : ''}
         </h2>
-        {/* Always mounted so screen readers announce each new message. */}
-        <p role="status" className="status">
-          {notice?.kind === 'status' ? notice.text : ''}
-        </p>
-        {notice?.kind === 'alert' && (
-          <p role="alert" className="error">
-            {notice.text}
-          </p>
-        )}
+        <Notice notice={noticeOf(notice)} />
         {error && (
           <p role="alert" className="error">
             Could not load the reviews: {error}

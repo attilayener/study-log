@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
+import { findAlert } from './test/alert';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { StudyLogScreen } from './test/study-log-screen';
@@ -96,9 +97,7 @@ test('sentences that would pass the memo limit are refused and stay for another 
   fireEvent.click(screen.getByRole('button', { name: 'Find sentences' }));
   await screen.findByText('Found 2. Check them before adding');
   fireEvent.click(screen.getByRole('button', { name: 'Add 2 to the memo' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'The memo can hold at most 50,000 characters',
-  );
+  expect(await findAlert()).toHaveTextContent('The memo can hold at most 50,000 characters');
   expect(memo().value).toBe('x'.repeat(49990));
   expect(screen.getByRole('button', { name: 'Add 2 to the memo' })).toBeEnabled();
 });

@@ -4,9 +4,11 @@ import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
+import { Notice } from './components/ui/notice';
 import { type Exercise, exerciseLabel, exerciseLimits, matchExercise } from './exercise';
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { type ApiRequest, useApiMutation } from './lib/query';
 import { useActionBusy } from './use-action-busy';
 
@@ -234,14 +236,7 @@ export function ExerciseExtraction({
           </Button>
         </div>
       </form>
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
       {review && review.rows.length > 0 && (
         <div className="extraction-review">
           <ol className="log-list">

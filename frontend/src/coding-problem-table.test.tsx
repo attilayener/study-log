@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { type TableRow, tierGroupOf } from './coding';
 import { CodingProblems } from './coding-problems';
+import { findAlert } from './test/alert';
 import { type Answer, fakeApi, type Sent } from './test/fake-api';
 import { render } from './test/render';
 
@@ -395,7 +396,7 @@ describe('answer code', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 attempts' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Problem 1 edit code' }));
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'x'.repeat(20001) } });
-    expect((await screen.findByRole('alert')).textContent).toBe(
+    expect((await findAlert()).textContent).toBe(
       'The code must be at most 20000 characters (now 20001)',
     );
     expect(screen.getByRole('button', { name: 'Save code' }).hasAttribute('disabled')).toBe(true);

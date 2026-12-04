@@ -10,6 +10,7 @@ import {
   studiedLabel,
   type StudyLog,
 } from './study-logs-data';
+import { findAlert } from './test/alert';
 import { type Answer, fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { StudyLogScreen } from './test/study-log-screen';
@@ -353,9 +354,7 @@ test('a rejected save shows the server message and keeps the input', async () =>
   fill('Start', '10:00');
   fill('End', '10:00');
   submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    /The end time must differ from the start time/,
-  );
+  expect(await findAlert()).toHaveTextContent(/The end time must differ from the start time/);
   expect(field('Start').value).toBe('10:00');
   expect(field('End').value).toBe('10:00');
 });
@@ -404,7 +403,7 @@ test('an edit address for a missing log shows the error and a way back, not a fo
   serve([morning]);
   let ended = 0;
   render(<StudyLogs today={today} editId={999} onEditEnd={() => (ended += 1)} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Study log not found/);
+  expect(await findAlert()).toHaveTextContent(/Study log not found/);
   expect(document.querySelector('form.log-form')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Back to History' }));
@@ -450,14 +449,14 @@ test('a failed reload after saving keeps the list already on screen', async () =
   fill('End', '14:00');
   submit();
   expect(await screen.findByText('Saved')).toHaveAttribute('role', 'status');
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load the recent logs/);
+  expect(await findAlert()).toHaveTextContent(/Could not load the recent logs/);
   expect(within(item()).getByText('09:00–10:30')).toBeInTheDocument();
 });
 
 test('an unreachable server shows the connection message', async () => {
   serve([], { offline: true });
   render(<StudyLogScreen today={today} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Cannot reach the server/);
+  expect(await findAlert()).toHaveTextContent(/Cannot reach the server/);
 });
 
 test('buttons stay disabled while a delete is in flight, so it is sent once', async () => {
@@ -481,7 +480,7 @@ test('saving an edit of a log deleted elsewhere leaves edit mode and reloads', a
   await edit();
   api.logs.splice(0, 1);
   submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Study log not found/);
+  expect(await findAlert()).toHaveTextContent(/Study log not found/);
   expect(heading()).toHaveTextContent(/Add a study log/);
   await waitFor(() => expect(items()).toHaveLength(0));
 });
@@ -515,7 +514,7 @@ test('a 404 when deleting a log shows the server message and reloads the list', 
   api.logs.splice(1, 1);
   fireEvent.click(within(second).getByRole('button', { name: /Delete log/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Study log not found/);
+  expect(await findAlert()).toHaveTextContent(/Study log not found/);
   await waitFor(() => expect(items()).toHaveLength(1));
 });
 

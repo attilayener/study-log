@@ -203,7 +203,10 @@ const section = (name: string) => {
 const card = () => section('exercises');
 const importantCard = () => section('important problems');
 const form = () => card().querySelector<HTMLFormElement>('form.exercise-form');
-const alertEl = (scope: HTMLElement = card()) => scope.querySelector('[role="alert"]');
+// The shared Notice keeps an empty alert in the page (#1460): this is the one that has a message, or null.
+const alertEl = (scope: HTMLElement = card()) =>
+  Array.from(scope.querySelectorAll('[role="alert"]')).find((node) => node.textContent?.trim()) ??
+  null;
 const textOf = (el: Element | null | undefined) => el?.textContent ?? '';
 
 const entries = (scope: HTMLElement) =>

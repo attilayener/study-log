@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
 import { StudyLogFormView } from './study-log-form';
@@ -189,15 +191,7 @@ export function StudyLogs({
           onSubmit={(event) => void save(event)}
           onCancel={() => leaveEdit()}
         />
-        {/* Always mounted so screen readers announce each new message. */}
-        <p role="status" className="status">
-          {notice?.kind === 'status' ? notice.text : ''}
-        </p>
-        {notice?.kind === 'alert' && (
-          <p role="alert" className="error">
-            {notice.text}
-          </p>
-        )}
+        <Notice notice={noticeOf(notice)} />
       </section>
     </div>
   );

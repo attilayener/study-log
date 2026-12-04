@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
+import { findAlert } from './test/alert';
 import { type Answer, fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { textbookMeta } from './textbook';
@@ -168,7 +169,7 @@ test('a rejected save shows the server message and keeps the input', async () =>
   fill('Title', '   ');
   fill('Author', '홍길동');
   submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Enter the title/);
+  expect(await findAlert()).toHaveTextContent(/Enter the title/);
   expect(field('Author')).toBe('홍길동');
 });
 
@@ -262,7 +263,7 @@ test('saving an edit of a textbook deleted elsewhere leaves edit mode and reload
   click('Edit textbook: 선형대수와 그 응용', detail());
   api.books.splice(0, 1);
   submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Textbook not found/);
+  expect(await findAlert()).toHaveTextContent(/Textbook not found/);
   expect(heading()).toBe('Register a textbook');
   await waitFor(() => expect(items()).toHaveLength(0));
   // The detail no longer shows the textbook that is gone.
@@ -272,9 +273,7 @@ test('saving an edit of a textbook deleted elsewhere leaves edit mode and reload
 test('a failed load reports the error instead of claiming there are no textbooks', async () => {
   serve([linear], { failGet: () => true });
   render(<Textbooks />);
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    /Could not load the textbooks: Server error/,
-  );
+  expect(await findAlert()).toHaveTextContent(/Could not load the textbooks: Server error/);
   expect(screen.queryByText('No textbooks registered yet')).toBeNull();
 });
 
@@ -355,7 +354,7 @@ test('a 404 when deleting reports it, reloads and clears the detail', async () =
   // The textbook disappears on the server before the delete is confirmed here.
   api.books.splice(0, 1);
   await confirmDelete();
-  expect(await screen.findByRole('alert')).toHaveTextContent(/Textbook not found/);
+  expect(await findAlert()).toHaveTextContent(/Textbook not found/);
   await waitFor(() => expect(items()).toHaveLength(0));
   expect(detail().getByText(CHOOSE)).toBeInTheDocument();
 });
@@ -397,7 +396,7 @@ test('a failed textbook delete puts focus back on delete, a 404 on the list', as
     await choose('선형대수와 그 응용');
     click('Delete textbook: 선형대수와 그 응용', detail());
     await confirmDelete();
-    await screen.findByRole('alert');
+    await findAlert();
     await waitFor(() => expect(focusedId(), String(reject.status)).toBe(target));
     cleanup();
   }
