@@ -5,6 +5,7 @@ import { BusyButton } from './components/busy-button/busy-button';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
+import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { DeleteConfirm } from './delete-confirm';
 import { Exercises } from './exercises';
@@ -286,7 +287,7 @@ export function Textbooks() {
           {books === undefined ? (
             !loadError && <LoadingRegion label="Loading the textbooks" />
           ) : books.length === 0 ? (
-            <p className="status">No textbooks registered yet</p>
+            <EmptyState title="No textbooks registered yet" headingLevel="h3" />
           ) : (
             <ul className="log-list">
               {books.map((book) => (

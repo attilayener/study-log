@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { Calendar } from './calendar';
 import { LoadingRegion } from './components/load-state/load-state';
+import { EmptyState } from './components/ui/empty-state';
 import type { RequestError } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
@@ -115,7 +116,7 @@ export function StudyHistory({
         {logs === undefined ? (
           !loadError && <LoadingRegion label="Loading the recent logs" />
         ) : logs.length === 0 ? (
-          <p className="status">No study logs yet</p>
+          <EmptyState title="No study logs yet" headingLevel="h3" />
         ) : (
           <ul className="log-list">
             {logs.map((log) => (

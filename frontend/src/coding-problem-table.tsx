@@ -18,6 +18,7 @@ import { CodingStageProgress } from './coding-stage-progress';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
@@ -151,9 +152,9 @@ export function CodingProblemTable({
       ) : all === undefined ? (
         <LoadingRegion label="Loading the problems" />
       ) : all.length === 0 ? (
-        <p className="status">No problems yet</p>
+        <EmptyState title="No problems yet" headingLevel="h3" />
       ) : groups.length === 0 ? (
-        <p className="status">No problem matches</p>
+        <EmptyState title="No problem matches" headingLevel="h3" />
       ) : (
         groups.map(({ group, rows }) => (
           <div key={group} className="coding-tier">
