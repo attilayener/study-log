@@ -1,5 +1,6 @@
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
+import { EmptyState } from './components/ui/empty-state';
 import { DeleteConfirm } from './delete-confirm';
 import { plural } from './lib/format';
 import type { Schedule } from './schedule';
@@ -53,7 +54,7 @@ export function ScheduleList({
       {schedules === undefined ? (
         !listError && <LoadingRegion label="Loading the schedules" />
       ) : schedules.length === 0 ? (
-        <p className="status">No schedules yet</p>
+        <EmptyState title="No schedules yet" headingLevel="h3" />
       ) : (
         <ul className="log-list">
           {schedules.map((item) => (

@@ -6,6 +6,7 @@ import { LoadingRegion } from './components/load-state/load-state';
 import { addDays } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
+import { EmptyState } from './components/ui/empty-state';
 import { DeleteConfirm } from './delete-confirm';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
@@ -346,7 +347,7 @@ export function Retrospectives({ today }: { today: string }) {
         {recent === undefined ? (
           recentError === undefined && <LoadingRegion label="Loading the retrospectives" />
         ) : recent.length === 0 ? (
-          <p className="status">No retrospectives yet</p>
+          <EmptyState title="No retrospectives yet" headingLevel="h3" />
         ) : (
           <ul className="log-list">
             {recent.map((item) => (

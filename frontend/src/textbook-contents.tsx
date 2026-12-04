@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
+import { EmptyState } from './components/ui/empty-state';
 import { ContentsEntryForm } from './contents-entry-form';
 import { ContentsPasteForm } from './contents-paste-form';
 import { ContentsTree } from './contents-tree';
@@ -353,7 +354,7 @@ export function TextbookContents({
       {tree === undefined ? (
         !error && <LoadingRegion label="Loading the contents" />
       ) : tree.length === 0 ? (
-        <p className="status">No contents yet</p>
+        <EmptyState title="No contents yet" headingLevel="h3" />
       ) : (
         <ContentsTree
           nodes={tree}
