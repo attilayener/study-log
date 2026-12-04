@@ -7,10 +7,12 @@ import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
 import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
+import { Notice } from './components/ui/notice';
 import { DeleteConfirm } from './delete-confirm';
 import { Exercises } from './exercises';
 import { ImportantExercises } from './important-exercises';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
 import {
   type ContentNode,
@@ -264,15 +266,7 @@ export function Textbooks() {
             )}
           </div>
         </form>
-        {/* Always mounted so screen readers announce each new message. */}
-        <p role="status" className="status">
-          {notice?.kind === 'status' ? notice.text : ''}
-        </p>
-        {notice?.kind === 'alert' && (
-          <p role="alert" className="error">
-            {notice.text}
-          </p>
-        )}
+        <Notice notice={noticeOf(notice)} />
       </section>
       <div className="textbook-browser">
         <section className="card">

@@ -2,8 +2,10 @@ import { useState } from 'react';
 
 import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { useActionBusy } from './use-action-busy';
 
 type Kind = 'definition' | 'theorem' | 'property' | 'claim' | 'formula' | 'summary';
@@ -172,14 +174,7 @@ export function KeySentences({
           </Button>
         </div>
       </div>
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
       {rows && rows.length > 0 && (
         <div className="extraction-review">
           <ol className="log-list">

@@ -10,6 +10,7 @@ import {
   type ScheduleDetail,
 } from './schedule';
 import { Schedules } from './schedules';
+import { findAlert, getAlert, queryAlert } from './test/alert';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -223,7 +224,7 @@ describe('a textbook', () => {
     fill('Textbook (optional)', '7');
     await screen.findByText('Could not load the contents of this textbook');
     submit();
-    expect(await form().findByRole('alert')).toHaveTextContent(
+    expect(await findAlert(form())).toHaveTextContent(
       'The textbook contents have not been loaded yet',
     );
     expect(sent).toEqual([]);
@@ -247,7 +248,7 @@ describe('a textbook', () => {
     await screen.findByText('Could not load the contents of this textbook');
     expect(screen.queryByRole('option', { name: '1 벡터' })).toBeNull();
     submit();
-    expect(await form().findByRole('alert')).toHaveTextContent(
+    expect(await findAlert(form())).toHaveTextContent(
       'The textbook contents have not been loaded yet',
     );
     expect(sent).toEqual([]);
@@ -275,7 +276,7 @@ describe('a textbook', () => {
     // Book 7's chapters are not shown for book 8 while its own are on their way.
     expect(screen.queryByRole('option', { name: '1 벡터' })).toBeNull();
     submit();
-    expect(await form().findByRole('alert')).toHaveTextContent(
+    expect(await findAlert(form())).toHaveTextContent(
       'The textbook contents have not been loaded yet',
     );
     expect(api.sent).toEqual([]);
@@ -437,14 +438,12 @@ describe('adjusting the days', () => {
     await opened();
     fireEvent.click(days().getByRole('button', { name: 'Move day: Mon, Mar 2' }));
     fireEvent.submit(days().getByLabelText('Move to').closest('form')!);
-    expect(await dayCard().findByRole('alert')).toHaveTextContent(
-      'The date must be today or later',
-    );
+    expect(await findAlert(dayCard())).toHaveTextContent('The date must be today or later');
     expect(days().getByLabelText('Move to')).toBeInTheDocument();
     // Back where it can be corrected, and correcting it takes the complaint back.
     await waitFor(() => expect(days().getByLabelText('Move to')).toHaveFocus());
     fireEvent.change(days().getByLabelText('Move to'), { target: { value: '2026-03-20' } });
-    expect(dayCard().queryByRole('alert')).toBeNull();
+    expect(queryAlert(dayCard())).toBeNull();
   });
 
   test('what was said about a day does not stay for another schedule', async () => {
@@ -486,10 +485,10 @@ describe('adjusting the days', () => {
     render(<Schedules today={today} />);
     await screen.findByRole('heading', { level: 2, name: '새 일정' });
     fireEvent.click(days().getByRole('checkbox', { name: 'Complete day: Mon, Mar 2' }));
-    expect(await list().findByRole('alert')).toHaveTextContent('Schedule not found');
+    expect(await findAlert(list())).toHaveTextContent('Schedule not found');
     // The next one opens, with nothing said about the one that is gone.
     await screen.findByRole('heading', { level: 2, name: '지난 일정' });
-    expect(dayCard().queryByRole('alert')).toBeNull();
+    expect(queryAlert(dayCard())).toBeNull();
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: 'My schedules' })).toHaveFocus(),
     );
@@ -510,9 +509,7 @@ describe('adjusting the days', () => {
     await opened();
     fireEvent.click(days().getByRole('button', { name: 'Move day: Mon, Mar 2' }));
     fireEvent.submit(days().getByLabelText('Move to').closest('form')!);
-    expect(await dayCard().findByRole('alert')).toHaveTextContent(
-      'A completed item cannot be moved',
-    );
+    expect(await findAlert(dayCard())).toHaveTextContent('A completed item cannot be moved');
     expect(days().queryByLabelText('Move to')).toBeNull();
     await waitFor(() =>
       expect(days().getByRole('checkbox', { name: 'Complete day: Mon, Mar 2' })).toHaveFocus(),
@@ -680,7 +677,7 @@ test('hours out of range stop before the server', async () => {
   fill('Weekdays (hours)', '25');
   // Past the browser's own check of the field, which stops a click.
   fireEvent.submit(document.querySelector('.schedules form')!);
-  expect(await screen.findByRole('alert')).toHaveTextContent('between 0 and 24 hours');
+  expect(await findAlert()).toHaveTextContent('between 0 and 24 hours');
   expect(sent).toEqual([]);
 });
 
@@ -691,7 +688,7 @@ test('a refusal shows the server message and keeps what was typed', async () => 
   await screen.findByText('No schedules yet');
   fill('Schedule name', '알고리즘');
   submit();
-  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(await findAlert()).toHaveTextContent(message);
   expect(screen.getByLabelText('Schedule name')).toHaveValue('알고리즘');
   expect(screen.getByRole('button', { name: 'Create a schedule' })).toBeEnabled();
 });
@@ -740,7 +737,7 @@ test('a failed delete says why and leaves the schedule', async () => {
   await screen.findByRole('heading', { level: 2, name: '지난 일정' });
   fireEvent.click(list().getByRole('button', { name: 'Delete schedule: 지난 일정' }));
   await confirmDelete();
-  expect(await list().findByRole('alert')).toHaveTextContent('A server error occurred');
+  expect(await findAlert(list())).toHaveTextContent('A server error occurred');
   expect(list().getByRole('button', { name: '지난 일정' })).toBeInTheDocument();
   await waitFor(() =>
     expect(list().getByRole('button', { name: 'Delete schedule: 지난 일정' })).toHaveFocus(),
@@ -753,7 +750,7 @@ test('a schedule deleted elsewhere says so and focus goes to the list heading', 
   await screen.findByRole('heading', { level: 2, name: '지난 일정' });
   fireEvent.click(list().getByRole('button', { name: 'Delete schedule: 지난 일정' }));
   await confirmDelete();
-  expect(await list().findByRole('alert')).toHaveTextContent('Schedule not found');
+  expect(await findAlert(list())).toHaveTextContent('Schedule not found');
   await waitFor(() => expect(screen.getByRole('heading', { name: 'My schedules' })).toHaveFocus());
 });
 
@@ -829,9 +826,9 @@ test('typing takes back the last complaint, and a new schedule opens', async () 
   fill('Schedule name', '알고리즘');
   fill('Weekdays (hours)', '25');
   fireEvent.submit(document.querySelector('.schedules form')!);
-  await form().findByRole('alert');
+  await findAlert(form());
   fill('Weekdays (hours)', '2');
-  expect(form().queryByRole('alert')).toBeNull();
+  expect(queryAlert(form())).toBeNull();
 
   submit();
   await screen.findByRole('heading', { level: 2, name: '알고리즘' });
@@ -852,7 +849,7 @@ test('two submits at once make one schedule', async () => {
 test('a list or days that cannot be read say so', async () => {
   fakeApi(() => ({ status: 500, body: { error: 'A server error occurred' } }));
   const { unmount } = render(<Schedules today={today} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the schedules');
+  expect(await findAlert()).toHaveTextContent('Could not load the schedules');
   unmount();
 
   fakeApi(({ path }) =>
@@ -861,7 +858,7 @@ test('a list or days that cannot be read say so', async () => {
       : { status: 500, body: { error: 'A server error occurred' } },
   );
   render(<Schedules today={today} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the schedule days');
+  expect(await findAlert()).toHaveTextContent('Could not load the schedule days');
 });
 
 test('a slow answer for the schedule left behind is not shown', async () => {
@@ -957,7 +954,7 @@ describe('renaming a schedule (#179)', () => {
     fireEvent.change(await startRenaming(), { target: { value: '새 이름' } });
     save();
     await dayCard().findByText('Schedule renamed');
-    expect(await list().findByRole('alert')).toHaveTextContent('Could not load the schedules');
+    expect(await findAlert(list())).toHaveTextContent('Could not load the schedules');
     expect(list().getByRole('button', { name: '새 이름' })).toBeInTheDocument();
   });
 
@@ -981,12 +978,12 @@ describe('renaming a schedule (#179)', () => {
     const input = await startRenaming();
     fireEvent.change(input, { target: { value: '   ' } });
     save();
-    expect(await renameForm().findByRole('alert')).toHaveTextContent('Enter the schedule name');
+    expect(await findAlert(renameForm())).toHaveTextContent('Enter the schedule name');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Enter the schedule name');
     // Typing again takes the message back.
     fireEvent.change(input, { target: { value: '새 이름' } });
-    expect(renameForm().queryByRole('alert')).toBeNull();
+    expect(queryAlert(renameForm())).toBeNull();
     expect(input).not.toHaveAttribute('aria-invalid');
 
     // Nothing is cut: 201 characters are said to be too many.
@@ -994,7 +991,7 @@ describe('renaming a schedule (#179)', () => {
     fireEvent.change(input, { target: { value: long } });
     expect(input).toHaveValue(long);
     save();
-    expect(await renameForm().findByRole('alert')).toHaveTextContent(
+    expect(await findAlert(renameForm())).toHaveTextContent(
       'The schedule name must be at most 200 characters',
     );
     expect(sent).toEqual([]);
@@ -1011,9 +1008,7 @@ describe('renaming a schedule (#179)', () => {
     const input = await startRenaming();
     fireEvent.change(input, { target: { value: '새 이름' } });
     save();
-    expect(await renameForm().findByRole('alert')).toHaveTextContent(
-      'The schedule name format is invalid',
-    );
+    expect(await findAlert(renameForm())).toHaveTextContent('The schedule name format is invalid');
     await waitFor(() => expect(dayCard().getByLabelText('New schedule name')).toHaveFocus());
     expect(dayCard().getByLabelText('New schedule name')).toHaveValue('새 이름');
   });
@@ -1023,7 +1018,7 @@ describe('renaming a schedule (#179)', () => {
     await opened();
     fireEvent.change(await startRenaming(), { target: { value: '새 이름' } });
     save();
-    expect(await list().findByRole('alert')).toHaveTextContent('Schedule not found');
+    expect(await findAlert(list())).toHaveTextContent('Schedule not found');
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 2, name: 'My schedules' })).toHaveFocus(),
     );
@@ -1049,10 +1044,10 @@ describe('renaming a schedule (#179)', () => {
     const input = await startRenaming();
     fireEvent.change(input, { target: { value: '   ' } });
     save();
-    await renameForm().findByRole('alert');
+    await findAlert(renameForm());
     fireEvent.click(days().getByRole('button', { name: 'Move day: Sat, Mar 7' }));
     // What was said about the name stays with it.
-    expect(renameForm().getByRole('alert')).toHaveTextContent('Enter the schedule name');
+    expect(getAlert(renameForm())).toHaveTextContent('Enter the schedule name');
     expect(dayCard().getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
     fireEvent.click(dayCard().getByRole('button', { name: 'Cancel' }));
     expect(days().queryByLabelText('Move to')).toBeNull();

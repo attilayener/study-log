@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { overdueDays, type Review, reviewTitle } from './review';
 import { Reviews } from './reviews';
+import { findAlert, getAlert, queryAlert } from './test/alert';
 import { dueReviewRefreshes } from './test/due-reviews';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
@@ -135,7 +136,7 @@ test('a failed completion keeps the review, reports it and returns focus to its 
   render(<Reviews />);
   const button = await screen.findByRole('button', { name: /Complete review/ });
   fireEvent.click(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent('A server error occurred');
+  expect(await findAlert()).toHaveTextContent('A server error occurred');
   await waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /Complete review/ })),
   );
@@ -149,7 +150,7 @@ test('a review already completed elsewhere leaves the list and focus goes to the
     goneAfterCompleting(status, error);
     const { unmount } = render(<Reviews />);
     fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(error);
+    expect(await findAlert()).toHaveTextContent(error);
     expect(await screen.findByText('Nothing to review today')).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement?.id).toBe('reviews-today'));
     unmount();
@@ -161,7 +162,7 @@ test('focus goes to the heading when a failed review is gone after the reload', 
   goneAfterCompleting(500, 'Error');
   render(<Reviews />);
   fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
-  await screen.findByRole('alert');
+  await findAlert();
   await waitFor(() => expect(document.activeElement?.id).toBe('reviews-today'));
 });
 
@@ -178,7 +179,7 @@ test('a failed reload keeps the list on screen and reports it', async () => {
   });
   render(<Reviews />);
   fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the reviews');
+  expect(await findAlert()).toHaveTextContent('Could not load the reviews');
   expect(screen.getByRole('button', { name: /Complete review/ })).toBeInTheDocument();
 });
 
@@ -293,10 +294,10 @@ test('a failed list shows for its own range only', async () => {
   );
   render(<Reviews />);
   fireEvent.click(screen.getByRole('button', { name: 'This week' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Weekly error');
+  expect(await findAlert()).toHaveTextContent('Weekly error');
   fireEvent.click(screen.getByRole('button', { name: 'All' }));
   await screen.findByText('No reviews left');
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(queryAlert()).toBeNull();
 });
 
 test('snoozing reports the new date, reloads the range and tells the badge', async () => {
@@ -364,7 +365,7 @@ test('a refused date keeps what was typed and returns focus to the field', async
   fireEvent.click(await screen.findByRole('button', { name: /Change date/ }));
   fireEvent.change(screen.getByLabelText('New due date'), { target: { value: '2026-11-05' } });
   fireEvent.click(screen.getByRole('button', { name: /Save due date/ }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('This date does not exist');
+  expect(await findAlert()).toHaveTextContent('This date does not exist');
   expect(screen.getByLabelText('New due date')).toHaveValue('2026-11-05');
   await waitFor(() => expect(document.activeElement?.id).toBe('review-due-date'));
 });
@@ -378,7 +379,7 @@ test('a date change for a review completed elsewhere closes the form', async () 
   render(<Reviews />);
   fireEvent.click(await screen.findByRole('button', { name: /Change date/ }));
   fireEvent.click(screen.getByRole('button', { name: /Save due date/ }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('This review is already completed');
+  expect(await findAlert()).toHaveTextContent('This review is already completed');
   expect(screen.queryByLabelText('New due date')).toBeNull();
   await waitFor(() => expect(document.activeElement?.id).toBe('reviews-today'));
 });
@@ -414,11 +415,11 @@ test('the range already shown tries again after a failed list', async () => {
     fail ? { status: 500, body: { error: 'List error' } } : { body: { today, reviews: [] } },
   );
   render(<Reviews />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('List error');
+  expect(await findAlert()).toHaveTextContent('List error');
   fail = false;
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
   expect(await screen.findByText('Nothing to review today')).toBeInTheDocument();
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(queryAlert()).toBeNull();
 });
 
 test('a retry unlocks the buttons, returns focus and shows that it is loading', async () => {
@@ -434,15 +435,15 @@ test('a retry unlocks the buttons, returns focus and shows that it is loading', 
     };
   });
   render(<Reviews />);
-  await screen.findByRole('alert');
+  await findAlert();
   const button = screen.getByRole('button', { name: 'Today' });
   fireEvent.click(button);
   // The old error is gone while trying, so the same error coming back is announced again.
   expect(await screen.findByRole('status', { name: 'Loading the reviews' })).toBeInTheDocument();
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(queryAlert()).toBeNull();
   expect(button).toBeDisabled();
   answer();
-  expect(await screen.findByRole('alert')).toHaveTextContent('List error');
+  expect(await findAlert()).toHaveTextContent('List error');
   await waitFor(() => expect(button).toBeEnabled());
   await waitFor(() => expect(document.activeElement).toBe(button));
 });
@@ -463,7 +464,7 @@ test('a retry that works clears the error of the change before it', async () => 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Today' })).toBeEnabled());
   failing = false;
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
-  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  await waitFor(() => expect(queryAlert()).toBeNull());
   expect(screen.getByRole('button', { name: /Postpone a day/ })).toBeInTheDocument();
 });
 
@@ -556,12 +557,12 @@ test('a review leaving the list replaces an error about its date', async () => {
   render(<Reviews />);
   fireEvent.click(await screen.findByRole('button', { name: /Change date/ }));
   fireEvent.click(screen.getByRole('button', { name: /Save due date/ }));
-  await screen.findByRole('alert');
+  await findAlert();
   await waitFor(() => expect(screen.getByRole('button', { name: 'All' })).toBeEnabled());
   lists.today = [];
   fireEvent.focus(window);
   await screen.findByText(/the input was closed/);
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(queryAlert()).toBeNull();
 });
 
 test('focus moves to the heading only when the focused review left the list', async () => {
@@ -658,9 +659,9 @@ test('a form closing keeps the failure of another review on screen', async () =>
     await screen.findByRole('button', { name: 'Change date: 2026-10-29 study round 1' }),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Postpone a day: 2026-10-30 study round 1' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('A server error occurred');
+  expect(await findAlert()).toHaveTextContent('A server error occurred');
   await waitFor(() => expect(screen.queryByLabelText('New due date')).toBeNull());
-  expect(screen.getByRole('alert')).toHaveTextContent('A server error occurred');
+  expect(getAlert()).toHaveTextContent('A server error occurred');
   await waitFor(() => expect(document.activeElement?.id).toBe('review-snooze-2'));
 });
 
@@ -675,11 +676,11 @@ test('a later return clears the error of a failed one', async () => {
   await screen.findByRole('button', { name: /Complete review/ });
   failing = true;
   fireEvent.focus(window);
-  expect(await screen.findByRole('alert')).toHaveTextContent('List error');
+  expect(await findAlert()).toHaveTextContent('List error');
   expect(screen.getByRole('button', { name: /Complete review/ })).toBeInTheDocument();
   failing = false;
   fireEvent.focus(window);
-  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  await waitFor(() => expect(queryAlert()).toBeNull());
 });
 
 test('returning to the tab while a change runs adds no request', async () => {
@@ -769,7 +770,7 @@ test('two quick clicks send one completion', async () => {
 test('a failed load reports the error instead of saying nothing is due', async () => {
   fakeApi({ 'GET /api/reviews/today': { status: 500, body: { error: 'Error' } } });
   render(<Reviews />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the reviews');
+  expect(await findAlert()).toHaveTextContent('Could not load the reviews');
   expect(screen.queryByText('Nothing to review today')).toBeNull();
 });
 

@@ -1,9 +1,11 @@
 import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
+import { Notice } from './components/ui/notice';
 import { plural } from './lib/format';
+import { noticeOf } from './lib/notice-of';
 import type { ScheduleDetail } from './schedule';
-import type { Notice } from './schedule-create-form';
+import type { Notice as Message } from './schedule-create-form';
 import { formatMinutes } from './study-logs-data';
 
 // The schedule whose name is being changed, the name typed and why it was refused (#179).
@@ -25,7 +27,7 @@ export function ScheduleDetailView({
 }: {
   detail: ScheduleDetail;
   renaming: Renaming | undefined;
-  dayNotice: Notice;
+  dayNotice: Message;
   busy: boolean;
   action: string | undefined;
   onStartRename: () => void;
@@ -141,14 +143,7 @@ export function ScheduleDetailView({
           originally planned end date {schedule.endDate}
         </p>
       )}
-      <p role="status" className="status">
-        {dayNotice?.kind === 'status' ? dayNotice.text : ''}
-      </p>
-      {dayNotice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {dayNotice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(dayNotice)} />
       {children}
     </>
   );

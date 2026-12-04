@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { Exercises } from './exercises';
 import { StudyLogs } from './study-logs';
+import { findAlert } from './test/alert';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { StudyLogScreen } from './test/study-log-screen';
@@ -115,7 +116,7 @@ describe('study logs', () => {
     fill('Start', '13:00');
     fill('End', '14:00');
     fireEvent.submit(document.querySelector('form')!);
-    expect(await screen.findByRole('alert')).toHaveTextContent('A server error occurred');
+    expect(await findAlert()).toHaveTextContent('A server error occurred');
     expect(screen.getByLabelText<HTMLInputElement>('Start').value).toBe('13:00');
   });
 
@@ -223,7 +224,7 @@ describe('textbook contents', () => {
     });
     render(<TextbookContents textbookId={7} />);
     fireEvent.click(await screen.findByRole('button', { name: /Move up: .*행렬$/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('A server error occurred');
+    expect(await findAlert()).toHaveTextContent('A server error occurred');
   });
 });
 

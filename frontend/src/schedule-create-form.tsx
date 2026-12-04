@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { BusyButton } from './components/busy-button/busy-button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
+import { Notice } from './components/ui/notice';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiQuery } from './lib/query';
 import { DateInput } from './picker-fields';
 import { defaultEnd, defaultHours, hoursToMinutes } from './schedule';
@@ -231,15 +233,7 @@ export function ScheduleCreateForm({
           </BusyButton>
         </div>
       </form>
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
     </section>
   );
 }

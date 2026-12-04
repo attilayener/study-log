@@ -3,8 +3,10 @@ import React, { useState } from 'react';
 
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import type { ExerciseTranslation as Translation } from './exercise';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useActionBusy } from './use-action-busy';
 
@@ -105,15 +107,7 @@ export function ExerciseTranslation({ exerciseId, label }: { exerciseId: number;
       >
         {translation ? 'Translate again' : 'Translate'}
       </Button>
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {shown?.kind === 'status' ? shown.text : ''}
-      </p>
-      {shown?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {shown.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(shown)} />
     </section>
   );
 }

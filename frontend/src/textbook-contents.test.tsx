@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
+import { findAlert, getAlert } from './test/alert';
 import { type Answer, fakeApi } from './test/fake-api';
 import { render } from './test/render';
 import { contentLabel } from './textbook';
@@ -513,7 +514,7 @@ test('pasted text that cannot be saved says why and keeps the save locked', asyn
   await openBook();
   openPaste();
   fill('Contents text', `1 벡터\n2 ${'가'.repeat(201)}`);
-  expect(screen.getByRole('alert')).toHaveTextContent(/Line 2: the title is over 200 characters/);
+  expect(getAlert()).toHaveTextContent(/Line 2: the title is over 200 characters/);
   expect(saveButton()).toBeDisabled();
   // An empty textbook has nothing before.
   expect(previewRegion()).not.toHaveTextContent(/added after the existing contents/);
@@ -604,9 +605,7 @@ test('an unreadable, empty or too large PDF says so and keeps the text', async (
   openPaste();
   fill('Contents text', '1 벡터');
   pickPdf(pdfFile());
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    /Could not read the PDF: Invalid PDF structure\./,
-  );
+  expect(await findAlert()).toHaveTextContent(/Could not read the PDF: Invalid PDF structure\./);
   expect(broken.seen.destroyed).toBe(1);
   expect(field('Contents text')).toBe('1 벡터');
   cleanup();
@@ -615,14 +614,14 @@ test('an unreadable, empty or too large PDF says so and keeps the text', async (
   await openBook();
   openPaste();
   pickPdf(pdfFile());
-  expect(await screen.findByRole('alert')).toHaveTextContent(/No text was found in the PDF/);
+  expect(await findAlert()).toHaveTextContent(/No text was found in the PDF/);
   cleanup();
 
   const big = fakePdfjs({ outline: [] });
   await openBook();
   openPaste();
   pickPdf(pdfFile(50 * 1024 * 1024 + 1));
-  expect(await screen.findByRole('alert')).toHaveTextContent(/50 MB or less/);
+  expect(await findAlert()).toHaveTextContent(/50 MB or less/);
   expect(big.seen.opened, 'not read at all').toEqual([]);
 });
 

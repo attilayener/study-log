@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { NativeSelect } from './components/ui/native-select';
+import { Notice } from './components/ui/notice';
 import { contentPath, type Exercise } from './exercise';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { contentLabel, type ContentNode, contentOptions, type Textbook } from './textbook';
 import { useActionBusy } from './use-action-busy';
@@ -109,15 +111,7 @@ export function ImportantExercises({
           </label>
         </div>
       )}
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {notice?.kind === 'status' ? notice.text : ''}
-      </p>
-      {notice?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {notice.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(notice)} />
       {error && (
         <p role="alert" className="error">
           Could not load the important problems: {error}

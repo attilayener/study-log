@@ -3,7 +3,9 @@ import React, { useEffect, useState } from 'react';
 import { Calendar } from './calendar';
 import { LoadingRegion } from './components/load-state/load-state';
 import { EmptyState } from './components/ui/empty-state';
+import { Notice } from './components/ui/notice';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
 import { StudyLogItem } from './study-log-item';
@@ -99,15 +101,7 @@ export function StudyHistory({
         <h2 id="study-log-list" tabIndex={-1}>
           Recent logs
         </h2>
-        {/* Always mounted so screen readers announce each new message. */}
-        <p role="status" className="status">
-          {notice?.kind === 'status' ? notice.text : ''}
-        </p>
-        {notice?.kind === 'alert' && (
-          <p role="alert" className="error">
-            {notice.text}
-          </p>
-        )}
+        <Notice notice={noticeOf(notice)} />
         {loadError && (
           <p role="alert" className="error">
             Could not load the recent logs: {loadError}

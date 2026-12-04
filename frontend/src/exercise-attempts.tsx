@@ -2,9 +2,11 @@ import { useState } from 'react';
 
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import { DeleteConfirm } from './delete-confirm';
 import type { ExerciseAttempt } from './exercise';
 import { ExerciseFeedback } from './exercise-feedback';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 
 // How each try at one exercise went (#356): record "correct" or "wrong" (with a hint or not) and read
@@ -93,15 +95,7 @@ export function ExerciseAttempts({
               Wrong
             </Button>
           </div>
-          {/* Always mounted so screen readers announce each new message. */}
-          <p role="status" className="status">
-            {message?.kind === 'status' ? message.text : ''}
-          </p>
-          {message?.kind === 'alert' && (
-            <p role="alert" className="error">
-              {message.text}
-            </p>
-          )}
+          <Notice notice={noticeOf(message)} />
           {query.error && attempts === undefined ? (
             <p role="alert" className="error">
               Could not load the attempts: {query.error.message}

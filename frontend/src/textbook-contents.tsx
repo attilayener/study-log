@@ -4,10 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { EmptyState } from './components/ui/empty-state';
+import { Notice } from './components/ui/notice';
 import { ContentsEntryForm } from './contents-entry-form';
 import { ContentsPasteForm } from './contents-paste-form';
 import { ContentsTree } from './contents-tree';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { apiKey, type ApiRequest, useApiMutation, useApiQuery } from './lib/query';
 import { readPdfToc } from './pdf-import';
 import { pdfSizeLimit } from './pdf-toc';
@@ -337,15 +339,7 @@ export function TextbookContents({
           onCancel={() => setEditor(undefined)}
         />
       )}
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {shown?.kind === 'status' ? shown.text : ''}
-      </p>
-      {shown?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {shown.text}
-        </p>
-      )}
+      <Notice notice={noticeOf(shown)} />
       {error && (
         <p role="alert" className="error">
           Could not load the contents: {error}

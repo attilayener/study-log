@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 import { LoadingRegion } from './components/load-state/load-state';
 import { NativeSelect } from './components/ui/native-select';
+import { Notice } from './components/ui/notice';
 import { useCreateKey } from './create-key';
 import {
   contentPath,
@@ -19,6 +20,7 @@ import { ExerciseFormView } from './exercise-form';
 import { ExerciseToolbar } from './exercise-toolbar';
 import { ExerciseTranslation } from './exercise-translation';
 import type { RequestError } from './lib/api';
+import { noticeOf } from './lib/notice-of';
 import { type ApiRequest, useApiMutation } from './lib/query';
 import { type ContentNode, contentOptions, type Textbook } from './textbook';
 import { useActionBusy } from './use-action-busy';
@@ -324,19 +326,18 @@ export function Exercises({
           )}
         </>
       )}
-      {/* Always mounted so screen readers announce each new message. */}
-      <p role="status" className="status">
-        {shown?.kind === 'status'
-          ? shown.text
-          : chapterGone
-            ? `The selected section was deleted elsewhere. ${options.length ? 'Showing the first section' : ''}`.trim()
-            : ''}
-      </p>
-      {shown?.kind === 'alert' && (
-        <p role="alert" className="error">
-          {shown.text}
-        </p>
-      )}
+      <Notice
+        notice={
+          shown
+            ? noticeOf(shown)
+            : chapterGone
+              ? {
+                  kind: 'status',
+                  text: `The selected section was deleted elsewhere. ${options.length ? 'Showing the first section' : ''}`.trim(),
+                }
+              : undefined
+        }
+      />
       {error && (
         <p role="alert" className="error">
           Could not load the exercises: {error}

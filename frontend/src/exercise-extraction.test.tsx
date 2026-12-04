@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest';
 import type { Exercise } from './exercise';
 import { matchExercise } from './exercise';
 import { ExerciseExtraction } from './exercise-extraction';
+import { findAlert, getAlert } from './test/alert';
 import { type Answer, fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -104,9 +105,7 @@ test('answers go to the problem with the same number, and can be moved or left o
 
   // Two answers on one problem cannot be saved.
   fireEvent.change(target('Answer 9'), { target: { value: '2' } });
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Two answers are matched to the same problem',
-  );
+  expect(getAlert()).toHaveTextContent('Two answers are matched to the same problem');
   expect(screen.getByRole('button', { name: 'Save 3 answers' })).toBeDisabled();
   fireEvent.change(target('Answer 9'), { target: { value: '3' } });
 
@@ -134,9 +133,7 @@ test('a failed save keeps the review and says why', async () => {
   pick();
   fireEvent.click(screen.getByRole('button', { name: 'Read file' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save 1 problem' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Could not save: Contents entry not found',
-  );
+  expect(await findAlert()).toHaveTextContent('Could not save: Contents entry not found');
   expect(screen.getByRole('group', { name: 'Problem 1' })).toBeInTheDocument();
   expect(onSaved).not.toHaveBeenCalled();
 });
@@ -145,14 +142,14 @@ test('no file, a file over 20 MB or an empty result is said plainly', async () =
   const sent = fakeServer([]);
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Read file' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Choose a PDF or photo first');
+  expect(getAlert()).toHaveTextContent('Choose a PDF or photo first');
   const big = new File(['x'], 'big.pdf');
   Object.defineProperty(big, 'size', { value: 20 * 1024 * 1024 + 1 });
   fireEvent.change(screen.getByLabelText('PDF or photo (up to 20 MB)'), {
     target: { files: [big] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Read file' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('The file must be at most 20 MB');
+  expect(getAlert()).toHaveTextContent('The file must be at most 20 MB');
   expect(sent).toHaveLength(0);
   pick();
   fireEvent.click(screen.getByRole('button', { name: 'Read file' }));
@@ -183,7 +180,7 @@ test('a save over 2 MB is stopped before it is sent', async () => {
   pick();
   fireEvent.click(screen.getByRole('button', { name: 'Read file' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save 1 problem' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('This is too much to save at once');
+  expect(getAlert()).toHaveTextContent('This is too much to save at once');
   expect(sent).toHaveLength(1);
   expect(onSaved).not.toHaveBeenCalled();
 });

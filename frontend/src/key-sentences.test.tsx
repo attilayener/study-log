@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 import { KeySentences, maxPastedChars } from './key-sentences';
+import { findAlert, getAlert } from './test/alert';
 import { type Answer, fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -65,7 +66,7 @@ test('a file is sent as the file field, and an empty sentence cannot be added', 
   const onAdd = open();
   fireEvent.click(screen.getByLabelText('Pages (PDF or photo)'));
   fireEvent.click(screen.getByRole('button', { name: 'Find sentences' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Choose a PDF or photo first');
+  expect(await findAlert()).toHaveTextContent('Choose a PDF or photo first');
   expect(sent).toHaveLength(0);
 
   fireEvent.change(screen.getByLabelText('Section pages (PDF or photo, up to 20 MB)'), {
@@ -80,7 +81,7 @@ test('a file is sent as the file field, and an empty sentence cannot be added', 
     within(screen.getByRole('group', { name: 'Definition 1' })).getByLabelText('Sentence'),
     { target: { value: '  ' } },
   );
-  expect(screen.getByRole('alert')).toHaveTextContent('Every sentence to add needs its text');
+  expect(getAlert()).toHaveTextContent('Every sentence to add needs its text');
   expect(screen.getByRole('button', { name: 'Add 3 to the memo' })).toBeDisabled();
   expect(onAdd).not.toHaveBeenCalled();
 });
@@ -89,12 +90,12 @@ test('nothing is sent without text, or with too much of it', async () => {
   const sent = fakeServer(found);
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Find sentences' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Paste the section text first');
+  expect(await findAlert()).toHaveTextContent('Paste the section text first');
   fireEvent.change(screen.getByLabelText('Section text'), {
     target: { value: 'x'.repeat(maxPastedChars + 1) },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Find sentences' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('at most 40,000 characters');
+  expect(await findAlert()).toHaveTextContent('at most 40,000 characters');
   expect(sent).toHaveLength(0);
 });
 
@@ -113,7 +114,7 @@ test('a failed reading shows the server message', async () => {
   fireEvent.change(screen.getByLabelText('Section text'), { target: { value: 'Some text' } });
   fireEvent.click(screen.getByRole('button', { name: 'Find sentences' }));
   await waitFor(() =>
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    expect(getAlert()).toHaveTextContent(
       'Could not read the section: The service took too long. Try again',
     ),
   );
