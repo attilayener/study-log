@@ -7,6 +7,7 @@ import { addDays } from './components/period-nav/periods';
 import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { EmptyState } from './components/ui/empty-state';
+import { Notice } from './components/ui/notice';
 import { DeleteConfirm } from './delete-confirm';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
@@ -26,7 +27,7 @@ import { useActionBusy } from './use-action-busy';
 const periodPath = '/api/retrospectives/period';
 const recentPath = '/api/retrospectives';
 
-type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
+type Notice = { kind: 'status' | 'error'; text: string } | undefined;
 
 // Weekly and monthly retrospectives (#19): one per period, written next to a summary of that
 // period's study, plus the latest ones to open again.
@@ -104,7 +105,7 @@ export function Retrospectives({ today }: { today: string }) {
       try {
         await request();
       } catch (failure) {
-        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+        setNotice({ kind: 'error', text: (failure as RequestError).message });
       } finally {
         setConfirming(false);
         // The period and the recent list are read again before the controls come back.
@@ -147,7 +148,7 @@ export function Retrospectives({ today }: { today: string }) {
         setDraft({ key: draftKey, text: result.draft });
         setNotice({ kind: 'status', text: 'Draft ready. Edit it, then save' });
       } catch (failure) {
-        setNotice({ kind: 'alert', text: (failure as RequestError).message });
+        setNotice({ kind: 'error', text: (failure as RequestError).message });
       }
     });
   };
@@ -324,14 +325,7 @@ export function Retrospectives({ today }: { today: string }) {
           onConfirm={() => draftWithClaude()}
         />
         {/* Always mounted so screen readers announce each new message. */}
-        <p role="status" className="status">
-          {notice?.kind === 'status' ? notice.text : ''}
-        </p>
-        {notice?.kind === 'alert' && (
-          <p role="alert" className="error">
-            {notice.text}
-          </p>
-        )}
+        <Notice notice={notice} />
       </section>
 
       <section className="card" aria-label="Past retrospectives">
