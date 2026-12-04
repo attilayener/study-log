@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { BusyButton } from './components/busy-button/busy-button';
 import { Button } from './components/ui/button';
+import { Notice } from './components/ui/notice';
 import type { AttemptFeedback, FeedbackMode } from './exercise';
 import { FileField } from './file-field';
 import { type RequestError, requestForm } from './lib/api';
@@ -35,14 +36,14 @@ export function ExerciseFeedback({
   const [open, setOpen] = useState(false);
   const [solution, setSolution] = useState('');
   const [file, setFile] = useState<File | undefined>();
-  const [notice, setNotice] = useState<{ kind: 'status' | 'alert'; text: string } | undefined>();
+  const [notice, setNotice] = useState<{ kind: 'status' | 'error'; text: string } | undefined>();
   const { busy, action, run } = useActionBusy();
 
   const ask = async (mode: FeedbackMode) => {
     if (!solution.trim() && !file)
-      return setNotice({ kind: 'alert', text: 'Enter your solution or choose a photo of it' });
+      return setNotice({ kind: 'error', text: 'Enter your solution or choose a photo of it' });
     if (file && file.size > maxBytes)
-      return setNotice({ kind: 'alert', text: 'The photo must be at most 20 MB' });
+      return setNotice({ kind: 'error', text: 'The photo must be at most 20 MB' });
     await run(mode, async () => {
       setNotice({ kind: 'status', text: 'Asking Claude… this can take a minute' });
       try {
@@ -59,7 +60,7 @@ export function ExerciseFeedback({
         onSaved();
       } catch (failure) {
         setNotice({
-          kind: 'alert',
+          kind: 'error',
           text: `Could not get feedback: ${(failure as RequestError).message}`,
         });
       }
@@ -120,14 +121,7 @@ export function ExerciseFeedback({
             ))}
           </div>
           {/* Always mounted so screen readers announce each new message. */}
-          <p role="status" className="status">
-            {notice?.kind === 'status' ? notice.text : ''}
-          </p>
-          {notice?.kind === 'alert' && (
-            <p role="alert" className="error">
-              {notice.text}
-            </p>
-          )}
+          <Notice notice={notice} />
         </div>
       )}
     </div>
