@@ -1,5 +1,5 @@
 {
-  "centralSha": "5df30ab949f78b4a599a6511860a6dcaebd974b3",
+  "centralSha": "1ef99769184152e931fbef13040c1241ccc66dc7",
   "profile": "app",
   "project": "study-log",
   "files": {
@@ -145,7 +145,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "full",
-      "sha256": "390732e0a49a3f02b93fdd31796a8695b07ce46de9bd635b329c83ffd5d5ab83",
+      "sha256": "b4a21ae116d2c6e1ffab11a3ec31d878091c6becb67868f03c07eb788f342569",
       "source": "templates/app/.github/workflows/ci.yml.tmpl"
     },
     ".gitignore": {
@@ -572,7 +572,8 @@
         "devDependencies.typescript": "5.9.3",
         "devDependencies.vite": "6.4.5",
         "devDependencies.vitest": "5.0.3",
-        "dependencies.@tanstack/react-query": "5.104.1"
+        "dependencies.@tanstack/react-query": "5.104.1",
+        "devDependencies.@vitest/coverage-v8": "5.0.3"
       },
       "source": "templates/index.json"
     },
@@ -1513,7 +1514,7 @@
     },
     "knip.json": {
       "mode": "full",
-      "sha256": "4b02f26cbd0610abdd41ac05e7c18181a5b1e72408a740629f51ff56324c95b1",
+      "sha256": "6f40c126f9829f7b6b8a670e48a30492f6372a1835050c6c4e4edd87aa43d31d",
       "source": "templates/app/knip.json"
     },
     "LICENSE": {
