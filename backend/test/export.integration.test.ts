@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 import { exportedTables, exportFileSchema } from '../src/export-all.js';
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -128,6 +130,7 @@ test(
       const res = await call('/api/export/all.json');
       assert.equal(res.status, 200);
       const file = JSON.parse(res.bytes.toString());
+      expectResponse(operations, 'GET /api/export/all.json', { status: res.status, data: file });
       const parsed = exportFileSchema.parse(file);
       assert.deepEqual(Object.keys(file.tables), [...exportedTables]);
       assert.ok(parsed.tables.textbooks.some((row) => row.title === title));

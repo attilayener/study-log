@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import Anthropic from '@anthropic-ai/sdk';
 import type { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import {
   claudeLinkReader,
   LinkError,
@@ -14,6 +15,7 @@ import {
   storeUrl,
 } from '../src/textbook-link.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const noDb = {
   query: async () => {
@@ -204,6 +206,7 @@ test('the route fills the form without saving, and refuses other hosts before an
         method: 'POST',
         body: { url: ' https://www.yes24.com/Product/Goods/1 ' },
       });
+      expectResponse(operations, 'POST /api/textbooks/from-link', ok);
       assert.equal(ok.status, 200);
       assert.deepEqual(ok.data, {
         textbook: { title: 'Clean Code', author: 'Robert C. Martin', edition: '3rd' },
@@ -218,6 +221,7 @@ test('the route fills the form without saving, and refuses other hosts before an
         { url: 'https://169.254.169.254/latest' },
       ]) {
         const refused = await call('/api/textbooks/from-link', { method: 'POST', body });
+        expectResponse(operations, 'POST /api/textbooks/from-link', refused);
         assert.equal(refused.status, 400, JSON.stringify(body));
       }
       for (const body of [{}, { url: '' }, { url: 5 }, { url: 'x'.repeat(2001) }]) {

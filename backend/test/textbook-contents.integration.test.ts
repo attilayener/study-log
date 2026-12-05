@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -49,10 +51,15 @@ test(
           method: 'POST',
           body: { title, number, parentId },
         });
+        expectResponse(operations, 'POST /api/textbooks/:textbookId/contents', { status, data });
         assert.equal(status, 201, title);
         return data.content as Node;
       };
-      const tree = async () => (await call(path)).data.contents as Node[];
+      const tree = async () => {
+        const answer = await call(path);
+        expectResponse(operations, 'GET /api/textbooks/:textbookId/contents', answer);
+        return answer.data.contents as Node[];
+      };
 
       assert.deepEqual(await tree(), [], 'a new textbook has no contents');
 
@@ -89,6 +96,7 @@ test(
         method: 'PUT',
         body: { parentId: ch2.id, ids: reversed },
       });
+      expectResponse(operations, 'PUT /api/textbooks/:textbookId/contents/order', reordered);
       assert.equal(reordered.status, 200);
       assert.deepEqual(
         (reordered.data.contents as Node[])[1].children.map((n) => n.id),
@@ -116,6 +124,7 @@ test(
         method: 'PUT',
         body: { number: '1.1', title: '벡터의 합' },
       });
+      expectResponse(operations, 'PUT /api/textbooks/:textbookId/contents/:id', updated);
       assert.equal(updated.status, 200);
       assert.equal((updated.data.content as Node).title, '벡터의 합');
 
@@ -136,10 +145,9 @@ test(
 
       // Deleting removes the subtree and closes the gap among the remaining siblings.
       const ch1Now = (await tree())[1];
-      assert.equal(
-        (await call(`${path}/${ch1Now.children[0].id}`, { method: 'DELETE' })).status,
-        204,
-      );
+      const removed = await call(`${path}/${ch1Now.children[0].id}`, { method: 'DELETE' });
+      expectResponse(operations, 'DELETE /api/textbooks/:textbookId/contents/:id', removed);
+      assert.equal(removed.status, 204);
       assert.equal(outline([(await tree())[1]]), '1 벡터[1.2 내적[1.2.1 정규 직교]]');
       const remaining = await pool.query(
         'SELECT position FROM textbook_contents WHERE parent_id = $1',

@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { holdExactTotalsLock, withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -84,6 +86,7 @@ test('textbooks and schedules are counted as the rules say', { skip: !url }, asy
         const answer = await call(
           `/api/stats/textbooks${textbookId ? `?textbookId=${textbookId}` : ''}`,
         );
+        expectResponse(operations, 'GET /api/stats/textbooks', answer);
         assert.equal(answer.status, 200, JSON.stringify(answer.data));
         return answer.data as unknown as Stats;
       };
