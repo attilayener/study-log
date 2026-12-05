@@ -7,6 +7,18 @@ import { z } from 'zod/v4';
 // contents, exercises, retrospectives, coding problems and schedules. A record matches when every word of the
 // query appears, ignoring case, in its text.
 
+/** What `GET /api/search` sends. */
+export const contentSearchResponse = z.object({
+  results: z.array(
+    z.object({
+      title: z.string(),
+      href: z.string(),
+      kind: z.literal('content'),
+      snippet: z.string(),
+    }),
+  ),
+});
+
 const MAX_RESULTS = 20;
 const MAX_QUERY_LENGTH = 100;
 const MAX_TITLE_LENGTH = 80;

@@ -5,6 +5,11 @@ import { z } from 'zod/v4';
 
 import { calendarQuery } from './calendar.js';
 import {
+  calendarSyncConnectResponse,
+  calendarSyncResultResponse,
+  calendarSyncStatusResponse,
+} from './calendar-sync-responses.js';
+import {
   attemptInput as codingAttemptInput,
   attemptUpdateInput as codingAttemptUpdateInput,
   problemInput,
@@ -29,7 +34,7 @@ import {
   codingTable,
   solvedAcProblem,
 } from './coding-responses.js';
-import { contentSearchQuery } from './content-search.js';
+import { contentSearchQuery, contentSearchResponse } from './content-search.js';
 import { attemptInput } from './exercise-attempts.js';
 import { feedbackInput } from './exercise-feedback-routes.js';
 import {
@@ -54,16 +59,34 @@ import {
 } from './exercises/index.js';
 import { exportQuery } from './export.js';
 import {
+  retrospectiveDraftResponse,
+  retrospectiveListResponse,
+  retrospectivePeriodResponse,
+  retrospectiveResponse,
+} from './retrospective-responses.js';
+import {
   bodyInput as retrospectiveInput,
   listQuery as retrospectiveListQuery,
   periodQuery,
   retrospectiveKinds,
 } from './retrospectives.js';
+import {
+  reviewCompleteResponse,
+  reviewCountResponse,
+  reviewListResponse,
+  reviewMovedResponse,
+} from './review-responses.js';
 import { dueDateInput } from './reviews.js';
+import { scheduleDetailResponse, scheduleListResponse } from './schedule-responses.js';
 import { moveInput, scheduleCreateInput, scheduleUpdateInput } from './schedules/index.js';
 import { levelOperations } from './standard/level.js';
 import { buildOpenApi, type Operation } from './standard/openapi.js';
 import { finishedContentsQuery, patternQuery, statsPeriodQuery, textbookQuery } from './stats.js';
+import {
+  calendarMonthResponse,
+  studyLogListResponse,
+  studyLogResponse,
+} from './study-log-responses.js';
 import { studyLogInput, studyLogListQuery } from './study-logs.js';
 import {
   contentBulkInput,
@@ -96,24 +119,32 @@ export const operations: Record<string, Operation> = {
   'GET /api/study-logs/calendar': {
     summary: 'Get minutes studied and log count for each day of a month',
     query: calendarQuery,
+    response: ['CalendarMonth', calendarMonthResponse],
     status: [200, 400],
   },
   'GET /api/study-logs': {
     summary: 'List study logs for one day, or search the latest ones',
     query: studyLogListQuery,
+    response: ['StudyLogList', studyLogListResponse],
     status: [200, 400],
   },
-  'GET /api/study-logs/:id': { summary: 'Get one study log', status: [200, 400, 404] },
+  'GET /api/study-logs/:id': {
+    summary: 'Get one study log',
+    status: [200, 400, 404],
+    response: ['StudyLogResult', studyLogResponse],
+  },
   'POST /api/study-logs': {
     summary:
       'Add a study log; the end time must differ from the start time and a contents entry needs a textbook',
     body: ['StudyLog', studyLogInput],
     headers: { 'Idempotency-Key': idempotencyKey },
+    response: ['StudyLogResult', studyLogResponse],
     status: [201, 400, 409],
   },
   'PUT /api/study-logs/:id': {
     summary: 'Replace a study log; the same cross-field rules as adding apply',
     body: ['StudyLog', studyLogInput],
+    response: ['StudyLogResult', studyLogResponse],
     status: [200, 400, 404],
   },
   'DELETE /api/study-logs/:id': { summary: 'Delete a study log', status: [204, 400, 404] },
@@ -121,28 +152,38 @@ export const operations: Record<string, Operation> = {
   'GET /api/reviews/today': {
     summary:
       'List open review rounds due today or earlier, with the exercises due for another try (exerciseReviews)',
+    response: ['ReviewList', reviewListResponse],
     status: [200],
   },
   'GET /api/reviews/week': {
     summary: 'List open review rounds due by the end of this week',
+    response: ['ReviewList', reviewListResponse],
     status: [200],
   },
-  'GET /api/reviews/all': { summary: 'List all open review rounds', status: [200] },
+  'GET /api/reviews/all': {
+    summary: 'List all open review rounds',
+    status: [200],
+    response: ['ReviewList', reviewListResponse],
+  },
   'GET /api/reviews/today/count': {
     summary: 'Count the review rounds due today, for the menu badge',
+    response: ['ReviewCount', reviewCountResponse],
     status: [200],
   },
   'POST /api/reviews/:id/complete': {
     summary: 'Complete a review round and create the next one',
+    response: ['ReviewCompleted', reviewCompleteResponse],
     status: [200, 400, 404, 409],
   },
   'POST /api/reviews/:id/snooze': {
     summary: 'Move an open review round to a later day',
+    response: ['ReviewMoved', reviewMovedResponse],
     status: [200, 400, 404, 409],
   },
   'PUT /api/reviews/:id/due-date': {
     summary: 'Set the due date of an open review round',
     body: ['ReviewDueDate', dueDateInput],
+    response: ['ReviewMoved', reviewMovedResponse],
     status: [200, 400, 404, 409],
   },
 
@@ -155,15 +196,18 @@ export const operations: Record<string, Operation> = {
   'POST /api/retrospectives/:kind/:start/draft': {
     summary:
       'Ask Claude for a draft retrospective of the period from its study logs; nothing is saved',
+    response: ['RetrospectiveDraft', retrospectiveDraftResponse],
     status: [200, 400, 409, 415, 422, 429, 502, 503],
   },
 
   'GET /api/calendar-sync/status': {
     summary: 'Get whether Google Calendar sync is set up and connected, and how the last sync went',
+    response: ['CalendarSyncStatus', calendarSyncStatusResponse],
     status: [200],
   },
   'POST /api/calendar-sync/connect': {
     summary: 'Get the address of Google sign-in for connecting the Study log calendar',
+    response: ['CalendarSyncConnect', calendarSyncConnectResponse],
     status: [200, 503],
   },
   'GET /api/calendar-sync/callback': {
@@ -173,6 +217,7 @@ export const operations: Record<string, Operation> = {
   },
   'POST /api/calendar-sync/sync': {
     summary: 'Sync schedule items and review due dates to the Study log calendar now',
+    response: ['CalendarSyncResult', calendarSyncResultResponse],
     status: [200, 409, 503],
   },
   'DELETE /api/calendar-sync': {
@@ -184,6 +229,7 @@ export const operations: Record<string, Operation> = {
     summary:
       'Search study logs, textbooks, contents, exercises, retrospectives, coding problems and schedules for every word of q (1-100 characters, ignoring case); at most 20 records, newest first; answers { results } of { title, href, kind, snippet }',
     query: contentSearchQuery,
+    response: ['ContentSearch', contentSearchResponse],
     status: [200, 400],
   },
 
@@ -358,11 +404,13 @@ export const operations: Record<string, Operation> = {
   'GET /api/retrospectives/period': {
     summary: 'Get the week or month holding a date, its retrospective and a study summary',
     query: periodQuery,
+    response: ['RetrospectivePeriod', retrospectivePeriodResponse],
     status: [200, 400],
   },
   'GET /api/retrospectives': {
     summary: 'List the latest retrospectives, newest period first',
     query: retrospectiveListQuery,
+    response: ['RetrospectiveList', retrospectiveListResponse],
     status: [200, 400],
   },
   'PUT /api/retrospectives/:kind/:start': {
@@ -370,6 +418,7 @@ export const operations: Record<string, Operation> = {
     summary:
       'Write the retrospective of a week (starting Sunday) or month (starting the 1st), replacing the existing one',
     body: ['Retrospective', retrospectiveInput],
+    response: ['RetrospectiveResult', retrospectiveResponse],
     status: [200, 400],
   },
   'DELETE /api/retrospectives/:kind/:start': {
@@ -378,32 +427,45 @@ export const operations: Record<string, Operation> = {
     status: [204, 400, 404],
   },
 
-  'GET /api/schedules': { summary: 'List study schedules with their progress', status: [200] },
-  'GET /api/schedules/:id': { summary: 'Get one schedule with its items', status: [200, 400, 404] },
+  'GET /api/schedules': {
+    summary: 'List study schedules with their progress',
+    status: [200],
+    response: ['ScheduleList', scheduleListResponse],
+  },
+  'GET /api/schedules/:id': {
+    summary: 'Get one schedule with its items',
+    status: [200, 400, 404],
+    response: ['ScheduleDetail', scheduleDetailResponse],
+  },
   'POST /api/schedules': {
     summary:
       'Create a schedule from a period and daily amounts, spreading chapters over the days; reads holidays',
     body: ['ScheduleCreate', scheduleCreateInput],
     headers: { 'Idempotency-Key': idempotencyKey },
+    response: ['ScheduleDetail', scheduleDetailResponse],
     status: [201, 400, 409, 503],
   },
   'PUT /api/schedules/:id': {
     summary: 'Rename a schedule',
     body: ['ScheduleUpdate', scheduleUpdateInput],
+    response: ['ScheduleDetail', scheduleDetailResponse],
     status: [200, 400, 404],
   },
   'DELETE /api/schedules/:id': { summary: 'Delete a schedule', status: [204, 400, 404] },
   'POST /api/schedules/:id/items/:itemId/complete': {
     summary: 'Mark a schedule item completed',
+    response: ['ScheduleDetail', scheduleDetailResponse],
     status: [200, 400, 404, 409],
   },
   'POST /api/schedules/:id/items/:itemId/reopen': {
     summary: 'Mark a completed schedule item open again',
+    response: ['ScheduleDetail', scheduleDetailResponse],
     status: [200, 400, 404, 409],
   },
   'PUT /api/schedules/:id/items/:itemId/date': {
     summary: 'Move a schedule item to a date, optionally with the later open items',
     body: ['ScheduleItemMove', moveInput],
+    response: ['ScheduleDetail', scheduleDetailResponse],
     status: [200, 400, 404, 409],
   },
 
