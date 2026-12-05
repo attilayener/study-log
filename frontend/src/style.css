@@ -727,3 +727,7 @@ mark {
 .recent-searches ul {
   @apply m-0 list-none p-0;
 }
+/* The shortcut named in the Undo toast (#656). */
+.undo-toast-hint {
+  @apply ml-auto text-body-sm text-muted-foreground;
+}

@@ -270,6 +270,27 @@ export function Reviews({ undoMs = defaultUndoMs }: { undoMs?: number } = {}) {
     setWantFocus(completeId(current.review));
   };
 
+  // Ctrl+Z or Cmd+Z undoes the held completion, so a keyboard user need not tab to the toast, which is
+  // past every row. Not while typing in a field, where it undoes the text (#656).
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  useEffect(() => {
+    if (!undoOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey)
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      )
+        return;
+      event.preventDefault();
+      undoRef.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [undoOpen]);
   const snooze = async (review: Review) => {
     if (held.current) await flush();
     return run(
@@ -466,7 +487,7 @@ export function Reviews({ undoMs = defaultUndoMs }: { undoMs?: number } = {}) {
             }}
           />
         )}
-        {undoOpen && <UndoToast message="Review completed" onUndo={undo} />}
+        {undoOpen && <UndoToast message="Review completed" hint="Ctrl+Z" onUndo={undo} />}
         {shown && (
           <ExerciseReviewList
             items={shown.exerciseReviews ?? []}
