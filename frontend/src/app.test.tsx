@@ -168,7 +168,7 @@ test('saving a log and completing a review update the badge, and the pages stay 
   await screen.findByRole('link', { name: '1 review today' });
   expect(heading.closest('section')).toBe(card);
   expect(heading.isConnected).toBe(true);
-});
+}, 40_000); // the review Undo hold (#589) takes about 6 s
 
 test('an unknown address falls back to the study log', async () => {
   server({ body: { today: '2026-10-26' } });
