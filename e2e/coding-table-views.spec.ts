@@ -91,10 +91,10 @@ test.describe('on a desktop', () => {
       expect(await titles(page)).toEqual([bravo.title, alpha.title]);
 
       // A search with no match offers one tap back to the full list.
-      await page.getByLabel('Search').fill('no such problem zz');
+      await page.getByPlaceholder('Number or title').fill('no such problem zz');
       await expect(page.getByText('No problem matches')).toBeVisible();
       await page.getByRole('button', { name: 'Clear filters' }).click();
-      await expect(page.getByLabel('Search')).toHaveValue('');
+      await expect(page.getByPlaceholder('Number or title')).toHaveValue('');
       expect(await titles(page)).toEqual([bravo.title, alpha.title]);
 
       await page.getByRole('button', { name: `${bravo.title} attempts` }).click();
