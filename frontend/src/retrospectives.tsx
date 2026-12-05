@@ -9,6 +9,7 @@ import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { EmptyState } from './components/ui/empty-state';
 import { Notice } from './components/ui/notice';
 import { DeleteConfirm } from './delete-confirm';
+import { clearDraft, readDraft, writeDraft } from './draft-storage';
 import { type RequestError, requestJson } from './lib/api';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import {
@@ -40,7 +41,20 @@ export function Retrospectives({ today }: { today: string }) {
   const [date, setDate] = useState(today);
   // Unsaved text, tagged with its period (kind and first day) so another period never shows it
   // and coming back to this one does.
-  const [draft, setDraft] = useState<{ key: string; text: string }>();
+  // Unsaved texts by period (kind and first day), also kept in this browser (#659), so every period keeps its own text
+  // and a reload does not lose it.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const putDraft = (key: string, value: string) => {
+    setDrafts((current) => ({ ...current, [key]: value }));
+    writeDraft(`retrospective:${key}`, value);
+  };
+  const dropDraft = (key: string) => {
+    setDrafts((current) => {
+      const { [key]: _gone, ...rest } = current;
+      return rest;
+    });
+    clearDraft(`retrospective:${key}`);
+  };
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<Notice>(undefined);
   const { busy, action, run } = useActionBusy();
@@ -83,7 +97,10 @@ export function Retrospectives({ today }: { today: string }) {
     }),
   );
   const draftKey = period && `${period.kind}:${period.from}`;
-  const text = draft && draft.key === draftKey ? draft.text : (period?.retrospective?.body ?? '');
+  const stored = draftKey ? readDraft(`retrospective:${draftKey}`) : undefined;
+  const text =
+    (draftKey && drafts[draftKey]) ??
+    (typeof stored === 'string' ? stored : (period?.retrospective?.body ?? ''));
   // Typed or drafted text that differs from what is saved for the shown period.
   const dirty = text !== (period?.retrospective?.body ?? '');
   const thisPeriod = period && today >= period.from && today <= period.to;
@@ -133,7 +150,7 @@ export function Retrospectives({ today }: { today: string }) {
         ...period,
         retrospective: data.retrospective,
       });
-      setDraft(undefined);
+      dropDraft(`${period.kind}:${period.from}`);
       setNotice({ kind: 'status', text: 'Saved' });
     });
   };
@@ -150,7 +167,7 @@ export function Retrospectives({ today }: { today: string }) {
           `/api/retrospectives/${period.kind}/${period.from}/draft`,
           { method: 'POST', body: {}, timeoutMs: 270_000 },
         );
-        setDraft({ key: draftKey, text: result.draft });
+        putDraft(draftKey, result.draft);
         setNotice({ kind: 'status', text: 'Draft ready. Edit it, then save' });
       } catch (failure) {
         setNotice({ kind: 'error', text: (failure as RequestError).message });
@@ -170,7 +187,7 @@ export function Retrospectives({ today }: { today: string }) {
       }
       setWantFocus('retro-heading');
       client.setQueryData(apiKey(periodPath, kind, date), { ...period, retrospective: null });
-      setDraft(undefined);
+      dropDraft(`${period.kind}:${period.from}`);
       setNotice({ kind: 'status', text: 'Deleted' });
     });
 
@@ -270,7 +287,7 @@ export function Retrospectives({ today }: { today: string }) {
                   value={text}
                   onChange={(event) => {
                     setNotice(undefined);
-                    if (draftKey) setDraft({ key: draftKey, text: event.target.value });
+                    if (draftKey) putDraft(draftKey, event.target.value);
                   }}
                 />
               </label>

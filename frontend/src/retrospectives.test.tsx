@@ -191,12 +191,39 @@ describe('retrospectives', () => {
   test('typed text shows the draft indicator until it is saved (#588)', async () => {
     await open();
     await expectHeading('Oct 18 – Oct 24, 2026 Weekly retrospective');
-    expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+    expect(screen.queryByText(/Draft saved on this device/)).toBeNull();
     type('이번 주 회고');
-    expect(screen.getByText(/Draft kept on this page/)).toBeInTheDocument();
+    expect(screen.getByText(/Draft saved on this device/)).toBeInTheDocument();
     submit();
     expect(await writer().findByText(/Last saved/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(/Draft kept on this page/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Draft saved on this device/)).toBeNull());
+  });
+
+  test('each period keeps its own draft, and a reload brings them back (#659)', async () => {
+    await open();
+    await expectHeading('Oct 18 – Oct 24, 2026 Weekly retrospective');
+    type('이번 주 초안');
+    await move('Previous week', 'Oct 11 – Oct 17, 2026 Weekly retrospective');
+    type('지난 주 초안');
+    // Both periods hold their text at once.
+    await move('This week', 'Oct 18 – Oct 24, 2026 Weekly retrospective');
+    expect(field()).toHaveValue('이번 주 초안');
+    // A reload (a fresh render) reads them from the browser.
+    cleanup();
+    await open();
+    await expectHeading('Oct 18 – Oct 24, 2026 Weekly retrospective');
+    expect(field()).toHaveValue('이번 주 초안');
+    await move('Previous week', 'Oct 11 – Oct 17, 2026 Weekly retrospective');
+    expect(field()).toHaveValue('지난 주 초안');
+    // Saving clears that period's stored draft.
+    submit();
+    expect(await writer().findByText(/Last saved/)).toBeInTheDocument();
+    expect(
+      window.localStorage.getItem('study-log:draft:retrospective:weekly:2026-10-11'),
+    ).toBeNull();
+    expect(
+      window.localStorage.getItem('study-log:draft:retrospective:weekly:2026-10-18'),
+    ).not.toBeNull();
   });
 
   test('weeks and months move, and an unsaved draft waits for its period', async () => {

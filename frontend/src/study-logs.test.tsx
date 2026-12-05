@@ -359,18 +359,52 @@ test('quick date chips set the study date (#588)', async () => {
 test('typed text shows the draft indicator, and saving clears it (#588)', async () => {
   await open(serve());
   const indicator = () =>
-    screen.getByText(/Draft kept on this page/, { selector: '[role=status]' });
-  expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+    screen.getByText(/Draft saved on this device/, { selector: '[role=status]' });
+  expect(screen.queryByText(/Draft saved on this device/)).toBeNull();
   // Only the date changing is not unsaved text.
   fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
-  expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+  expect(screen.queryByText(/Draft saved on this device/)).toBeNull();
   fill('Memo', '미적분 3장');
   expect(indicator()).toBeInTheDocument();
   fill('Start', '09:00');
   fill('End', '10:00');
   submit();
   await screen.findByText('Saved');
-  await waitFor(() => expect(screen.queryByText(/Draft kept on this page/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Draft saved on this device/)).toBeNull());
+});
+
+test('an unsaved new entry survives a reload, and saving clears it (#659)', async () => {
+  const api = serve();
+  await open(api);
+  fill('Memo', '미적분 3장');
+  fill('Start', '09:00');
+  fill('End', '10:00');
+  expect(window.localStorage.getItem('study-log:draft:study-log-entry')).toContain('미적분 3장');
+  // A reload is a fresh render: the entry comes back with a note.
+  cleanup();
+  await open(api);
+  expect(field('Memo').value).toBe('미적분 3장');
+  expect(field('Start').value).toBe('09:00');
+  expect(screen.getByText('Restored the entry you did not save')).toBeInTheDocument();
+  submit();
+  await screen.findByText('Saved');
+  await waitFor(() =>
+    expect(window.localStorage.getItem('study-log:draft:study-log-entry')).toBeNull(),
+  );
+});
+
+test('a stored entry of the wrong shape is ignored (#659)', async () => {
+  window.localStorage.setItem('study-log:draft:study-log-entry', JSON.stringify({ memo: 5 }));
+  await open(serve());
+  expect(field('Memo').value).toBe('');
+});
+
+test('editing a log does not store a draft (#659)', async () => {
+  await open(serve([morning]));
+  await edit();
+  fill('Memo', '고친 메모');
+  expect(window.localStorage.getItem('study-log:draft:study-log-entry')).toBeNull();
+  expect(screen.getByText('Changes not saved yet.')).toBeInTheDocument();
 });
 
 test('a rejected save shows the server message and keeps the input', async () => {
