@@ -186,6 +186,7 @@ test('the reader refuses an empty title, a bad reply and a cut-off reply', async
     } catch (error) {
       return (error as LinkError).status;
     }
+    return undefined;
   };
   assert.equal(await status(JSON.stringify({ title: '  ', author: 'a', edition: '' })), 422);
   assert.equal(await status('not json'), 502);
