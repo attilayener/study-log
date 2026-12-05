@@ -26,6 +26,22 @@ const dayMs = 86_400_000;
 export const overdueDays = (dueDate: string, today: string) =>
   Math.max(0, (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / dayMs);
 
+export type ReviewGroup = { key: 'overdue' | 'today' | 'upcoming'; label: string; items: Review[] };
+
+// Splits reviews by due date against `today` (YYYY-MM-DD, compared as text). The order inside a group is kept.
+export function groupReviews(reviews: Review[], today: string): ReviewGroup[] {
+  const groups: ReviewGroup[] = [
+    { key: 'overdue', label: 'Overdue', items: [] },
+    { key: 'today', label: 'Today', items: [] },
+    { key: 'upcoming', label: 'Upcoming', items: [] },
+  ];
+  for (const review of reviews) {
+    const index = review.dueDate < today ? 0 : review.dueDate === today ? 1 : 2;
+    groups[index].items.push(review);
+  }
+  return groups;
+}
+
 // What was studied: the textbook and chapter, or else the date. The memo is Markdown, so it is
 // shown below the title rather than cut into it.
 export function reviewTitle(review: Review) {
