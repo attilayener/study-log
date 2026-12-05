@@ -221,6 +221,27 @@ describe('problem tables by difficulty', () => {
     expect(window.location.search).toBe('?tier=Bronze&status=none');
   });
 
+  test('the Sort by select, for phones, sorts the tables and keeps the sort in the address', async () => {
+    server([row(1), row(2), row(3)]);
+    render(<CodingProblems today={today} />);
+    const bronze = await screen.findByRole('table', { name: 'Bronze problems' });
+    const titles = () =>
+      within(bronze)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent);
+    expect(titles()).toEqual(['Problem 1', 'Problem 2', 'Problem 3']);
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: '-title' } });
+    expect(titles()).toEqual(['Problem 3', 'Problem 2', 'Problem 1']);
+    expect(window.location.search).toBe('?sort=-title');
+    expect(within(bronze).getByRole('columnheader', { name: /Title/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: '' } });
+    expect(titles()).toEqual(['Problem 1', 'Problem 2', 'Problem 3']);
+    expect(window.location.search).toBe('');
+  });
+
   test('the status chips count what they would show and the result count follows the filters', async () => {
     server([row(1, { status: 'solved', problemId: 1 }), row(2), row(3)]);
     render(<CodingProblems today={today} />);

@@ -34,6 +34,14 @@ const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
 // The sortable columns; the sort, the filters and the search live in the address (#592).
 const sortFields = ['no', 'title', 'tier', 'status', 'solved', 'attempts'] as const;
+const sortLabels: Record<(typeof sortFields)[number], string> = {
+  no: 'No.',
+  title: 'Title',
+  tier: 'Tier',
+  status: 'Status',
+  solved: 'Solved on',
+  attempts: 'Attempts',
+};
 const statusRank = (row: TableRow) =>
   row.status === null ? null : statusMarks.findIndex((entry) => entry.result === row.status);
 const sortKey = (row: TableRow, field: string): string | number | null => {
@@ -156,6 +164,20 @@ export function CodingProblemTable({
                 {value}
               </option>
             ))}
+          </NativeSelect>
+        </label>
+        <label className="coding-sort-select">
+          Sort by
+          <NativeSelect value={sortValue} onChange={(event) => setSortValue(event.target.value)}>
+            <option value="">Curriculum order</option>
+            {sortFields.flatMap((field) => [
+              <option key={field} value={field}>
+                {sortLabels[field]}, ascending
+              </option>,
+              <option key={`-${field}`} value={`-${field}`}>
+                {sortLabels[field]}, descending
+              </option>,
+            ])}
           </NativeSelect>
         </label>
         <label>
