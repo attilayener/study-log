@@ -7,7 +7,7 @@ import { NativeSelect } from './components/ui/native-select';
 import { GoalPicker } from './goal-picker';
 import { KeySentences } from './key-sentences';
 import { Memo } from './memo';
-import { DateInput, TimeInput } from './picker-fields';
+import { TimeInput } from './picker-fields';
 import {
   crossesMidnight,
   formatMinutes,
@@ -20,6 +20,10 @@ import {
   studyTypeLabels,
 } from './study-logs-data';
 import type { Textbook } from './textbook';
+import { AutosaveIndicator } from './ui-local/autosave-indicator';
+import { DatePickerWithChips } from './ui-local/date-picker';
+import { StickyActionBar } from './ui-local/sticky-action-bar';
+import { UnsavedChangesGuard } from './ui-local/unsaved-changes';
 import { UnderstandingPicker } from './understanding-picker';
 
 // The most the memo column takes (backend study-logs.ts).
@@ -34,6 +38,7 @@ export function StudyLogFormView({
   chapters,
   busy,
   action,
+  dirty = false,
   onPatch,
   onSubmit,
   onCancel,
@@ -44,6 +49,8 @@ export function StudyLogFormView({
   chapters: { id: number; label: string }[];
   busy: boolean;
   action: string | undefined;
+  // The form holds text that is not saved yet (set by the parent, which knows the saved baseline).
+  dirty?: boolean;
   onPatch: (patch: Partial<StudyLogForm>) => void;
   onSubmit: (event: { preventDefault(): void }) => void;
   onCancel: () => void;
@@ -55,13 +62,12 @@ export function StudyLogFormView({
   const idOf = (value: string) => (value === '' ? null : Number(value));
   return (
     <form className="log-form" onSubmit={onSubmit}>
-      <DateInput
+      <DatePickerWithChips
         text="Study date"
         id="study-log-date"
-        required
         disabled={busy}
         value={form.studyDate}
-        onChange={(event) => onPatch({ studyDate: event.target.value })}
+        onChange={(studyDate) => onPatch({ studyDate })}
       />
       <div className="time-now">
         <TimeInput
@@ -253,7 +259,7 @@ export function StudyLogFormView({
         Study time <strong>{minutes === undefined ? '—' : formatMinutes(minutes)}</strong>
         {crossesMidnight(form.startTime, form.endTime) ? ' (ends the next day)' : ''}
       </p>
-      <div className="actions wide">
+      <StickyActionBar className="wide">
         <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
           {editing ? 'Save changes' : 'Save'}
         </BusyButton>
@@ -262,7 +268,9 @@ export function StudyLogFormView({
             Cancel
           </Button>
         )}
-      </div>
+        <AutosaveIndicator unsaved={dirty} />
+      </StickyActionBar>
+      <UnsavedChangesGuard dirty={dirty} />
     </form>
   );
 }

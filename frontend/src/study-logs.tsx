@@ -34,6 +34,8 @@ export function StudyLogs({
   const [editingId, setEditingId] = useState<number | undefined>(undefined);
   // The unsaved new entry, restored after an edit is saved or cancelled.
   const [draft, setDraft] = useState<StudyLogForm | undefined>(undefined);
+  // The saved log an edit started from, to tell whether the form holds changes not saved yet (#588).
+  const [baseline, setBaseline] = useState<StudyLogForm | undefined>(undefined);
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
   const { busy, action, run } = useActionBusy();
@@ -121,7 +123,7 @@ export function StudyLogs({
     if (editingId === undefined) setDraft(form);
     setEditingId(log.id);
     setNotice(undefined);
-    setForm({
+    const loaded: StudyLogForm = {
       studyDate: log.studyDate,
       startTime: log.startTime,
       endTime: log.endTime,
@@ -133,7 +135,9 @@ export function StudyLogs({
       understanding: log.understanding,
       goalAchieved: log.goalAchieved,
       studyType: log.studyType,
-    });
+    };
+    setBaseline(loaded);
+    setForm(loaded);
     document.getElementById('study-log-date')?.focus?.();
   };
 
@@ -158,6 +162,12 @@ export function StudyLogs({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, loadedLog]);
   const loadFailure = editId !== undefined && !loadedLog ? target.error : null;
+
+  // A new entry is unsaved once anything but its date differs from an empty form; an edit, once it differs from the log.
+  const dirty =
+    editingId === undefined
+      ? JSON.stringify({ ...form, studyDate: '' }) !== JSON.stringify(emptyForm(''))
+      : baseline !== undefined && JSON.stringify(form) !== JSON.stringify(baseline);
 
   // A log that cannot be loaded gets no form: saving it would add a new log under an edit address.
   if (loadFailure) {
@@ -187,6 +197,7 @@ export function StudyLogs({
           chapters={chapters}
           busy={busy}
           action={action}
+          dirty={dirty}
           onPatch={patch}
           onSubmit={(event) => void save(event)}
           onCancel={() => leaveEdit()}
