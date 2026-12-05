@@ -904,3 +904,30 @@ test('a swipe to the left completes the review, a short or vertical one does not
   drag(-120, 5);
   await findToast();
 });
+
+test('a held completion is sent once when the page is hidden or closed (#655)', async () => {
+  const api = server([review()], done(null));
+  render(<Reviews undoMs={60_000} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
+  await findToast();
+  expect(api.sent).toEqual([]);
+
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+  window.dispatchEvent(new Event('pagehide'));
+  hidden.mockRestore();
+  await waitFor(() =>
+    expect(api.sent).toEqual([{ method: 'POST', path: '/api/reviews/1/complete' }]),
+  );
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('a page that stays visible keeps its held completion (#655)', async () => {
+  const api = server([review()], done(null));
+  render(<Reviews undoMs={60_000} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
+  await findToast();
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(api.sent).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+});
