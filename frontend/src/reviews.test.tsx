@@ -931,3 +931,40 @@ test('a page that stays visible keeps its held completion (#655)', async () => {
   expect(api.sent).toEqual([]);
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
 });
+
+test('Ctrl+Z or Cmd+Z undoes a held completion, but not while typing in a field (#656)', async () => {
+  const api = server([review()], done(null));
+  render(<Reviews undoMs={60_000} />);
+  fireEvent.click(await screen.findByRole('button', { name: /Complete review/ }));
+  const toast = await findToast();
+  expect(within(toast).getByText('Ctrl+Z')).toBeInTheDocument();
+  expect(within(toast).getByRole('button', { name: 'Undo' })).toHaveAttribute(
+    'aria-keyshortcuts',
+    'Control+Z Meta+Z',
+  );
+
+  // A text field keeps its own undo.
+  const field = document.createElement('input');
+  document.body.append(field);
+  fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
+  field.remove();
+  expect(screen.getByText('Review completed')).toBeInTheDocument();
+  // Other keys and Shift+Ctrl+Z (redo) do nothing.
+  fireEvent.keyDown(document.body, { key: 'x', ctrlKey: true });
+  fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true });
+  fireEvent.keyDown(document.body, { key: 'z' });
+  expect(screen.getByText('Review completed')).toBeInTheDocument();
+
+  fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
+  expect(screen.queryByText('Review completed')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /Complete review/ })).toHaveLength(1);
+  expect(api.sent).toEqual([]);
+});
+
+test('the shortcut does nothing when no completion is held (#656)', async () => {
+  const api = server([review()], done(null));
+  render(<Reviews undoMs={60_000} />);
+  await screen.findByRole('button', { name: /Complete review/ });
+  fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+  expect(api.sent).toEqual([]);
+});
