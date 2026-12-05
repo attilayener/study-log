@@ -400,3 +400,28 @@ test('chart bars, labels, the busiest bar and the daily average', () => {
     '2',
   ]);
 });
+
+// #648: the cells are drawn only, so the days with a finish are also a list a keyboard can open.
+test('the heatmap lists the days with a finish, newest first, behind a disclosure', async () => {
+  await openStats({ heatmap: twoWeeks });
+  const summary = await screen.findByText('List the 7 days with a finish');
+  const list = document.querySelector<HTMLElement>('[data-finished-days]')!;
+  const items = within(list).getAllByRole('listitem', { hidden: true });
+  expect(items.map((item) => item.textContent)).toEqual([
+    '2026-10-13: 0 chapters · 2 sections',
+    '2026-10-10: 1 chapter · 8 sections',
+    '2026-10-09: 0 chapters · 5 sections',
+    '2026-10-08: 0 chapters · 4 sections',
+    '2026-10-07: 0 chapters · 3 sections',
+    '2026-10-06: 0 chapters · 2 sections',
+    '2026-10-05: 0 chapters · 1 section',
+  ]);
+  // A native details, so Enter and Space on the summary open it.
+  expect(summary.closest('details')).not.toHaveAttribute('open');
+});
+
+test('with no finished day there is no list to open', async () => {
+  await openStats();
+  await screen.findByRole('img');
+  expect(document.querySelector('[data-finished-days]')).toBeNull();
+});
