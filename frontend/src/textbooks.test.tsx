@@ -227,6 +227,41 @@ test('cancelling an edit restores the unsaved new textbook', async () => {
   expect(field('Title')).toBe('작성 중인 교재');
 });
 
+test('cancelling an edit with changes asks first; a clean edit cancels at once (#675)', async () => {
+  serve([linear]);
+  await open();
+  await choose('선형대수와 그 응용');
+  click('Edit textbook: 선형대수와 그 응용', detail());
+  fill('Title', '고친 제목');
+  click('Cancel', formCard());
+  const dialog = await screen.findByRole('dialog', { name: 'Discard your changes?' });
+  click('Keep editing', within(dialog));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(heading()).toBe('Edit the textbook');
+  expect(field('Title')).toBe('고친 제목');
+  click('Cancel', formCard());
+  click('Discard', within(await screen.findByRole('dialog')));
+  await waitFor(() => expect(heading()).toBe('Register a textbook'));
+  // With no change, Cancel leaves without asking.
+  click('Edit textbook: 선형대수와 그 응용', detail());
+  click('Cancel', formCard());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(heading()).toBe('Register a textbook');
+});
+
+test('a typed title is guarded against closing the tab (#675)', async () => {
+  serve([linear]);
+  await open();
+  const unload = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(unload()).toBe(false);
+  fill('Title', '쓰다 만 교재');
+  expect(unload()).toBe(true);
+});
+
 test('deleting needs a second click and can be cancelled', async () => {
   const api = serve([linear]);
   await open();
