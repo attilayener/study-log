@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 
+import { Disclosure } from './components/disclosure/disclosure';
 import { LoadingRegion } from './components/load-state/load-state';
 import {
   type FinishedDay,
@@ -120,6 +121,24 @@ export function Heatmap() {
               </li>
             ))}
           </ul>
+          {/* The cells are drawn only; this list gives each day's count to a keyboard and a screen reader (#648). */}
+          {studied.length > 0 && (
+            <Disclosure
+              className="mt-3"
+              summary={`List the ${plural(studied.length, 'day')} with a finish`}
+            >
+              <ul
+                className="m-0 max-h-64 list-none overflow-y-auto px-4 pb-3 text-body-sm"
+                data-finished-days
+              >
+                {[...studied].reverse().map((day) => (
+                  <li key={day.date}>
+                    {day.date}: {finishedLabel(day)}
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
         </>
       )}
     </section>
