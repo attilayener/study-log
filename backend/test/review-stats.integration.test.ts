@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 import { datePlusDays } from '../src/dates.js';
+import { operations } from '../src/openapi.js';
 import { holdExactTotalsLock, withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -35,6 +37,7 @@ test('review statistics follow the original due dates', { skip: !url }, async (t
     async (call) => {
       const stats = async (period: string) => {
         const { status, data } = await call(`/api/stats/reviews?period=${period}`);
+        expectResponse(operations, 'GET /api/stats/reviews', { status, data });
         assert.equal(status, 200);
         return data;
       };

@@ -471,6 +471,20 @@ const previewRegion = () => screen.getByRole('region', { name: 'Contents preview
 const saveButton = () => pasteForm()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 const openPaste = () => fireEvent.click(screen.getByRole('button', { name: 'Paste contents' }));
 
+test('pasted contents are guarded against closing the tab (#675)', async () => {
+  serve(outline);
+  await openBook();
+  openPaste();
+  const unload = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(unload()).toBe(false);
+  fill('Contents text', '3 고유값');
+  expect(unload()).toBe(true);
+});
+
 test('a pasted table of contents is previewed as a tree and saved at once (#23)', async () => {
   const api = serve(outline);
   await openBook();

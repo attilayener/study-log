@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -29,6 +31,7 @@ test(
         method: 'POST',
         body: { title: `  ${prefix} 선형대수학  `, author: 'Gilbert Strang', edition: '5판' },
       });
+      expectResponse(operations, 'POST /api/textbooks', created);
       assert.equal(created.status, 201);
       const book = created.data.textbook as Textbook;
       assert.deepEqual(
@@ -45,7 +48,9 @@ test(
       assert.equal(minimalBook.author, '');
       assert.equal(minimalBook.edition, '');
 
-      const listed = (await call('/api/textbooks')).data.textbooks as Textbook[];
+      const listAnswer = await call('/api/textbooks');
+      expectResponse(operations, 'GET /api/textbooks', listAnswer);
+      const listed = listAnswer.data.textbooks as Textbook[];
       assert.deepEqual(
         listed.filter((item) => item.title.startsWith(prefix)).map((item) => item.title),
         [`${prefix} 미적분학`, `${prefix} 선형대수학`],
@@ -56,12 +61,19 @@ test(
         method: 'PUT',
         body: { title: `${prefix} 선형대수학`, author: 'Strang', edition: '6판' },
       });
+      expectResponse(operations, 'PUT /api/textbooks/:id', updated);
       assert.equal(updated.status, 200);
-      const fetched = (await call(`/api/textbooks/${book.id}`)).data.textbook as Textbook;
+      const fetchedAnswer = await call(`/api/textbooks/${book.id}`);
+      expectResponse(operations, 'GET /api/textbooks/:id', fetchedAnswer);
+      const fetched = fetchedAnswer.data.textbook as Textbook;
       assert.equal(fetched.edition, '6판');
 
-      assert.equal((await call(`/api/textbooks/${book.id}`, { method: 'DELETE' })).status, 204);
-      assert.equal((await call(`/api/textbooks/${book.id}`)).status, 404);
+      const deleted = await call(`/api/textbooks/${book.id}`, { method: 'DELETE' });
+      expectResponse(operations, 'DELETE /api/textbooks/:id', deleted);
+      assert.equal(deleted.status, 204);
+      const gone = await call(`/api/textbooks/${book.id}`);
+      expectResponse(operations, 'GET /api/textbooks/:id', gone);
+      assert.equal(gone.status, 404);
     });
   },
 );

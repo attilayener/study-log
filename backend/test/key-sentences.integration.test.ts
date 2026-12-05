@@ -9,7 +9,9 @@ import {
   type KeySentenceSource,
   maxPastedChars,
 } from '../src/key-sentences.js';
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const app = { 'x-requested-with': 'study-log' };
@@ -86,6 +88,11 @@ test(
         // Pasted text: the finder gets the text and the section name, and nothing is saved.
         const before = (await pool.query('SELECT count(*)::int AS n FROM audit_log')).rows[0].n;
         const text = await read(pasted(' A vector space is a set. '));
+        expectResponse(
+          operations,
+          'POST /api/textbooks/:textbookId/contents/:contentId/key-sentences',
+          text,
+        );
         assert.equal(text.status, 200);
         assert.deepEqual(text.data, {
           sentences: [{ kind: 'definition', text: 'A vector space is a set.' }],

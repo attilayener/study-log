@@ -3,6 +3,7 @@ import { Button } from './components/ui/button';
 import { FileField } from './file-field';
 import { contentLabel } from './textbook';
 import { type TocEntry, tocLimits, type TocTree, tocTree } from './toc';
+import { UnsavedChangesGuard } from './ui-local/unsaved-changes';
 
 const renderPreview = (nodes: TocTree[]) => (
   <ul className="content-tree">
@@ -99,6 +100,8 @@ export function ContentsPasteForm({
           Cancel
         </Button>
       </div>
+      {/* Pasted contents are lost on leaving, so ask first (#675). */}
+      <UnsavedChangesGuard dirty={text.trim() !== ''} />
     </form>
   );
 }

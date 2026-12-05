@@ -3,8 +3,10 @@ import { test } from 'node:test';
 
 import type { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { serviceDate } from '../src/standard/http.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const pool = (query: () => Promise<unknown>) => ({ query }) as unknown as Pool;
 
@@ -13,6 +15,7 @@ test('health reports the service and the injected service date when the DB answe
     pool(async () => ({ rows: [] })),
     async (call) => {
       const { status, data } = await call('/api/health');
+      expectResponse(operations, 'GET /api/health', { status, data });
       assert.equal(status, 200);
       assert.deepEqual(data, { ok: true, service: 'study-log', today: '2026-10-19' });
     },
@@ -30,6 +33,7 @@ test('a DB failure becomes an English 500 without leaking the error', async () =
       }),
       async (call) => {
         const { status, data } = await call('/api/health');
+        expectResponse(operations, 'GET /api/health', { status, data });
         assert.equal(status, 500);
         assert.deepEqual(data, { error: 'Server error' });
       },

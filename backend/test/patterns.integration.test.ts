@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -45,8 +47,9 @@ test(
       await add('2103-03-07', '09:00', '12:00', 'planned'); // not studied
       await add('2103-04-01', '09:00', '10:00'); // outside the asked range
 
-      const pattern = (await call('/api/stats/patterns?from=2103-03-01&to=2103-03-31'))
-        .data as Pattern;
+      const answer = await call('/api/stats/patterns?from=2103-03-01&to=2103-03-31');
+      expectResponse(operations, 'GET /api/stats/patterns', answer);
+      const pattern = answer.data as Pattern;
       assert.deepEqual(
         [pattern.from, pattern.to, pattern.totalMinutes],
         ['2103-03-01', '2103-03-31', 225],

@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -78,6 +80,7 @@ test(
           const answer = await call(
             `/api/stats/finished-contents?period=month&textbookId=${textbookId}`,
           );
+          expectResponse(operations, 'GET /api/stats/finished-contents', answer);
           assert.equal(answer.status, 200, JSON.stringify(answer.data));
           return answer.data as unknown as Finished;
         };
@@ -174,6 +177,7 @@ test(
           )[0];
           assert.deepEqual([row.completedSections, row.totalSections], [2, 2]);
           const days = await call('/api/stats/finished-days?from=8060-03-01&to=8060-03-10');
+          expectResponse(operations, 'GET /api/stats/finished-days', days);
           assert.equal(days.status, 200, JSON.stringify(days.data));
           const daily = days.data.daily as { date: string; chapters: number; sections: number }[];
           assert.equal(daily.length, 10);
