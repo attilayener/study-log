@@ -68,3 +68,16 @@ export function StudyGoal() {
     </section>
   );
 }
+
+// The streak alone, for the top of the Study log page (#591). It shares the goal card's cached answer and
+// stays out of the way: nothing shows while it loads or if it cannot be loaded.
+export function StudyStreak() {
+  const query = useApiQuery<Goal>(apiKey(goalPath), goalPath, { staleTime: 0 });
+  const goal = query.data;
+  if (!goal) return null;
+  return (
+    <div className="mb-3" data-study-streak>
+      <Streak days={goal.streakDays} best={goal.bestStreakDays} />
+    </div>
+  );
+}

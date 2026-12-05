@@ -42,6 +42,8 @@ describe('study logs', () => {
     let logs = start;
     return fakeApi(({ method, path, body }) => {
       if (path.startsWith('/api/textbooks')) return { body: { textbooks: [] } };
+      // The streak on the page reads the goal; the shared background answer serves it, not the save below.
+      if (path === '/api/stats/goal') return undefined;
       if (path.startsWith('/api/study-logs/calendar')) {
         const month = new URL(path, 'http://test').searchParams.get('month');
         return { body: { month, days: [{ date: `${month}-01`, minutes: 0, logs: 0 }] } };

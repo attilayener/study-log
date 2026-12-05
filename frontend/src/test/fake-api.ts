@@ -69,6 +69,7 @@ const backgroundAnswers: Record<string, Answer> = {
       studiedMinutes: 0,
       achievementRate: 0,
       streakDays: 0,
+      bestStreakDays: 0,
       studiedToday: false,
     },
   },
