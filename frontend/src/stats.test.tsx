@@ -326,12 +326,15 @@ test('heatmap levels, weeks and month labels', () => {
 test('the chart shows the period by day, with a sentence naming the busiest day', async () => {
   await openStats({ series });
   await chart().findByRole('table');
-  expect(bars()).toEqual(['10/19:0', '10/20:2', '10/21:3', '10/22:1']);
+  expect(bars()).toEqual(['10/19:0:0', '10/20:1:1', '10/21:2:1', '10/22:0:1']);
   expect(
     chart().getByText(/Most finished in a day of 4 days: 10\/21 \(2 chapters · 1 section\)/),
   ).toBeVisible();
   // The chart is a captioned figure whose values are also a table.
   expect(chart().getByRole('figure', { name: 'Finished per bar' })).toBeInTheDocument();
+  // Chapters and sections are separate columns of the table.
+  expect(chart().getByRole('columnheader', { name: 'Chapters' })).toBeInTheDocument();
+  expect(chart().getByRole('columnheader', { name: 'Sections' })).toBeInTheDocument();
 });
 
 test('the chart switches between days, weeks and months and remembers it per period', async () => {
@@ -346,11 +349,11 @@ test('the chart switches between days, weeks and months and remembers it per per
   expect(unitPressed()).toEqual(['Day']);
   unit('Week');
   expect(unitPressed()).toEqual(['Week']);
-  expect(bars()).toEqual(['10/11~:3', '10/18~:7']);
+  expect(bars()).toEqual(['10/11~:1:2', '10/18~:3:4']);
   expect(chart().getByText(/Most finished in a week of 2 weeks: 10\/18~/)).toBeVisible();
   unit('Month');
   // A single bar still draws and is named.
-  expect(bars()).toEqual(['26.10:10']);
+  expect(bars()).toEqual(['26.10:4:6']);
   expect(
     chart().getByText(/Most finished in a month of 1 month: 26\.10 \(4 chapters · 6 sections\)/),
   ).toBeVisible();
