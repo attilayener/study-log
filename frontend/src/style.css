@@ -547,10 +547,16 @@
 .data-table-sort {
   @apply h-auto min-h-0 px-0 py-0 font-medium text-muted-foreground;
 }
+.coding-sort-select {
+  @apply hidden;
+}
 .coding-open td {
   @apply bg-muted/30;
 }
 @media (max-width: 640px) {
+  .coding-sort-select {
+    @apply flex;
+  }
   .coding-table,
   .coding-table tbody {
     @apply block;
