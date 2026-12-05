@@ -8,6 +8,7 @@ import type { RequestError } from './lib/api';
 import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
 import { useRefreshDueReviews } from './review-keys';
+import { StudyStreak } from './study-goal';
 import { StudyLogFormView } from './study-log-form';
 import { useRefreshStudyLogs } from './study-log-keys';
 import { emptyForm, type StudyLog, type StudyLogForm } from './study-logs-data';
@@ -191,6 +192,7 @@ export function StudyLogs({
 
   return (
     <div className="study-logs">
+      <StudyStreak />
       <section className="card">
         <h2>{editingId === undefined ? 'Add a study log' : 'Edit the study log'}</h2>
         <StudyLogFormView

@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
-import { StudyGoal } from './study-goal';
+import { StudyGoal, StudyStreak } from './study-goal';
 import { fakeApi } from './test/fake-api';
 import { render } from './test/render';
 
@@ -72,4 +72,18 @@ test('a reached goal shows the stamp and the badge; an open one does not', async
   render(<StudyGoal />);
   await screen.findByRole('progressbar');
   expect(document.querySelector('[data-goal-reached]')).toBeNull();
+});
+
+test('the Study log page streak shows the current and best streak, and nothing while it loads or fails', async () => {
+  server({ streakDays: 5, bestStreakDays: 9 });
+  render(<StudyStreak />);
+  expect(await screen.findByText('5 days')).toBeInTheDocument();
+  expect(screen.getByText(/Best: 9 days/)).toBeInTheDocument();
+  cleanup();
+  fakeApi(({ path }) =>
+    path === '/api/stats/goal' ? { status: 500, body: { error: 'Server error' } } : undefined,
+  );
+  const { container } = render(<StudyStreak />);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(container.querySelector('[data-study-streak]')).toBeNull();
 });

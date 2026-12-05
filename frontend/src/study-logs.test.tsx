@@ -850,3 +850,26 @@ test('a double submit in the same tick saves the log once', async () => {
   expect(methods(api, 'POST')).toHaveLength(1);
   expect(api.logs).toHaveLength(1);
 });
+
+test('the Study log page shows the study streak above the form', async () => {
+  fakeApi(({ path }) =>
+    path === '/api/textbooks'
+      ? { body: { textbooks: [] } }
+      : path === '/api/stats/goal'
+        ? {
+            body: {
+              date: today,
+              goalMinutes: 120,
+              studiedMinutes: 0,
+              achievementRate: 0,
+              streakDays: 4,
+              bestStreakDays: 7,
+              studiedToday: false,
+            },
+          }
+        : undefined,
+  );
+  render(<StudyLogs today={today} />);
+  expect(await screen.findByText('4 days')).toBeInTheDocument();
+  expect(screen.getByText(/Best: 7 days/)).toBeInTheDocument();
+});
