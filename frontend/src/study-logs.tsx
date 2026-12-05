@@ -4,6 +4,7 @@ import { Button } from './components/ui/button';
 import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Notice } from './components/ui/notice';
 import { useCreateKey } from './create-key';
+import { clearDraft, readDraft, writeDraft } from './draft-storage';
 import type { RequestError } from './lib/api';
 import { noticeOf } from './lib/notice-of';
 import { apiKey, useApiMutation, useApiQuery } from './lib/query';
@@ -14,6 +15,31 @@ import { useRefreshStudyLogs } from './study-log-keys';
 import { emptyForm, type StudyLog, type StudyLogForm } from './study-logs-data';
 import { type ContentNode, contentOptions, type Textbook } from './textbook';
 import { useActionBusy } from './use-action-busy';
+
+const entryDraft = 'study-log-entry';
+
+// The stored new entry, kept only when every field has the right type, so a stale or edited value cannot break the screen.
+function readStoredEntry(today: string): StudyLogForm | undefined {
+  const value = readDraft(entryDraft);
+  if (typeof value !== 'object' || value === null) return undefined;
+  const v = value as Record<string, unknown>;
+  const text = (key: string) => typeof v[key] === 'string';
+  const orNumber = (key: string) => v[key] === null || typeof v[key] === 'number';
+  const ok =
+    text('studyDate') &&
+    text('startTime') &&
+    text('endTime') &&
+    text('memo') &&
+    text('status') &&
+    text('studyType') &&
+    orNumber('textbookId') &&
+    orNumber('contentId') &&
+    orNumber('understanding') &&
+    (v.goalAchieved === null || typeof v.goalAchieved === 'boolean') &&
+    Array.isArray(v.finishedContentIds) &&
+    v.finishedContentIds.every((id) => typeof id === 'number');
+  return ok ? { ...emptyForm(today), ...(v as unknown as StudyLogForm) } : undefined;
+}
 
 type Notice = { kind: 'status' | 'alert'; text: string } | undefined;
 
@@ -32,7 +58,9 @@ export function StudyLogs({
   onEditEnd?: (saved?: string) => void;
 }) {
   const refreshDue = useRefreshDueReviews();
-  const [form, setForm] = useState<StudyLogForm>(() => emptyForm(today));
+  // A new entry that was typed but not saved before a reload or a closed tab (#659).
+  const [restored] = useState(() => readStoredEntry(today));
+  const [form, setForm] = useState<StudyLogForm>(() => restored ?? emptyForm(today));
   const [editingId, setEditingId] = useState<number | undefined>(undefined);
   // The unsaved new entry, restored after an edit is saved or cancelled.
   const [draft, setDraft] = useState<StudyLogForm | undefined>(undefined);
@@ -40,7 +68,9 @@ export function StudyLogs({
   // Cancel on an edit with unsaved changes asks first (#661).
   const [discarding, setDiscarding] = useState(false);
   const [baseline, setBaseline] = useState<StudyLogForm | undefined>(undefined);
-  const [notice, setNotice] = useState<Notice>(undefined);
+  const [notice, setNotice] = useState<Notice>(() =>
+    restored ? { kind: 'status', text: 'Restored the entry you did not save' } : undefined,
+  );
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
   const { busy, action, run } = useActionBusy();
 
@@ -172,6 +202,13 @@ export function StudyLogs({
     editingId === undefined
       ? JSON.stringify({ ...form, studyDate: '' }) !== JSON.stringify(emptyForm(''))
       : baseline !== undefined && JSON.stringify(form) !== JSON.stringify(baseline);
+
+  // The new entry is kept in this browser while it holds unsaved text; an edit is not (it starts from the saved log).
+  useEffect(() => {
+    if (editingId !== undefined) return;
+    if (dirty) writeDraft(entryDraft, form);
+    else clearDraft(entryDraft);
+  }, [dirty, form, editingId]);
 
   // A log that cannot be loaded gets no form: saving it would add a new log under an edit address.
   if (loadFailure) {
