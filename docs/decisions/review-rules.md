@@ -34,6 +34,7 @@ Detailed rules:
 - A study date is accepted up to 9999-12-31, so if a due date would go past that, set it to 9999-12-31. The due date can then equal the base date.
 - The next round is created when the previous round is completed. Do not create all five rounds in advance. So #42 creates only round 1, and rounds 2 and later are created by the completion handling in #43.
 - Completing a round is not undone. If you completed one by mistake, fix the date of the next round with the manual adjustment in #45.
+- The Reviews screen holds a completion back for about 6 seconds behind an Undo toast (#589). Undo cancels it before anything is sent, so this rule still holds: once the completion is sent to the server it is not undone. Leaving the page or changing another review sends it at once.
 - The study date is the date of the study record. If you complete a record from a few days ago later, round 1 can show up right away as an overdue review.
 - A round that is not completed stays in the list even after its date passes.
 - When you complete round 5, the reviews for that record are finished.
