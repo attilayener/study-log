@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import React from 'react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import {
   busiestFinished,
@@ -14,51 +13,6 @@ import { heatWeeks, monthLabel } from './study-stats';
 import { type Api, fakeApi } from './test/fake-api';
 import { finishedStats } from './test/finished';
 import { render } from './test/render';
-
-// Recharts draws nothing without a real layout, so a stand-in writes what it was given into the
-// page: each bar's label and values, the bar's data key and the tooltip's formatted text. The
-// first import fails, as a failed download of the chart file does.
-const chartDownload = vi.hoisted(() => ({ fails: true }));
-vi.mock('recharts', () => {
-  if (chartDownload.fails) {
-    chartDownload.fails = false;
-    throw new Error('Failed to fetch dynamically imported module');
-  }
-  type Row = { label: string; chapters: number; sections: number; total: number };
-  const Part = () => null;
-  const Group = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
-  const BarChart = ({
-    data,
-    children,
-    accessibilityLayer,
-  }: {
-    data: Row[];
-    children?: React.ReactNode;
-    accessibilityLayer?: boolean;
-  }) => {
-    return (
-      <div data-testid="bar-chart" data-accessibility-layer={String(accessibilityLayer)}>
-        {data.map((row) => (
-          <span key={row.label} data-testid="bar">
-            {`${row.label}:${row.chapters}:${row.sections}`}
-          </span>
-        ))}
-        {children}
-      </div>
-    );
-  };
-  return {
-    ResponsiveContainer: Group,
-    BarChart,
-    CartesianGrid: Part,
-    XAxis: ({ fontSize }: { fontSize?: number }) => <span data-testid="axis-font">{fontSize}</span>,
-    YAxis: ({ fontSize }: { fontSize?: number }) => <span data-testid="axis-font">{fontSize}</span>,
-    Tooltip: Part,
-    Bar: ({ dataKey, stackId }: { dataKey: string; stackId?: string }) => (
-      <span data-testid="bar-key">{`${dataKey}:${stackId}`}</span>
-    ),
-  };
-});
 
 const statsFor = (period: string, chapters: number) =>
   finishedStats({
@@ -171,11 +125,16 @@ async function openStats(options?: Options) {
 // The finished-trend chart's card; the review chart's card has the same class.
 const chart = () =>
   within(document.querySelector<HTMLElement>('section[aria-labelledby="finished-chart-heading"]')!);
-// The stand-in chart writes each bar as "label:chapters:sections".
+// Each bar is a row "label:total" of the chart's table.
 const bars = () =>
   chart()
-    .queryAllByTestId('bar')
-    .map((b) => b.textContent);
+    .queryAllByRole('row')
+    .slice(1)
+    .map((row) =>
+      Array.from(row.querySelectorAll('th,td'))
+        .map((c) => c.textContent)
+        .join(':'),
+    );
 
 // The chapters and sections finished on each day of the chart (#481).
 const series = {
@@ -191,16 +150,6 @@ const series = {
   ],
   monthly: [{ month: '2026-10', chapters: 4, sections: 6 }],
 };
-
-// A chart that fails to load says so; it runs first because the failed import is the first one.
-test('a chart that fails to load says so and keeps the summary sentence', async () => {
-  // Recharts comes from a separate file; a failed download rejects the dynamic import.
-  server({ series });
-  render(<Stats />);
-  await screen.findByRole('heading', { name: 'Finished trend' });
-  expect(await chart().findByText(/Could not load the chart:/)).toBeVisible();
-  expect(chart().getByText(/Most finished in a day of 4 days: 10\/21/)).toBeVisible();
-});
 
 test('the dashboard opens on this week with the four metric cards', async () => {
   const api = await openStats();
@@ -376,27 +325,18 @@ test('heatmap levels, weeks and month labels', () => {
 
 test('the chart shows the period by day, with a sentence naming the busiest day', async () => {
   await openStats({ series });
-  await chart().findAllByTestId('bar');
-  expect(bars()).toEqual(['10/19:0:0', '10/20:1:1', '10/21:2:1', '10/22:0:1']);
+  await chart().findByRole('table');
+  expect(bars()).toEqual(['10/19:0', '10/20:2', '10/21:3', '10/22:1']);
   expect(
     chart().getByText(/Most finished in a day of 4 days: 10\/21 \(2 chapters · 1 section\)/),
   ).toBeVisible();
-  // The chart sits in an aria-hidden wrapper, so its own keyboard layer must be off (#404).
-  expect(chart().getByTestId('bar-chart')).toHaveAttribute('data-accessibility-layer', 'false');
-  // Axis labels are at least 13px (#406).
-  for (const axis of chart().getAllByTestId('axis-font'))
-    expect(Number(axis.textContent)).toBeGreaterThanOrEqual(13);
-  // Chapters and sections stack in one bar.
-  expect(
-    chart()
-      .getAllByTestId('bar-key')
-      .map((key) => key.textContent),
-  ).toEqual(['chapters:finished', 'sections:finished']);
+  // The chart is a captioned figure whose values are also a table.
+  expect(chart().getByRole('figure', { name: 'Finished per bar' })).toBeInTheDocument();
 });
 
 test('the chart switches between days, weeks and months and remembers it per period', async () => {
   await openStats({ series });
-  await chart().findAllByTestId('bar');
+  await chart().findByRole('table');
   const unitPressed = () =>
     chart()
       .getAllByRole('button')
@@ -406,11 +346,11 @@ test('the chart switches between days, weeks and months and remembers it per per
   expect(unitPressed()).toEqual(['Day']);
   unit('Week');
   expect(unitPressed()).toEqual(['Week']);
-  expect(bars()).toEqual(['10/11~:1:2', '10/18~:3:4']);
+  expect(bars()).toEqual(['10/11~:3', '10/18~:7']);
   expect(chart().getByText(/Most finished in a week of 2 weeks: 10\/18~/)).toBeVisible();
   unit('Month');
   // A single bar still draws and is named.
-  expect(bars()).toEqual(['26.10:4:6']);
+  expect(bars()).toEqual(['26.10:10']);
   expect(
     chart().getByText(/Most finished in a month of 1 month: 26\.10 \(4 chapters · 6 sections\)/),
   ).toBeVisible();
@@ -424,7 +364,7 @@ test('the chart switches between days, weeks and months and remembers it per per
 test('a period without a finished entry says so instead of an empty chart', async () => {
   await openStats();
   expect(chart().getByText(/No chapters or sections were finished in this period/)).toBeVisible();
-  expect(chart().queryByTestId('bar-chart')).toBeNull();
+  expect(chart().queryByRole('figure')).toBeNull();
   cleanup();
   await openStats({
     series: { daily: [{ date: '2026-10-19', chapters: 0, sections: 0 }], weekly: [], monthly: [] },

@@ -1,51 +1,13 @@
 import React from 'react';
 
+import { BarChart, ChartBoundary } from './components/chart/chart';
 import { LoadingRegion } from './components/load-state/load-state';
 import { apiKey, useApiQuery } from './lib/query';
 import { periodLabels, reviewBars, type ReviewStats, type StatPeriod } from './study-stats';
-import { useRecharts } from './use-recharts';
+import { BulletChart } from './ui-local/bullet-chart';
 
-// A component of its own so the chart library is loaded only once there is something to draw.
-function ReviewBars({ stats }: { stats: ReviewStats }) {
-  const { charts: R, chartError } = useRecharts();
-  if (chartError)
-    return (
-      <p role="alert" className="error">
-        Could not load the chart: {chartError}
-      </p>
-    );
-  if (!R) return <LoadingRegion label="Loading the chart" shape="card" />;
-  return (
-    <div
-      className="min-w-0 text-primary [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
-      aria-hidden="true"
-    >
-      <R.ResponsiveContainer width="100%" height={200}>
-        <R.BarChart
-          accessibilityLayer={false}
-          data={reviewBars(stats)}
-          margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
-        >
-          <R.CartesianGrid vertical={false} stroke="var(--border)" />
-          {/* Every label, since the counts are read from them. */}
-          <R.XAxis dataKey="label" interval={0} tickLine={false} fontSize={13} />
-          <R.YAxis hide allowDecimals={false} />
-          <R.Tooltip
-            cursor={{ fill: 'var(--muted)' }}
-            formatter={(value) => [`${String(value)}`, 'Reviews']}
-          />
-          <R.Bar
-            dataKey="count"
-            fill="currentColor"
-            radius={[3, 3, 0, 0]}
-            maxBarSize={56}
-            isAnimationActive={false}
-          />
-        </R.BarChart>
-      </R.ResponsiveContainer>
-    </div>
-  );
-}
+// The share of scheduled reviews that should be done; the bullet chart marks it as the target.
+export const reviewTarget = 80;
 
 // How well reviews were kept in the picked period (#52), from GET /api/stats/reviews (#46): the
 // completion rate as a headline, and the scheduled, completed and late rounds as bars. A sentence
@@ -58,6 +20,9 @@ export function ReviewRateChart({ period }: { period: StatPeriod }) {
   );
   const stats = query.data;
   const error = query.error?.message;
+  const bars = stats
+    ? reviewBars(stats).map((bar) => ({ label: bar.label, value: bar.count }))
+    : [];
 
   return (
     <section className="card grid min-w-0 gap-3" aria-labelledby="review-chart-heading">
@@ -79,7 +44,14 @@ export function ReviewRateChart({ period }: { period: StatPeriod }) {
             {periodLabels[period]}: {stats.completed} of {stats.scheduled} scheduled reviews
             completed, {stats.delayed} delayed.
           </p>
-          <ReviewBars stats={stats} />
+          <BulletChart
+            label="Completion against target"
+            value={stats.completionRate}
+            target={reviewTarget}
+          />
+          <ChartBoundary title="Reviews by state" data={bars} valueLabel="Reviews">
+            <BarChart title="Reviews by state" valueLabel="Reviews" data={bars} />
+          </ChartBoundary>
         </>
       )}
     </section>
