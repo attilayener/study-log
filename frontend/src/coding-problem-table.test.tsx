@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 
 import { type TableRow, tierGroupOf } from './coding';
 import { CodingProblems } from './coding-problems';
@@ -43,6 +43,8 @@ function server(problems: TableRow[], notes: unknown[] = []) {
     return undefined;
   });
 }
+
+beforeEach(() => window.history.replaceState(null, '', '/coding'));
 
 describe('problem tables by difficulty', () => {
   test('a level belongs to one tier table', () => {
@@ -174,21 +176,60 @@ describe('problem tables by difficulty', () => {
 
     fireEvent.change(screen.getByLabelText('Stage'), { target: { value: 'Stage 2' } });
     expect(shown()).toEqual(['Problem 3', 'Problem 4']);
-    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Math' } });
+    const chip = (group: string, name: RegExp) =>
+      within(screen.getByRole('group', { name: group })).getByRole('button', { name });
+    fireEvent.click(chip('Tag', /^Math/));
     expect(shown()).toEqual(['Problem 3']);
+    fireEvent.click(chip('Tag', /^Math/));
     fireEvent.change(screen.getByLabelText('Stage'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'none' } });
+    fireEvent.click(chip('Status', /^Not tried/));
     expect(shown()).toEqual(['Problem 4']);
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'partial' } });
+    fireEvent.click(chip('Status', /^△/));
     expect(shown()).toEqual(['Problem 2']);
-    fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } });
+    fireEvent.click(chip('Status', /^△/));
+    expect(chip('Status', /^△/).getAttribute('aria-pressed')).toBe('false');
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: '1003' } });
     expect(shown()).toEqual(['Problem 3']);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'problem 1' } });
     expect(shown()).toEqual(['Problem 1']);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'nothing' } });
     expect(await screen.findByText('No problem matches')).toBeTruthy();
+    // One tap clears the filters and the address.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(shown()).toHaveLength(4);
+    expect(window.location.search).toBe('');
+  });
+
+  test('filters and sort live in the address and are read back after a reload', async () => {
+    window.history.replaceState(null, '', '/coding?tier=Bronze&status=none&sort=-title');
+    server([row(1, { status: 'solved', problemId: 1 }), row(2), row(3), row(4, { level: 12 })]);
+    render(<CodingProblems today={today} />);
+    const bronze = await screen.findByRole('table', { name: 'Bronze problems' });
+    const titles = () =>
+      within(bronze)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent);
+    expect(titles()).toEqual(['Problem 3', 'Problem 2']);
+    expect(screen.queryByRole('table', { name: 'Gold problems' })).toBeNull();
+    expect(within(bronze).getByRole('columnheader', { name: /Title/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    // Clicking the sorted column again returns to the curriculum order and drops the parameter.
+    fireEvent.click(within(bronze).getByRole('button', { name: /Title/ }));
+    expect(titles()).toEqual(['Problem 2', 'Problem 3']);
+    expect(window.location.search).toBe('?tier=Bronze&status=none');
+  });
+
+  test('the status chips count what they would show and the result count follows the filters', async () => {
+    server([row(1, { status: 'solved', problemId: 1 }), row(2), row(3)]);
+    render(<CodingProblems today={today} />);
+    await screen.findByRole('table', { name: 'Bronze problems' });
+    expect(screen.getByText('3 problems')).toBeTruthy();
+    const status = within(screen.getByRole('group', { name: 'Status' }));
+    expect(status.getByRole('button', { name: /^Not tried/ }).textContent).toContain('2');
+    fireEvent.click(status.getByRole('button', { name: /^Not tried/ }));
+    expect(screen.getByText('2 of 3 problems')).toBeTruthy();
   });
 
   test('an open row of a problem not in the log says there are no attempts yet', async () => {
