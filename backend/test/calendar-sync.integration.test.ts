@@ -5,7 +5,9 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 import type { CalendarEvent, GoogleCalendarClient } from '../src/google-calendar.js';
+import { operations } from '../src/openapi.js';
 import { isolatedPool, withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const key = randomBytes(32);
@@ -80,7 +82,9 @@ test(
     await withApi(
       pool,
       async (call) => {
-        assert.deepEqual((await call('/api/calendar-sync/status')).data, {
+        const firstStatus = await call('/api/calendar-sync/status');
+        expectResponse(operations, 'GET /api/calendar-sync/status', firstStatus);
+        assert.deepEqual(firstStatus.data, {
           configured: true,
           connected: false,
           calendarName: 'Study log',
@@ -89,10 +93,13 @@ test(
           lastError: null,
           events: 0,
         });
-        assert.equal((await call('/api/calendar-sync/sync', { method: 'POST' })).status, 409);
+        const notConnected = await call('/api/calendar-sync/sync', { method: 'POST' });
+        expectResponse(operations, 'POST /api/calendar-sync/sync', notConnected);
+        assert.equal(notConnected.status, 409);
 
         // Sign-in: the address carries a state this server signed; the callback checks it.
         const connect = await call('/api/calendar-sync/connect', { method: 'POST' });
+        expectResponse(operations, 'POST /api/calendar-sync/connect', connect);
         const state = new URL(String(connect.data.url)).searchParams.get('state')!;
         await call('/api/calendar-sync/callback?code=bad&state=nonsense');
         assert.equal(
@@ -142,6 +149,7 @@ test(
 
         const synced = await call('/api/calendar-sync/sync', { method: 'POST' });
         assert.equal(synced.status, 200);
+        expectResponse(operations, 'POST /api/calendar-sync/sync', synced);
         // The study log has no textbook, so the review is named after its date; no memo text is sent.
         assert.deepEqual(
           google.mine().map(({ summary, date }) => [summary, date]),
@@ -173,7 +181,9 @@ test(
           google.mine().map((event) => event.date),
           ['7003-01-09'],
         );
-        const status = (await call('/api/calendar-sync/status')).data;
+        const connectedStatus = await call('/api/calendar-sync/status');
+        expectResponse(operations, 'GET /api/calendar-sync/status', connectedStatus);
+        const status = connectedStatus.data;
         assert.equal(status.connected, true);
         assert.equal(status.lastError, null);
         assert.ok(status.lastSyncedAt);
@@ -233,7 +243,9 @@ test(
         assert.equal((await pool.query('SELECT 1 FROM calendar_connection')).rowCount, 0);
         assert.equal((await pool.query('SELECT 1 FROM calendar_events')).rowCount, 0);
         assert.equal((await call('/api/calendar-sync/sync', { method: 'POST' })).status, 409);
-        assert.equal((await call('/api/calendar-sync', { method: 'DELETE' })).status, 404);
+        const gone = await call('/api/calendar-sync', { method: 'DELETE' });
+        expectResponse(operations, 'DELETE /api/calendar-sync', gone);
+        assert.equal(gone.status, 404);
       },
       options as never,
     );
@@ -252,6 +264,7 @@ test(
         const status = await call('/api/calendar-sync/status');
         assert.equal(status.data.configured, false);
         const connect = await call('/api/calendar-sync/connect', { method: 'POST' });
+        expectResponse(operations, 'POST /api/calendar-sync/connect', connect);
         assert.equal(connect.status, 503);
         assert.match(String(connect.data.error), /not set up/);
       },

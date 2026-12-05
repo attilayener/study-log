@@ -3,9 +3,11 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import type { DraftSource } from '../src/retrospective-draft.js';
 import { DraftError } from '../src/retrospective-draft.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -57,6 +59,7 @@ test("a draft is built from the period's records and is not saved", { skip: !url
 
       // Nothing studied yet: refused before any paid call.
       const empty = await draft();
+      expectResponse(operations, 'POST /api/retrospectives/:kind/:start/draft', empty);
       assert.equal(empty.status, 400);
       assert.match(String(empty.data.error), /no study logs in this period/);
       assert.equal(seen.length, 0);
@@ -66,6 +69,7 @@ test("a draft is built from the period's records and is not saved", { skip: !url
       await add('2093-05-11', 'done', 'next week');
 
       const ok = await draft();
+      expectResponse(operations, 'POST /api/retrospectives/:kind/:start/draft', ok);
       assert.equal(ok.status, 200);
       assert.deepEqual(ok.data, { draft: 'Draft text', model: 'claude-sonnet-5-5' });
       const [input] = seen;
