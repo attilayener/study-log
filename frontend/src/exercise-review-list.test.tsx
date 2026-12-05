@@ -69,3 +69,71 @@ test('a failed record is announced and does not reload', async () => {
   );
   expect(onChanged).not.toHaveBeenCalled();
 });
+
+test('focus moves to the next row after an attempt (#657)', async () => {
+  fakeApi({ 'POST /api/exercises/7/attempts': { status: 201, body: { attempt: { id: 1 } } } });
+  render(
+    <>
+      <h2 id="reviews-today" tabIndex={-1}>
+        Reviews
+      </h2>
+      <ExerciseReviewList
+        items={[item(), item({ exerciseId: 8, number: '4' })]}
+        today="2026-11-23"
+        onChanged={() => {}}
+      />
+    </>,
+  );
+  const first = 'Linear algebra > Chapter 1 · Problem 3';
+  fireEvent.click(screen.getByRole('button', { name: `Solved: ${first}` }));
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Solved: Linear algebra > Chapter 1 · Problem 4' }),
+    ),
+  );
+});
+
+test('after the only row, focus goes to the page heading (#657)', async () => {
+  fakeApi({ 'POST /api/exercises/7/attempts': { status: 201, body: { attempt: { id: 1 } } } });
+  render(
+    <>
+      <h2 id="reviews-today" tabIndex={-1}>
+        Reviews
+      </h2>
+      <ExerciseReviewList items={[item()]} today="2026-11-23" onChanged={() => {}} />
+    </>,
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Solved: Linear algebra > Chapter 1 · Problem 3' }),
+  );
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Reviews' })),
+  );
+});
+
+test('only the row being saved has its buttons disabled (#657)', async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  fakeApi({
+    'POST /api/exercises/7/attempts': { hold: held, status: 201, body: { attempt: { id: 1 } } },
+  });
+  render(
+    <ExerciseReviewList
+      items={[item(), item({ exerciseId: 8, number: '4' })]}
+      today="2026-11-23"
+      onChanged={() => {}}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Wrong: Linear algebra > Chapter 1 · Problem 3' }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Wrong: Linear algebra > Chapter 1 · Problem 3' }),
+    ).toBeDisabled(),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Wrong: Linear algebra > Chapter 1 · Problem 4' }),
+  ).toBeEnabled();
+  release();
+});
