@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { BusyButton } from './components/busy-button/busy-button';
 import { LoadingRegion } from './components/load-state/load-state';
@@ -13,6 +13,7 @@ import { Memo } from './memo';
 import { DateInput } from './picker-fields';
 import {
   type ExerciseReview,
+  groupReviews,
   overdueDays,
   type Review,
   type ReviewRange,
@@ -20,6 +21,11 @@ import {
   reviewTitle,
 } from './review';
 import { useRefreshDueReviews } from './review-keys';
+import { CompletedStrikethrough } from './ui-local/completed-strikethrough';
+import { GroupedList } from './ui-local/grouped-list';
+import { SuccessCheckmark } from './ui-local/success-checkmark';
+import { SwipeAction } from './ui-local/swipe-action';
+import { UndoToast } from './ui-local/undo-toast';
 import { useActionBusy } from './use-action-busy';
 
 // `reviewId` is the review an alert is about.
@@ -31,6 +37,10 @@ type Moved = { dueDate: string };
 // The date being typed for one review.
 type Editor = { id: number; dueDate: string };
 
+// How long Undo is offered. The completion is sent to the server only after this, or earlier when
+// the person changes anything else, so Undo never has to reverse a completed round (review-rules.md).
+const defaultUndoMs = 6000;
+
 const headingId = 'reviews-today';
 const dateInputId = 'review-due-date';
 const completeId = (review: Review) => `review-complete-${review.id}`;
@@ -40,10 +50,11 @@ const rangeId = (range: ReviewRange) => `review-range-${range}`;
 const reviewsPath = '/api/reviews';
 const listPath = (range: ReviewRange) => `${reviewsPath}/${range}`;
 
-// Reviews (#43, #45): rounds not yet completed, up to today, this week or all of them. Overdue ones
-// stay until they are completed. Completing cannot be undone (docs/decisions/review-rules.md), so
-// the next round's date is shown right after, and can be changed like any other.
-export function Reviews() {
+// Reviews (#43, #45, #589): rounds not yet completed, up to today, this week or all of them, grouped
+// as Overdue, Today and Upcoming. Overdue ones stay until they are completed. Completing cannot be
+// undone once it is sent (docs/decisions/review-rules.md), so it is held back for `undoMs` behind an
+// Undo toast, and the next round's date is shown right after it is sent, and can be changed like any other.
+export function Reviews({ undoMs = defaultUndoMs }: { undoMs?: number } = {}) {
   const refreshDue = useRefreshDueReviews();
   const [range, setRange] = useState<ReviewRange>('today');
   const [editor, setEditor] = useState<Editor>();
@@ -52,6 +63,12 @@ export function Reviews() {
   const { busy, action, run: runBusy } = useActionBusy();
   // The element to focus once the change is done and the controls are enabled again.
   const [wantFocus, setWantFocus] = useState<string>();
+  // The review shown as finished, and the one waiting behind Undo (a completion not sent yet).
+  const [doneId, setDoneId] = useState<number>();
+  const [undoOpen, setUndoOpen] = useState(false);
+  const held = useRef<{ review: Review; timer: ReturnType<typeof setTimeout> } | undefined>(
+    undefined,
+  );
 
   // One cached list per range, so a slow answer for another range is never shown as this one's. Always
   // stale, so picking a range reads it again as it did before the query layer. While a failed list loads
@@ -167,12 +184,28 @@ export function Reviews() {
       await load();
     });
 
-  const complete = (review: Review) =>
+  // Focus moves on to the next row's Complete button (the one before it for the last row), or the
+  // heading when no row is left.
+  const nextFocus = (review: Review) => {
+    const list = shown?.reviews ?? [];
+    const index = list.findIndex((row) => row.id === review.id);
+    const other = list[index + 1] ?? list[index - 1];
+    return other ? completeId(other) : headingId;
+  };
+
+  const send = (review: Review) =>
     run(
       'complete',
       review.id,
       async () => {
-        const { next } = await completeReview.mutateAsync(review.id);
+        let next: Completed['next'];
+        try {
+          ({ next } = await completeReview.mutateAsync(review.id));
+        } catch (failure) {
+          // The row is a normal one again, so focus can go back to its button.
+          setDoneId(undefined);
+          throw failure;
+        }
         setEditor(undefined);
         setNotice({
           kind: 'status',
@@ -181,12 +214,52 @@ export function Reviews() {
             : 'Review completed. All reviews of this log are done',
         });
       },
-      headingId,
+      nextFocus(review),
       completeId(review),
-    );
+    ).finally(() => setDoneId(undefined));
 
-  const snooze = (review: Review) =>
-    run(
+  // Sends the held completion now, if there is one.
+  const flush = async () => {
+    const current = held.current;
+    if (!current) return;
+    clearTimeout(current.timer);
+    held.current = undefined;
+    setUndoOpen(false);
+    await send(current.review);
+  };
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+  // Leaving the page sends what is held, so a finished review is not lost.
+  useEffect(() => () => void flushRef.current(), []);
+
+  const complete = async (review: Review) => {
+    // Without a held completion nothing is awaited, so the rest runs in the click itself.
+    if (held.current) await flush();
+    setNotice(undefined);
+    setEditor(undefined);
+    setDoneId(review.id);
+    setUndoOpen(true);
+    held.current = { review, timer: setTimeout(() => void flushRef.current(), undoMs) };
+    setWantFocus(nextFocus(review));
+  };
+
+  const undo = () => {
+    const current = held.current;
+    if (!current) return;
+    clearTimeout(current.timer);
+    held.current = undefined;
+    setUndoOpen(false);
+    setDoneId(undefined);
+    setNotice({
+      kind: 'status',
+      text: `Undone. The review is back, due ${current.review.dueDate}`,
+    });
+    setWantFocus(completeId(current.review));
+  };
+
+  const snooze = async (review: Review) => {
+    if (held.current) await flush();
+    return run(
       'snooze',
       review.id,
       async () => {
@@ -197,27 +270,31 @@ export function Reviews() {
       snoozeId(review),
       snoozeId(review),
     );
+  };
 
   const saveDate = (event: { preventDefault(): void }, review: Review) => {
     event.preventDefault();
     if (!editor) return;
-    void run(
-      'date',
-      review.id,
-      async () => {
-        const { dueDate } = await moveReview.mutateAsync({
-          id: review.id,
-          dueDate: editor.dueDate,
-        });
-        setEditor(undefined);
-        setNotice({ kind: 'status', text: `Changed the due date to ${dueDate}` });
-      },
-      editId(review),
-      dateInputId,
+    void flush().then(() =>
+      run(
+        'date',
+        review.id,
+        async () => {
+          const { dueDate } = await moveReview.mutateAsync({
+            id: review.id,
+            dueDate: editor.dueDate,
+          });
+          setEditor(undefined);
+          setNotice({ kind: 'status', text: `Changed the due date to ${dueDate}` });
+        },
+        editId(review),
+        dateInputId,
+      ),
     );
   };
 
   const pickRange = (next: ReviewRange) => {
+    void flush();
     if (next === range) {
       // The range already shown: only a failed list has anything to gain, by trying again.
       if (error) void retry();
@@ -229,6 +306,7 @@ export function Reviews() {
   };
 
   const openEditor = (review: Review) => {
+    void flush();
     setNotice(undefined);
     setEditor({ id: review.id, dueDate: review.dueDate });
     setWantFocus(dateInputId);
@@ -267,19 +345,27 @@ export function Reviews() {
         ) : shown.reviews.length === 0 && !shown.exerciseReviews?.length ? (
           <p className="status">{empty}</p>
         ) : shown.reviews.length === 0 ? null : (
-          <ul className="log-list">
-            {shown.reviews.map((review) => {
+          <GroupedList
+            groups={groupReviews(shown.reviews, shown.today)}
+            itemKey={(review) => review.id}
+            itemProps={(review) => ({
+              'data-review-id': review.id,
+              className: editor?.id === review.id ? 'editing' : undefined,
+            })}
+            renderItem={(review) => {
               const title = reviewTitle(review);
               const name = `${title} round ${review.round}`;
               const late = overdueDays(review.dueDate, shown.today);
+              const finished = doneId === review.id;
               return (
-                <li
-                  key={review.id}
-                  data-review-id={review.id}
-                  className={editor?.id === review.id ? 'editing' : ''}
+                <SwipeAction
+                  onSwipe={() => void complete(review)}
+                  disabled={busy || finished || editor?.id === review.id}
                 >
                   <div className="log-head">
-                    <span className="log-date">{title}</span>
+                    <span className="log-date">
+                      <CompletedStrikethrough done={finished}>{title}</CompletedStrikethrough>
+                    </span>
                     <span className="badge">Round {review.round}</span>
                     {late > 0 && <span className="badge stopped">{plural(late, 'day')} late</span>}
                   </div>
@@ -324,6 +410,10 @@ export function Reviews() {
                         </Button>
                       </div>
                     </form>
+                  ) : finished ? (
+                    <p className="review-done">
+                      <SuccessCheckmark /> Completed
+                    </p>
                   ) : (
                     <div className="log-actions">
                       <Button
@@ -358,11 +448,12 @@ export function Reviews() {
                       </Button>
                     </div>
                   )}
-                </li>
+                </SwipeAction>
               );
-            })}
-          </ul>
+            }}
+          />
         )}
+        {undoOpen && <UndoToast message="Review completed" onUndo={undo} />}
         {shown && (
           <ExerciseReviewList
             items={shown.exerciseReviews ?? []}
