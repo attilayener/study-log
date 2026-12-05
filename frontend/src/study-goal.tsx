@@ -1,9 +1,11 @@
 import React from 'react';
 
 import { LoadingRegion } from './components/load-state/load-state';
-import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
 import { formatMinutes } from './study-logs-data';
+import { AchievementBadge } from './ui-local/achievement-badge';
+import { CompletionStamp } from './ui-local/completion-stamp';
+import { Streak } from './ui-local/streak';
 
 type Goal = {
   date: string;
@@ -11,6 +13,8 @@ type Goal = {
   studiedMinutes: number;
   achievementRate: number;
   streakDays: number;
+  // The longest run of study days so far; older servers leave it out.
+  bestStreakDays?: number;
   studiedToday: boolean;
 };
 
@@ -50,9 +54,15 @@ export function StudyGoal() {
           >
             <div className="h-full bg-primary" style={{ width: `${Math.min(100, percent)}%` }} />
           </div>
-          <p className="m-0 mt-3" data-streak>
-            Study streak: <strong>{plural(goal.streakDays, 'day')}</strong>
-          </p>
+          {goal.achievementRate >= 100 && (
+            <div className="mt-3 flex items-center gap-3" data-goal-reached>
+              <CompletionStamp label="Daily goal reached" />
+              <AchievementBadge label="Daily goal reached" />
+            </div>
+          )}
+          <div className="mt-3">
+            <Streak days={goal.streakDays} best={goal.bestStreakDays} />
+          </div>
         </>
       )}
     </section>

@@ -9,7 +9,7 @@ import { counted } from './stats.js';
 export const dailyGoalMinutes = 120;
 
 // /api/stats/goal (#361, #479): today's goal, the minutes studied today, the achievement rate, and
-// the streak of study days. A study day is a day with a log that is not planned, the same rule as
+// the streak of study days and the best streak so far (#591). A study day is a day with a log that is not planned, the same rule as
 // the dashboard's study days. The streak ends on today, or on yesterday while today has no study
 // yet, so it only breaks when a whole day passes without any. The old weekly_goals table is dropped by
 // migration 040.
@@ -35,6 +35,15 @@ export function studyGoalRoutes(pool: Pool, today: () => string) {
          FROM runs GROUP BY grp ORDER BY max(day) DESC LIMIT 1`,
         [to],
       );
+      // The longest run of consecutive study days ever.
+      const best = await db.query<{ days: number }>(
+        `WITH days AS (
+           SELECT DISTINCT study_date AS day FROM study_logs WHERE ${counted}
+         ), runs AS (
+           SELECT day - (row_number() OVER (ORDER BY day))::int AS grp FROM days
+         )
+         SELECT COALESCE(max(n), 0)::int AS days FROM (SELECT count(*) AS n FROM runs GROUP BY grp) r`,
+      );
       const today_ = await db.query(
         "SELECT 1 FROM study_logs WHERE status <> 'planned' AND study_date = $1 LIMIT 1",
         [to],
@@ -42,10 +51,11 @@ export function studyGoalRoutes(pool: Pool, today: () => string) {
       return {
         studied: studied.rows[0].minutes,
         run: run.rows[0],
+        best: best.rows[0].days,
         studiedToday: !!today_.rowCount,
       };
     });
-    const { studied, run, studiedToday } = result;
+    const { studied, run, best, studiedToday } = result;
     const live = run && (run.lastDay === to || run.lastDay === datePlusDays(to, -1));
     res.json({
       date: to,
@@ -53,6 +63,7 @@ export function studyGoalRoutes(pool: Pool, today: () => string) {
       studiedMinutes: studied,
       achievementRate: Math.round((studied * 100) / dailyGoalMinutes),
       streakDays: live ? run.days : 0,
+      bestStreakDays: best,
       studiedToday,
     });
   });
