@@ -1,24 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { Stats } from './stats';
 import { type Answer, fakeApi } from './test/fake-api';
 import { finishedDays, finishedStats } from './test/finished';
 import { render } from './test/render';
-
-// As in stats-review.test.tsx: the chart library draws nothing here, and the page is slow to query.
-vi.mock('recharts', () => {
-  const Part = () => null;
-  return {
-    ResponsiveContainer: Part,
-    BarChart: Part,
-    CartesianGrid: Part,
-    XAxis: Part,
-    YAxis: Part,
-    Tooltip: Part,
-    Bar: Part,
-  };
-});
 
 const books = [
   { id: 7, title: '선형대수', author: '', edition: '' },
