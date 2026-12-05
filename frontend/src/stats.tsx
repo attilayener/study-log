@@ -4,7 +4,7 @@ import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { NativeSelect } from './components/ui/native-select';
 import { FinishedChart } from './finished-chart';
-import { finishedPath, type FinishedStats, perDay } from './finished-stats';
+import { finishedPath, type FinishedStats, kpiTrends, perDay } from './finished-stats';
 import { Heatmap } from './heatmap';
 import { plural } from './lib/format';
 import { apiKey, useApiQuery } from './lib/query';
@@ -13,6 +13,7 @@ import { StudyGoal } from './study-goal';
 import { type ChartUnit, periodLabels, type StatPeriod, statPeriods } from './study-stats';
 import type { Textbook } from './textbook';
 import { TextbookStats } from './textbook-stats';
+import { KpiCard } from './ui-local/kpi-card';
 
 // The dashboard (#48, #481): metric cards for the chapters and sections finished so far, today,
 // the picked period and the daily average, from GET /api/stats/finished-contents (#480), the
@@ -39,6 +40,7 @@ export function Stats() {
   const stats = query.data;
   const error = query.error?.message;
   const label = periodLabels[period];
+  const trends = stats ? kpiTrends(stats) : undefined;
 
   return (
     <div className="stats">
@@ -88,58 +90,40 @@ export function Stats() {
           className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4"
           aria-label="Finished metrics"
         >
-          <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">
-              Finished so far
-            </h2>
-            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
-              {plural(stats.cumulativeChapters, 'chapter')}
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              {plural(stats.cumulativeSections, 'section')}
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              Of {plural(stats.totalChapters, 'chapter')} and{' '}
-              {plural(stats.totalSections, 'section')}
-              {bookTitle && ` · ${bookTitle}`}
-            </p>
-          </article>
-          <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">Today</h2>
-            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
-              {plural(stats.todayChapters, 'chapter')}
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              {plural(stats.todaySections, 'section')}
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">{stats.to}</p>
-          </article>
-          <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">{label}</h2>
-            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
-              {plural(stats.chapters, 'chapter')}
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              {plural(stats.sections, 'section')}
-            </p>
-            {/* Breaks only around "~", never inside a date. */}
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              <span className="whitespace-nowrap">{stats.from}</span> ~{' '}
-              <span className="whitespace-nowrap">{stats.to}</span>
-            </p>
-          </article>
-          <article className="card" data-metric>
-            <h2 className="m-0 mb-2 text-body-sm font-medium text-muted-foreground">
-              Daily average
-            </h2>
-            <p className="text-stat m-0 mb-2 whitespace-nowrap" data-metric-value>
-              {perDay(stats.chapters + stats.sections, stats.days)} a day
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">
-              Chapters and sections together
-            </p>
-            <p className="status m-0 text-body-sm [word-break:keep-all]">Based on {label}</p>
-          </article>
+          <KpiCard
+            label="Finished so far"
+            value={plural(stats.cumulativeChapters, 'chapter')}
+            details={[
+              plural(stats.cumulativeSections, 'section'),
+              `Of ${plural(stats.totalChapters, 'chapter')} and ${plural(stats.totalSections, 'section')}${bookTitle ? ` · ${bookTitle}` : ''}`,
+            ]}
+            trend={trends?.cumulative}
+          />
+          <KpiCard
+            label="Today"
+            value={plural(stats.todayChapters, 'chapter')}
+            details={[plural(stats.todaySections, 'section'), stats.to]}
+            trend={trends?.recent}
+          />
+          <KpiCard
+            label={label}
+            value={plural(stats.chapters, 'chapter')}
+            details={[
+              plural(stats.sections, 'section'),
+              // Breaks only around "~", never inside a date.
+              <React.Fragment key="range">
+                <span className="whitespace-nowrap">{stats.from}</span> ~{' '}
+                <span className="whitespace-nowrap">{stats.to}</span>
+              </React.Fragment>,
+            ]}
+            trend={trends?.period}
+          />
+          <KpiCard
+            label="Daily average"
+            value={`${perDay(stats.chapters + stats.sections, stats.days)} a day`}
+            details={['Chapters and sections together', `Based on ${label}`]}
+            trend={trends?.period}
+          />
         </section>
       )}
       <StudyGoal />

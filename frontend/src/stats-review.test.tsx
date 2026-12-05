@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { finishedPath } from './finished-stats';
 import { Stats } from './stats';
@@ -7,32 +7,6 @@ import { reviewBars } from './study-stats';
 import { fakeApi } from './test/fake-api';
 import { finishedDays, finishedStats } from './test/finished';
 import { render } from './test/render';
-
-// The chart library is slow to load and draws nothing without a real layout; the page is checked
-// in a browser instead.
-vi.mock('recharts', () => {
-  const Part = () => null;
-  const Group = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
-  return {
-    ResponsiveContainer: Group,
-    BarChart: ({
-      accessibilityLayer,
-      children,
-    }: {
-      accessibilityLayer?: boolean;
-      children?: React.ReactNode;
-    }) => (
-      <div data-testid="review-chart" data-accessibility-layer={String(accessibilityLayer)}>
-        {children}
-      </div>
-    ),
-    CartesianGrid: Part,
-    XAxis: ({ fontSize }: { fontSize?: number }) => <span data-testid="axis-font">{fontSize}</span>,
-    YAxis: Part,
-    Tooltip: Part,
-    Bar: Part,
-  };
-});
 
 const reviews = {
   period: 'week',
@@ -79,13 +53,14 @@ test('the completion rate and its counts are shown for the period', async () => 
   expect(
     reviewCard().getByText(/This week: 3 of 4 scheduled reviews completed, 2 delayed/),
   ).toBeTruthy();
-  // The chart sits in an aria-hidden wrapper, so its own keyboard layer must be off (#404).
-  expect(await reviewCard().findByTestId('review-chart')).toHaveAttribute(
-    'data-accessibility-layer',
-    'false',
-  );
-  // The labels carry the counts, so they are at least 13px (#406).
-  expect(Number(reviewCard().getByTestId('axis-font').textContent)).toBeGreaterThanOrEqual(13);
+  // The rate is also drawn against its target of 80%.
+  const meter = reviewCard().getByRole('meter', { name: 'Completion against target' });
+  expect(meter).toHaveAttribute('aria-valuenow', '75');
+  expect(meter).toHaveAttribute('aria-valuetext', '75%, target 80%');
+  // The counts are a captioned figure whose values are also a table.
+  const table = reviewCard().getByRole('table', { name: 'Reviews by state' });
+  expect(within(table).getByRole('cell', { name: '4' })).toBeInTheDocument();
+  expect(within(table).getByRole('rowheader', { name: 'Delayed 2' })).toBeInTheDocument();
 });
 
 test('the page holds the card of textbooks and schedules', async () => {
