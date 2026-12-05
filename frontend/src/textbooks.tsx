@@ -5,6 +5,7 @@ import { BusyButton } from './components/busy-button/busy-button';
 import { LoadingRegion } from './components/load-state/load-state';
 import { Button } from './components/ui/button';
 import { Combobox } from './components/ui/combobox';
+import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { Notice } from './components/ui/notice';
@@ -23,6 +24,7 @@ import {
   textbookMeta,
 } from './textbook';
 import { TextbookContents } from './textbook-contents';
+import { UnsavedChangesGuard } from './ui-local/unsaved-changes';
 import { useActionBusy } from './use-action-busy';
 
 const textbooksKey = apiKey('/api/textbooks');
@@ -38,6 +40,9 @@ export function Textbooks() {
   // The unsaved new textbook, restored after an edit is saved or cancelled.
   const [draft, setDraft] = useState<TextbookForm | undefined>(undefined);
   const [notice, setNotice] = useState<Notice>(undefined);
+  // The textbook an edit started from, to tell unsaved changes (#675), and the Cancel confirmation.
+  const [baseline, setBaseline] = useState<TextbookForm>();
+  const [discarding, setDiscarding] = useState(false);
   // The store link the person pasted to fill the form (#482).
   const [link, setLink] = useState('');
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
@@ -81,6 +86,15 @@ export function Textbooks() {
     setNotice(undefined);
     setForm((current) => ({ ...current, [field]: event.target.value }));
   };
+
+  // A new entry is unsaved once any field has text; an edit, once it differs from the textbook.
+  const dirty =
+    editingId === undefined
+      ? form.title !== '' || form.author !== '' || form.edition !== ''
+      : baseline !== undefined &&
+        (form.title !== baseline.title ||
+          form.author !== baseline.author ||
+          form.edition !== baseline.edition);
 
   const leaveEdit = () => {
     setForm(draft ?? emptyTextbookForm());
@@ -159,7 +173,9 @@ export function Textbooks() {
     setEditingId(book.id);
     setConfirmingDelete(false);
     setNotice(undefined);
-    setForm({ title: book.title, author: book.author, edition: book.edition });
+    const loaded = { title: book.title, author: book.author, edition: book.edition };
+    setBaseline(loaded);
+    setForm(loaded);
     document.getElementById('textbook-title')?.focus?.();
   };
 
@@ -260,12 +276,27 @@ export function Textbooks() {
               {editingId === undefined ? 'Register' : 'Save changes'}
             </BusyButton>
             {editingId !== undefined && (
-              <Button type="button" variant="outline" disabled={busy} onClick={leaveEdit}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => (dirty ? setDiscarding(true) : leaveEdit())}
+              >
                 Cancel
               </Button>
             )}
           </div>
+          <UnsavedChangesGuard dirty={dirty} />
         </form>
+        <ConfirmDialog
+          open={discarding}
+          onOpenChange={setDiscarding}
+          title="Discard your changes?"
+          description="The changes to this textbook are not saved yet."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          onConfirm={() => leaveEdit()}
+        />
         <Notice notice={noticeOf(notice)} />
       </section>
       <div className="textbook-browser">
