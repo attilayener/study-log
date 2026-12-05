@@ -119,7 +119,7 @@ export const operations: Record<string, Operation> = {
 
   'GET /api/stats/goal': {
     summary:
-      'The fixed daily goal of 120 minutes, the minutes studied today, the achievement rate and the streak of study days',
+      'The fixed daily goal of 120 minutes, the minutes studied today, the achievement rate, the streak of study days and the best streak so far',
     status: [200],
   },
 
