@@ -188,6 +188,17 @@ describe('retrospectives', () => {
     expect(api.rows).toHaveLength(1);
   });
 
+  test('typed text shows the draft indicator until it is saved (#588)', async () => {
+    await open();
+    await expectHeading('Oct 18 – Oct 24, 2026 Weekly retrospective');
+    expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+    type('이번 주 회고');
+    expect(screen.getByText(/Draft kept on this page/)).toBeInTheDocument();
+    submit();
+    expect(await writer().findByText(/Last saved/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/Draft kept on this page/)).toBeNull());
+  });
+
   test('weeks and months move, and an unsaved draft waits for its period', async () => {
     const api = await open();
     await expectHeading('Oct 18 – Oct 24, 2026 Weekly retrospective');
