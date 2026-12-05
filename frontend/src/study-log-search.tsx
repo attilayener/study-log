@@ -4,7 +4,6 @@ import { BusyButton } from './components/busy-button/busy-button';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
-import { Memo } from './memo';
 import { DateInput } from './picker-fields';
 import {
   emptySearch,
@@ -16,16 +15,46 @@ import {
   studyLogSearchPath,
 } from './study-logs-data';
 import type { Textbook } from './textbook';
+import { NoResults } from './ui-local/no-results';
+import { RecentSearches } from './ui-local/recent-searches';
+import { setQueryParams } from './ui-local/search-filters';
+import { highlightTerms } from './ui-local/search-term-highlight';
+import { useRecentSearches } from './ui-local/use-recent-searches';
 import { useActionBusy } from './use-action-busy';
 
 // Searching past study logs (#18) by words in the memo, a date range and a
-// textbook. Results are read-only; the shown results are searched again when study log queries are
+// textbook. The conditions are kept in the address (#593), so a reload or a shared link searches again,
+// and the last five terms are offered while the box is empty. Matches are marked. Results are read-only; the shown results are searched again when study log queries are
 // invalidated (a save or a delete).
+const recentKey = 'study-log:recent-searches';
+
+// The conditions in the address: ?q=...&from=...&to=...&book=...
+function searchFromAddress(): Search {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    q: params.get('q') ?? '',
+    from: params.get('from') ?? '',
+    to: params.get('to') ?? '',
+    textbookId: params.get('book') ?? '',
+  };
+}
+
+const isEmpty = (search: Search) =>
+  !search.q.trim() && !search.from && !search.to && !search.textbookId;
+
 export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
-  const [search, setSearch] = useState<Search>(emptySearch);
+  const [search, setSearch] = useState<Search>(() => {
+    const fromAddress = searchFromAddress();
+    return isEmpty(fromAddress) ? emptySearch() : fromAddress;
+  });
+  // The words the shown results were found with, which are the ones marked in them.
+  const [found, setFound] = useState(() => search.q.trim());
+  const recent = useRecentSearches(recentKey);
   // The search submitted last, as its request path. Its answer is cached under that path, so a slow
   // answer for an older search never replaces the newer results.
-  const [submitted, setSubmitted] = useState<string>();
+  const [submitted, setSubmitted] = useState<string | undefined>(() =>
+    isEmpty(search) ? undefined : studyLogSearchPath(search),
+  );
   const [pending, setPending] = useState(false);
   const { busy, action, run } = useActionBusy();
   // Settles the running search once its answer, or its failure, is in.
@@ -55,9 +84,18 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
     settle.current?.();
   }, [pending, query.isFetching]);
 
-  const find = (event: { preventDefault(): void }) => {
-    event.preventDefault();
-    const path = studyLogSearchPath(search);
+  // Searches for `next`: the form shows it, the address keeps it and its term joins the recent ones.
+  const submit = (next: Search) => {
+    const path = studyLogSearchPath(next);
+    setSearch(next);
+    setFound(next.q.trim());
+    recent.add(next.q);
+    setQueryParams({
+      q: next.q.trim(),
+      from: next.from,
+      to: next.to,
+      book: next.textbookId,
+    });
     void run(
       'search',
       () =>
@@ -70,6 +108,19 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
           }
         }),
     );
+  };
+
+  const find = (event: { preventDefault(): void }) => {
+    event.preventDefault();
+    submit(search);
+  };
+
+  // Back to the empty form and no results.
+  const clearAll = () => {
+    setSearch(emptySearch());
+    setSubmitted(undefined);
+    setFound('');
+    setQueryParams({ q: '', from: '', to: '', book: '' });
   };
 
   const change = (field: keyof Search) => (event: { target: { value: string } }) =>
@@ -125,11 +176,27 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
           Could not search: {error}
         </p>
       )}
+      {!search.q.trim() && (
+        <RecentSearches
+          items={recent.items}
+          onPick={(term) => submit({ ...search, q: term })}
+          onClear={recent.clear}
+        />
+      )}
       {logs &&
         (logs.length === 0 ? (
-          <p role="status" className="status">
-            No results
-          </p>
+          <>
+            <p role="status" className="sr-only">
+              No results
+            </p>
+            <NoResults
+              query={found}
+              hasDates={Boolean(search.from || search.to)}
+              hasFilters={Boolean(search.from || search.to || search.textbookId)}
+              onWiden={() => submit({ ...search, from: '', to: '' })}
+              onClear={clearAll}
+            />
+          </>
         ) : (
           <>
             <p role="status" className="status">
@@ -147,8 +214,10 @@ export function StudyLogSearch({ textbooks }: { textbooks: Textbook[] }) {
                     <span className={`badge ${log.status}`}>{statusLabels[log.status]}</span>
                     {log.studyType === 'review' && <span className="badge">Review</span>}
                   </div>
-                  {log.textbookTitle !== null && <p className="log-studied">{studiedLabel(log)}</p>}
-                  {log.memo && <Memo text={log.memo} clamp />}
+                  {log.textbookTitle !== null && (
+                    <p className="log-studied">{highlightTerms(studiedLabel(log), found)}</p>
+                  )}
+                  {log.memo && <p className="log-memo">{highlightTerms(log.memo, found)}</p>}
                 </li>
               ))}
             </ul>

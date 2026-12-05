@@ -166,3 +166,100 @@ test('the search request leaves out blank conditions', () => {
     '/api/study-logs?q=50%25&to=2026-10-31&textbookId=3&limit=100',
   );
 });
+
+// #593: marked matches, recent searches, the empty state and the address.
+const reset = () => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+};
+
+test('matching words are wrapped in <mark> in the memo and the textbook, and the count is announced (#593)', async () => {
+  reset();
+  await open(stored);
+  fillIn('Search term', '고유');
+  search();
+  expect(await within(card()).findByText('Found 2')).toBeInTheDocument();
+  expect(card().querySelector('[role="status"]')).toHaveTextContent('Found 2');
+  const marks = Array.from(card().querySelectorAll('.search-results mark')).map(
+    (m) => m.textContent,
+  );
+  expect(marks).toEqual(['고유', '고유']);
+  expect(card().querySelector('.search-results mark')?.closest('p')).toHaveTextContent(
+    '고유값 정리',
+  );
+});
+
+test('the last five terms are remembered, newest first, and offered while the box is empty (#593)', async () => {
+  reset();
+  await open(stored);
+  for (const term of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a3']) {
+    fillIn('Search term', term);
+    search();
+    await within(card()).findByText(/No results for/);
+  }
+  fillIn('Search term', '');
+  const recent = within(card()).getByRole('region', { name: 'Recent searches' });
+  expect(
+    within(recent)
+      .getAllByRole('button')
+      .map((b) => b.textContent),
+  ).toEqual(['a3', 'a6', 'a5', 'a4', 'a2', 'Clear recent searches']);
+  // They are shown only while the box is empty.
+  fillIn('Search term', 'x');
+  expect(within(card()).queryByRole('region', { name: 'Recent searches' })).toBeNull();
+
+  fillIn('Search term', '');
+  fireEvent.click(
+    within(within(card()).getByRole('region', { name: 'Recent searches' })).getByRole('button', {
+      name: 'a6',
+    }),
+  );
+  await waitFor(() => expect(within(card()).getByLabelText('Search term')).toHaveValue('a6'));
+  fillIn('Search term', '');
+  fireEvent.click(within(card()).getByRole('button', { name: 'Clear recent searches' }));
+  expect(within(card()).queryByRole('region', { name: 'Recent searches' })).toBeNull();
+  expect(window.localStorage.getItem('study-log:recent-searches')).toBeNull();
+});
+
+test('an empty result suggests widening the date range or clearing the filters (#593)', async () => {
+  reset();
+  const api = await open(stored);
+  fillIn('Search term', '행렬');
+  fillIn('Start date', '2026-10-01');
+  search();
+  expect(await within(card()).findByText('No results for “행렬”')).toBeInTheDocument();
+
+  fireEvent.click(within(card()).getByRole('button', { name: 'Widen the date range' }));
+  expect(await within(card()).findByText('Found 1')).toBeInTheDocument();
+  expect(within(card()).getByLabelText('Start date')).toHaveValue('');
+  expect(searchesOf(api).at(-1)).toBe('/api/study-logs?q=%ED%96%89%EB%A0%AC&limit=100');
+
+  fillIn('Search term', '없는말');
+  fillIn('Textbook', '1');
+  search();
+  await within(card()).findByText('No results for “없는말”');
+  expect(within(card()).queryByRole('button', { name: 'Widen the date range' })).toBeNull();
+  fireEvent.click(within(card()).getByRole('button', { name: 'Clear filters' }));
+  expect(within(card()).getByLabelText('Search term')).toHaveValue('');
+  expect(within(card()).getByLabelText('Textbook')).toHaveValue('');
+  expect(within(card()).queryByText(/No results/)).toBeNull();
+});
+
+test('the conditions are kept in the address and searched again when it is opened (#593)', async () => {
+  reset();
+  await open(stored);
+  fillIn('Search term', '고유');
+  fillIn('Textbook', '1');
+  search();
+  await within(card()).findByText('Found 1');
+  expect(new URLSearchParams(window.location.search).toString()).toBe(
+    'q=%EA%B3%A0%EC%9C%A0&book=1',
+  );
+
+  cleanup();
+  const api = await open(stored);
+  await within(card()).findByText('Found 1');
+  expect(within(card()).getByLabelText('Search term')).toHaveValue('고유');
+  expect(searchesOf(api)).toEqual(['/api/study-logs?q=%EA%B3%A0%EC%9C%A0&textbookId=1&limit=100']);
+  reset();
+});
