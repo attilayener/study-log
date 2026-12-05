@@ -141,7 +141,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingAttemptSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -271,7 +278,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalDetail"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -391,7 +405,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingProblemDetail"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -460,7 +481,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingProblemSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -671,7 +699,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseFile"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -811,7 +846,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -880,7 +922,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -1010,7 +1059,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseAnswerResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -1079,7 +1135,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseAnswerSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -2475,7 +2538,14 @@
         "summary": "List the goal lists with their progress (solved, late, due this week) and the next problems to solve",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalOverview"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign-in required (no session from the shared sign-in)",
@@ -2515,7 +2585,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalToday"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -2620,7 +2697,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingProblemList"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -2681,7 +2765,14 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingProblemCreated"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -2751,7 +2842,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolvedAcProblem"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -2811,7 +2909,14 @@
         "summary": "Today's and this week's attempts, the practice streak and the language last used",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingSummary"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign-in required (no session from the shared sign-in)",
@@ -2841,7 +2946,14 @@
         "summary": "Get every goal list item and recorded problem once with tier, curriculum order, stage, topic, latest status and its day",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingTable"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign-in required (no session from the shared sign-in)",
@@ -2963,7 +3075,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseAttemptList"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -3032,7 +3151,14 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseAttemptSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -3103,7 +3229,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseFileList"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -3162,7 +3295,14 @@
         ],
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseFile"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -3273,7 +3413,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseTranslationResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -3332,7 +3479,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseTranslationSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -5453,7 +5607,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -5617,7 +5778,14 @@
         "summary": "Import one sheet as a goal list, or with dryRun only show what would change; a list of the same name is updated, and on the first import only the sheet progress columns become attempts and a note cell becomes the problem memo; multipart/form-data with fields file, sheet, name, site, targetDate, mapping (JSON) and dryRun, header X-Requested-With: study-log",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalImportResult"
+                }
+              }
+            }
           },
           "201": {
             "description": "Created",
@@ -5677,7 +5845,14 @@
         "summary": "Read an uploaded .xlsx file (at most 2 MB) and list its sheets with headers, a preview and guessed columns; multipart/form-data with field file, header X-Requested-With: study-log",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalInspection"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -5727,7 +5902,14 @@
         "summary": "Import the stage summary sheet as topic notes (\"learn first\"), one per stage and topic, updating notes that exist; multipart/form-data with fields file and sheet, header X-Requested-With: study-log",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingGoalSummaryResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -5777,7 +5959,14 @@
         "summary": "Add the recent accepted LeetCode submissions of the configured user as solved problems; recorded ones are skipped",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingImportCounts"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign-in required (no session from the shared sign-in)",
@@ -5838,7 +6027,14 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingAttemptSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -5898,7 +6094,14 @@
         "summary": "Add the Baekjoon problems the configured solved.ac handle has solved; recorded ones are skipped",
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingImportCounts"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign-in required (no session from the shared sign-in)",
@@ -5959,7 +6162,14 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseFeedbackSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -7541,7 +7751,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodingProblemSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "Input validation failed or a referenced item does not exist",
@@ -8117,6 +8334,1592 @@
           "lastSyncedAt",
           "lastError",
           "events"
+        ],
+        "additionalProperties": false
+      },
+      "CodingGoalOverview": {
+        "type": "object",
+        "properties": {
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "targetDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "solved": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "late": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "weekPlanned": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "weekSolved": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "alreadyLogged": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "next": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "listId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "problemKey": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "topic": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "problemId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dueDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "attemptCount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "solvedDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "solved",
+                          "late",
+                          "left"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "listId",
+                      "site",
+                      "problemKey",
+                      "title",
+                      "group",
+                      "topic",
+                      "level",
+                      "position",
+                      "problemId",
+                      "targetDate",
+                      "dueDate",
+                      "attemptCount",
+                      "solvedDate",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "targetDate",
+                "total",
+                "solved",
+                "late",
+                "weekPlanned",
+                "weekSolved",
+                "alreadyLogged",
+                "next"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "lists"
+        ],
+        "additionalProperties": false
+      },
+      "CodingGoalDetail": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              },
+              "targetDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "targetDate"
+            ],
+            "additionalProperties": false
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "solved": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "late": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "weekPlanned": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "weekSolved": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "total",
+              "solved",
+              "late",
+              "weekPlanned",
+              "weekSolved"
+            ],
+            "additionalProperties": false
+          },
+          "today": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "listId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "site": {
+                  "type": "string"
+                },
+                "problemKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "problemId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "targetDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dueDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "attemptCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "solvedDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "solved",
+                    "late",
+                    "left"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "listId",
+                "site",
+                "problemKey",
+                "title",
+                "group",
+                "topic",
+                "level",
+                "position",
+                "problemId",
+                "targetDate",
+                "dueDate",
+                "attemptCount",
+                "solvedDate",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "list",
+          "progress",
+          "today",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "CodingGoalToday": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "planned": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "listId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "problemKey": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "topic": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "problemId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dueDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "attemptCount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "solvedDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "solved",
+                          "late",
+                          "left"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "listId",
+                      "site",
+                      "problemKey",
+                      "title",
+                      "group",
+                      "topic",
+                      "level",
+                      "position",
+                      "problemId",
+                      "targetDate",
+                      "dueDate",
+                      "attemptCount",
+                      "solvedDate",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "solved": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "listId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "problemKey": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "topic": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "problemId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dueDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "attemptCount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "solvedDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "solved",
+                          "late",
+                          "left"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "listId",
+                      "site",
+                      "problemKey",
+                      "title",
+                      "group",
+                      "topic",
+                      "level",
+                      "position",
+                      "problemId",
+                      "targetDate",
+                      "dueDate",
+                      "attemptCount",
+                      "solvedDate",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "next": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "listId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "site": {
+                        "type": "string"
+                      },
+                      "problemKey": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "string"
+                      },
+                      "topic": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "problemId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "targetDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "dueDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "attemptCount": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "solvedDate": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "solved",
+                          "late",
+                          "left"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "listId",
+                      "site",
+                      "problemKey",
+                      "title",
+                      "group",
+                      "topic",
+                      "level",
+                      "position",
+                      "problemId",
+                      "targetDate",
+                      "dueDate",
+                      "attemptCount",
+                      "solvedDate",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "planned",
+                "solved",
+                "next"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "date",
+          "lists"
+        ],
+        "additionalProperties": false
+      },
+      "CodingProblemList": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "site": {
+                  "type": "string",
+                  "enum": [
+                    "baekjoon",
+                    "leetcode",
+                    "other"
+                  ]
+                },
+                "problemKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "difficulty": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "Easy",
+                        "Medium",
+                        "Hard"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "memo": {
+                  "type": "string"
+                },
+                "attemptCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "lastAttemptDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastResult": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "solved",
+                        "partial",
+                        "failed"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "site",
+                "problemKey",
+                "title",
+                "url",
+                "level",
+                "tags",
+                "difficulty",
+                "memo",
+                "attemptCount",
+                "lastAttemptDate",
+                "lastResult"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "problems"
+        ],
+        "additionalProperties": false
+      },
+      "CodingProblemDetail": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "site": {
+                "type": "string",
+                "enum": [
+                  "baekjoon",
+                  "leetcode",
+                  "other"
+                ]
+              },
+              "problemKey": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "difficulty": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Easy",
+                      "Medium",
+                      "Hard"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "memo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "site",
+              "problemKey",
+              "title",
+              "url",
+              "level",
+              "tags",
+              "difficulty",
+              "memo"
+            ],
+            "additionalProperties": false
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "solved",
+                    "partial",
+                    "failed"
+                  ]
+                },
+                "language": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "result",
+                "language",
+                "notes",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "problem",
+          "attempts"
+        ],
+        "additionalProperties": false
+      },
+      "SolvedAcProblem": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "title": {
+                "type": "string"
+              },
+              "level": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "level",
+              "tags",
+              "url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "problem"
+        ],
+        "additionalProperties": false
+      },
+      "CodingSummary": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "solved": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "attempts",
+              "solved"
+            ],
+            "additionalProperties": false
+          },
+          "week": {
+            "type": "object",
+            "properties": {
+              "attempts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "solved": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "attempts",
+              "solved"
+            ],
+            "additionalProperties": false
+          },
+          "streak": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "lastLanguage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "week",
+          "streak",
+          "lastLanguage"
+        ],
+        "additionalProperties": false
+      },
+      "CodingTable": {
+        "type": "object",
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "site": {
+                  "type": "string",
+                  "enum": [
+                    "baekjoon",
+                    "leetcode",
+                    "other"
+                  ]
+                },
+                "problemKey": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "level": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "order": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stage": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "whenToSolve": {
+                  "type": "string"
+                },
+                "problemId": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "attemptCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "hasCode": {
+                  "type": "boolean"
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "solved",
+                        "partial",
+                        "failed"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "solvedOn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "site",
+                "problemKey",
+                "title",
+                "url",
+                "level",
+                "order",
+                "stage",
+                "topic",
+                "whenToSolve",
+                "problemId",
+                "attemptCount",
+                "hasCode",
+                "status",
+                "solvedOn"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "learnFirst": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "stage",
+                "topic",
+                "learnFirst"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "problems",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseFile": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "exerciseId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "role": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "contentType": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "exerciseId",
+              "role",
+              "name",
+              "contentType",
+              "size",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseSaved": {
+        "type": "object",
+        "properties": {
+          "exercise": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "textbookId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "contentId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "number": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "important": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "textbookId",
+              "contentId",
+              "number",
+              "body",
+              "important"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "exercise"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseAnswerResult": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "exerciseId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "exerciseId",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseAttemptList": {
+        "type": "object",
+        "properties": {
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "exerciseId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "correct",
+                    "wrong"
+                  ]
+                },
+                "hintUsed": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "feedback": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "attemptId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "mode": {
+                        "type": "string"
+                      },
+                      "solution": {
+                        "type": "string"
+                      },
+                      "hasImage": {
+                        "type": "boolean"
+                      },
+                      "feedback": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "attemptId",
+                      "mode",
+                      "solution",
+                      "hasImage",
+                      "feedback",
+                      "model",
+                      "createdAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "exerciseId",
+                "date",
+                "result",
+                "hintUsed",
+                "note",
+                "createdAt",
+                "feedback"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "attempts"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseFileList": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "exerciseId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "role": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "contentType": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "exerciseId",
+                "role",
+                "name",
+                "contentType",
+                "size",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseTranslationResult": {
+        "type": "object",
+        "properties": {
+          "translation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  },
+                  "stale": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "body",
+                  "answer",
+                  "model",
+                  "updatedAt",
+                  "stale"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "translation"
         ],
         "additionalProperties": false
       },
@@ -10279,6 +12082,387 @@
         ],
         "additionalProperties": false
       },
+      "CodingGoalImportResult": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "listExists": {
+                    "type": "boolean"
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "willAdd": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "willUpdate": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "unchanged": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "notInFile": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "alreadyLogged": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "attemptsToAdd": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "skipped": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "row",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "blank": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "sample": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "site": {
+                          "type": "string"
+                        },
+                        "problemKey": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "topic": {
+                          "type": "string"
+                        },
+                        "level": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "site",
+                        "problemKey",
+                        "title",
+                        "topic",
+                        "level"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "listExists",
+                  "total",
+                  "willAdd",
+                  "willUpdate",
+                  "unchanged",
+                  "notInFile",
+                  "alreadyLogged",
+                  "attemptsToAdd",
+                  "skipped",
+                  "blank",
+                  "sample"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "plan"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "listExists": {
+                    "type": "boolean"
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "willAdd": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "willUpdate": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "unchanged": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "notInFile": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "alreadyLogged": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "attemptsToAdd": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "skipped": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "reason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "row",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "blank": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "sample": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "site": {
+                          "type": "string"
+                        },
+                        "problemKey": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "topic": {
+                          "type": "string"
+                        },
+                        "level": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "site",
+                        "problemKey",
+                        "title",
+                        "topic",
+                        "level"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "listExists",
+                  "total",
+                  "willAdd",
+                  "willUpdate",
+                  "unchanged",
+                  "notInFile",
+                  "alreadyLogged",
+                  "attemptsToAdd",
+                  "skipped",
+                  "blank",
+                  "sample"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "plan"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CodingGoalInspection": {
+        "type": "object",
+        "properties": {
+          "sheets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "headers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rowCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "tooLong": {
+                  "type": "boolean"
+                },
+                "preview": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "mapping": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "summary": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "headers",
+                "rowCount",
+                "tooLong",
+                "preview",
+                "mapping",
+                "summary"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sheets"
+        ],
+        "additionalProperties": false
+      },
+      "CodingGoalSummaryResult": {
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "topics"
+        ],
+        "additionalProperties": false
+      },
+      "CodingImportCounts": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "added",
+          "skipped",
+          "total"
+        ],
+        "additionalProperties": false
+      },
       "CodingProblem": {
         "type": "object",
         "properties": {
@@ -10357,6 +12541,120 @@
           "title"
         ]
       },
+      "CodingProblemCreated": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "site": {
+                "type": "string",
+                "enum": [
+                  "baekjoon",
+                  "leetcode",
+                  "other"
+                ]
+              },
+              "problemKey": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "memo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "site",
+              "problemKey",
+              "title",
+              "url",
+              "level",
+              "tags",
+              "memo"
+            ],
+            "additionalProperties": false
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "date": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "solved",
+                    "partial",
+                    "failed"
+                  ]
+                },
+                "language": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "date",
+                "result",
+                "language",
+                "notes",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "problem",
+          "attempts"
+        ],
+        "additionalProperties": false
+      },
       "CodingAttempt": {
         "type": "object",
         "properties": {
@@ -10389,6 +12687,54 @@
           "result"
         ]
       },
+      "CodingAttemptSaved": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "date": {
+                "type": "string"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "solved",
+                  "partial",
+                  "failed"
+                ]
+              },
+              "language": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "date",
+              "result",
+              "language",
+              "notes",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "attempt"
+        ],
+        "additionalProperties": false
+      },
       "ExerciseFeedback": {
         "type": "object",
         "properties": {
@@ -10409,6 +12755,59 @@
         "required": [
           "mode"
         ]
+      },
+      "ExerciseFeedbackSaved": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "attemptId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "mode": {
+                "type": "string"
+              },
+              "solution": {
+                "type": "string"
+              },
+              "hasImage": {
+                "type": "boolean"
+              },
+              "feedback": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "attemptId",
+              "mode",
+              "solution",
+              "hasImage",
+              "feedback",
+              "model",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "feedback"
+        ],
+        "additionalProperties": false
       },
       "ExerciseAttempt": {
         "type": "object",
@@ -10437,6 +12836,99 @@
         "required": [
           "result"
         ]
+      },
+      "ExerciseAttemptSaved": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "exerciseId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "date": {
+                "type": "string"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "correct",
+                  "wrong"
+                ]
+              },
+              "hintUsed": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "exerciseId",
+              "date",
+              "result",
+              "hintUsed",
+              "note",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "attempt"
+        ],
+        "additionalProperties": false
+      },
+      "ExerciseTranslationSaved": {
+        "type": "object",
+        "properties": {
+          "translation": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string"
+              },
+              "answer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "stale": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "body",
+              "answer",
+              "model",
+              "updatedAt",
+              "stale"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "translation"
+        ],
+        "additionalProperties": false
       },
       "LevelLink": {
         "type": "object",
@@ -11283,6 +13775,93 @@
           "title"
         ]
       },
+      "CodingProblemSaved": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "site": {
+                "type": "string",
+                "enum": [
+                  "baekjoon",
+                  "leetcode",
+                  "other"
+                ]
+              },
+              "problemKey": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "difficulty": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Easy",
+                      "Medium",
+                      "Hard"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "memo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "site",
+              "problemKey",
+              "title",
+              "url",
+              "level",
+              "tags",
+              "difficulty",
+              "memo"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "problem"
+        ],
+        "additionalProperties": false
+      },
       "CodingProblemMemo": {
         "type": "object",
         "properties": {
@@ -11304,6 +13883,33 @@
         "required": [
           "body"
         ]
+      },
+      "ExerciseAnswerSaved": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "object",
+            "properties": {
+              "exerciseId": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "exerciseId",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
       },
       "LevelSetup": {
         "type": "object",

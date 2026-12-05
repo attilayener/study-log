@@ -17,6 +17,7 @@ import type { SolvedAcClient } from '../src/solvedac.js';
 import { migrate, readMigrations } from '../src/standard/migrations.js';
 import type { LinkFetcher, LinkReader } from '../src/textbook-link.js';
 import type { Translator } from '../src/translation.js';
+import { checkAnswer } from './answer-check.js';
 
 // Ports the fetch standard refuses to connect to ("bad port"), as listed in the Fetch spec's
 // port blocking. A random port from listen(0) can be one of them now and then (#56).
@@ -308,15 +309,13 @@ export async function withApi(
       // 204 responses have no body; a stored file (#28) is not JSON.
       const bytes = Buffer.from(await response.arrayBuffer());
       const json = response.headers.get('content-type')?.includes('application/json');
-      return {
-        status: response.status,
-        data: (json && bytes.length ? JSON.parse(bytes.toString('utf8')) : {}) as Record<
-          string,
-          unknown
-        >,
-        headers: response.headers,
-        bytes,
-      };
+      const data = (json && bytes.length ? JSON.parse(bytes.toString('utf8')) : {}) as Record<
+        string,
+        unknown
+      >;
+      // A test with a stand-in pool gets made-up rows, so only answers from the real DB are checked.
+      if (pool instanceof RealPool) checkAnswer(init.method ?? 'GET', path, response.status, data);
+      return { status: response.status, data, headers: response.headers, bytes };
     });
   } finally {
     await closeServer(server);
