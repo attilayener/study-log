@@ -1,36 +1,13 @@
 import { BellRing } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
 import { Badge } from './components/ui/badge';
 import { plural } from './lib/format';
-import { useApiQuery } from './lib/query';
-import { dueReviewsKey } from './review-keys';
+import { useDueReviewCount } from './use-due-review-count';
 
-// The top bar link to the reviews page, shown while reviews are due (#44). It sits in the top bar
-// because on a phone the menu is folded away. It counts again on each page change, after a change
-// the pages make (they invalidate `dueReviewsKey`), when the service date changes (`day`), and on returning to the tab, which may have been left overnight.
-// A failed count keeps the last one: the page itself reports server problems.
+// The top bar link to the reviews page, shown while reviews are due (#44). The phone shows the count on the Reviews tab instead.
 export function ReviewBadge({ to, day }: { to: string; day?: string }) {
-  const [returned, setReturned] = useState(0);
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    const onFocus = () => setReturned((times) => times + 1);
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, []);
-
-  // Each trigger is its own key, so it counts again, and a slower, older answer never replaces a newer one.
-  const query = useApiQuery<{ count: number }>(
-    [...dueReviewsKey, day, pathname, returned],
-    '/api/reviews/today/count',
-  );
-  // A failed or pending count keeps the last one shown.
-  const last = useRef(0);
-  if (query.data) last.current = query.data.count;
-  const count = last.current;
-
+  const count = useDueReviewCount(day);
   if (count === 0) return null;
   return (
     <Link

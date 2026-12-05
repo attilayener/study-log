@@ -23,3 +23,24 @@ test('the first screen loads, the API is healthy, and nothing breaks in the brow
   const critical = violations.filter((violation) => violation.impact === 'critical');
   expect(critical.map((violation) => violation.id)).toEqual([]);
 });
+
+// #587: the phone shows five bottom tabs and opens the other pages from a sheet; the desktop keeps the sidebar.
+test('navigation follows the screen width', async ({ page }) => {
+  await page.goto('/');
+  const tabs = page.getByRole('navigation', { name: 'Main tabs' });
+  const sidebar = page.getByRole('navigation', { name: 'Main menu' });
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone) {
+    await expect(tabs.getByRole('listitem')).toHaveCount(5);
+    await expect(tabs.getByRole('link', { name: 'Study log' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await tabs.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'History' }).click();
+    await expect(page).toHaveURL(/\/history$/);
+  } else {
+    await expect(tabs).toBeHidden();
+    await expect(sidebar).toBeVisible();
+  }
+});
