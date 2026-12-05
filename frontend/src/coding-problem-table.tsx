@@ -33,6 +33,8 @@ const rowKey = (row: Pick<TableRow, 'site' | 'problemKey'>) => `${row.site}:${ro
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
 // The sortable columns; the sort, the filters and the search live in the address (#592).
+// How many tag chips show before "Show all tags" (#645).
+const tagsShown = 6;
 const sortFields = ['no', 'title', 'tier', 'status', 'solved', 'attempts'] as const;
 const sortLabels: Record<(typeof sortFields)[number], string> = {
   no: 'No.',
@@ -100,6 +102,7 @@ export function CodingProblemTable({
   const [search, setSearch] = useQueryParam('q');
   const [sortValue, setSortValue] = useQueryParam('sort');
   const [open, setOpen] = useState<string>();
+  const [allTags, setAllTags] = useState(false);
   const sort = parseSort(sortValue, sortFields);
 
   const all = table.data?.problems;
@@ -221,7 +224,10 @@ export function CodingProblemTable({
             ))}
           </FilterChipGroup>
           <FilterChipGroup label="Tag">
-            {topics.map((value) => (
+            {(allTags
+              ? topics
+              : topics.filter((value, index) => index < tagsShown || value === topic)
+            ).map((value) => (
               <FilterChip
                 key={value}
                 label={value}
@@ -230,6 +236,16 @@ export function CodingProblemTable({
                 onToggle={() => setTopic(topic === value ? '' : value)}
               />
             ))}
+            {topics.length > tagsShown && (
+              <Button
+                type="button"
+                variant="ghost"
+                aria-expanded={allTags}
+                onClick={() => setAllTags(!allTags)}
+              >
+                {allTags ? 'Show fewer tags' : `Show all ${topics.length} tags`}
+              </Button>
+            )}
           </FilterChipGroup>
           <p aria-live="polite" className="status">
             {shown.length === all.length

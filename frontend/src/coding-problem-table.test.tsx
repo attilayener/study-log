@@ -242,6 +242,29 @@ describe('problem tables by difficulty', () => {
     expect(window.location.search).toBe('');
   });
 
+  test('many tags are folded behind Show all, and a chosen tag stays visible', async () => {
+    const topics = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    server(topics.map((topic, index) => row(index + 1, { topic })));
+    render(<CodingProblems today={today} />);
+    await screen.findByRole('table', { name: 'Bronze problems' });
+    const tags = () => within(screen.getByRole('group', { name: 'Tag' }));
+    const names = () =>
+      tags()
+        .getAllByRole('button', { pressed: false })
+        .map((button) => button.textContent?.[0]);
+    expect(names().slice(0, 6)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(tags().queryByRole('button', { name: /^G/ })).toBeNull();
+    const more = tags().getByRole('button', { name: 'Show all 8 tags' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(tags().getByRole('button', { name: /^H/ })).toBeTruthy();
+    fireEvent.click(tags().getByRole('button', { name: /^H/ }));
+    fireEvent.click(tags().getByRole('button', { name: 'Show fewer tags' }));
+    // The chosen tag H is kept although it is past the sixth.
+    expect(tags().getByRole('button', { name: /^H/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(tags().queryByRole('button', { name: /^G/ })).toBeNull();
+  });
+
   test('the status chips count what they would show and the result count follows the filters', async () => {
     server([row(1, { status: 'solved', problemId: 1 }), row(2), row(3)]);
     render(<CodingProblems today={today} />);
