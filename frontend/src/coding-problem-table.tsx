@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   type Result,
@@ -22,9 +22,49 @@ import { EmptyState } from './components/ui/empty-state';
 import { Input } from './components/ui/input';
 import { NativeSelect } from './components/ui/native-select';
 import { apiKey, useApiQuery } from './lib/query';
+import { SortableHead } from './ui-local/data-table';
+import { formatSort, parseSort, sortRows } from './ui-local/data-table-sort';
+import { DetailDrawer } from './ui-local/drawer';
+import { FilterChip, FilterChipGroup } from './ui-local/filter-chip';
+import { NoFilterResults } from './ui-local/no-filter-results';
+import { setQueryParams, useQueryParam } from './ui-local/search-filters';
 
 const rowKey = (row: Pick<TableRow, 'site' | 'problemKey'>) => `${row.site}:${row.problemKey}`;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
+
+// The sortable columns; the sort, the filters and the search live in the address (#592).
+const sortFields = ['no', 'title', 'tier', 'status', 'solved', 'attempts'] as const;
+const statusRank = (row: TableRow) =>
+  row.status === null ? null : statusMarks.findIndex((entry) => entry.result === row.status);
+const sortKey = (row: TableRow, field: string): string | number | null => {
+  switch (field) {
+    case 'no':
+      return row.problemKey;
+    case 'title':
+      return row.title;
+    case 'tier':
+      return row.level;
+    case 'status':
+      return statusRank(row);
+    case 'solved':
+      return row.solvedOn;
+    default:
+      return row.attemptCount;
+  }
+};
+
+type Filters = { stage: string; topic: string; status: string; tier: string; query: string };
+// A row passes when it matches every filter except `skip`, so a chip can count what it would show.
+const passes = (row: TableRow, f: Filters, skip?: keyof Filters) =>
+  (skip === 'stage' || !f.stage || row.stage === f.stage) &&
+  (skip === 'topic' || !f.topic || row.topic === f.topic) &&
+  (skip === 'status' ||
+    !f.status ||
+    (f.status === 'none' ? row.status === null : row.status === f.status)) &&
+  (skip === 'tier' || !f.tier || tierGroupOf(row.level) === f.tier) &&
+  (!f.query ||
+    row.problemKey.toLowerCase().includes(f.query) ||
+    row.title.toLowerCase().includes(f.query));
 
 // The problems as tables grouped by difficulty (#555): one table per tier group in curriculum
 // order, the status set from the row (O, △, X), and the link to the problem. Opening a row shows
@@ -45,32 +85,38 @@ export function CodingProblemTable({
     '/api/coding/table',
     { staleTime: 0 },
   );
-  const [stage, setStage] = useState('');
-  const [topic, setTopic] = useState('');
-  const [status, setStatus] = useState('');
-  const [search, setSearch] = useState('');
+  const [stage, setStage] = useQueryParam('stage');
+  const [topic, setTopic] = useQueryParam('topic');
+  const [status, setStatus] = useQueryParam('status');
+  const [tier, setTier] = useQueryParam('tier');
+  const [search, setSearch] = useQueryParam('q');
+  const [sortValue, setSortValue] = useQueryParam('sort');
   const [open, setOpen] = useState<string>();
+  const sort = parseSort(sortValue, sortFields);
 
   const all = table.data?.problems;
   const stages = useMemo(() => unique((all ?? []).map((row) => row.stage)), [all]);
   const topics = useMemo(() => unique((all ?? []).map((row) => row.topic)), [all]);
-  const query = search.trim().toLowerCase();
+  const filters: Filters = { stage, topic, status, tier, query: search.trim().toLowerCase() };
   const shown = useMemo(
-    () =>
-      (all ?? []).filter(
-        (row) =>
-          (!stage || row.stage === stage) &&
-          (!topic || row.topic === topic) &&
-          (!status || (status === 'none' ? row.status === null : row.status === status)) &&
-          (!query ||
-            row.problemKey.toLowerCase().includes(query) ||
-            row.title.toLowerCase().includes(query)),
-      ),
-    [all, stage, topic, status, query],
+    () => (all ?? []).filter((row) => passes(row, filters)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `filters` is rebuilt from these values each render
+    [all, stage, topic, status, tier, search],
   );
   const groups = tierGroups
-    .map((group) => ({ group, rows: shown.filter((row) => tierGroupOf(row.level) === group) }))
+    .map((group) => ({
+      group,
+      rows: sortRows(
+        shown.filter((row) => tierGroupOf(row.level) === group),
+        sort,
+        sortKey,
+      ),
+    }))
     .filter(({ rows }) => rows.length > 0);
+  const countWith = (skip: keyof Filters, test: (row: TableRow) => boolean) =>
+    (all ?? []).filter((row) => passes(row, filters, skip) && test(row)).length;
+  const clearFilters = () => setQueryParams({ stage: '', topic: '', status: '', tier: '', q: '' });
+  const openRow = open === undefined ? undefined : (all ?? []).find((row) => rowKey(row) === open);
 
   // Saves an attempt dated today. A problem that is not in the log yet is added with it.
   const mark = (row: TableRow, result: Result) =>
@@ -113,29 +159,6 @@ export function CodingProblemTable({
           </NativeSelect>
         </label>
         <label>
-          Topic
-          <NativeSelect value={topic} onChange={(event) => setTopic(event.target.value)}>
-            <option value="">All topics</option>
-            {topics.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        <label>
-          Status
-          <NativeSelect value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="">Any status</option>
-            {statusMarks.map(({ mark, result, label }) => (
-              <option key={result} value={result}>
-                {mark} {label}
-              </option>
-            ))}
-            <option value="none">Not tried</option>
-          </NativeSelect>
-        </label>
-        <label>
           Search
           <Input
             maxLength={50}
@@ -145,6 +168,54 @@ export function CodingProblemTable({
           />
         </label>
       </div>
+      {all && all.length > 0 && (
+        <div className="coding-chips">
+          <FilterChipGroup label="Status">
+            {statusMarks.map(({ mark, result, label }) => (
+              <FilterChip
+                key={result}
+                label={`${mark} ${label}`}
+                count={countWith('status', (row) => row.status === result)}
+                pressed={status === result}
+                onToggle={() => setStatus(status === result ? '' : result)}
+              />
+            ))}
+            <FilterChip
+              label="Not tried"
+              count={countWith('status', (row) => row.status === null)}
+              pressed={status === 'none'}
+              onToggle={() => setStatus(status === 'none' ? '' : 'none')}
+            />
+          </FilterChipGroup>
+          <FilterChipGroup label="Tier">
+            {tierGroups.map((group) => (
+              <FilterChip
+                key={group}
+                label={group}
+                count={countWith('tier', (row) => tierGroupOf(row.level) === group)}
+                pressed={tier === group}
+                onToggle={() => setTier(tier === group ? '' : group)}
+              />
+            ))}
+          </FilterChipGroup>
+          <FilterChipGroup label="Tag">
+            {topics.map((value) => (
+              <FilterChip
+                key={value}
+                label={value}
+                count={countWith('topic', (row) => row.topic === value)}
+                pressed={topic === value}
+                onToggle={() => setTopic(topic === value ? '' : value)}
+              />
+            ))}
+          </FilterChipGroup>
+          <p aria-live="polite" className="status">
+            {shown.length === all.length
+              ? `${all.length} problems`
+              : `${shown.length} of ${all.length} problems`}
+          </p>
+        </div>
+      )}
       {table.error ? (
         <p role="alert" className="error">
           Could not load the problems: {table.error.message}
@@ -154,7 +225,7 @@ export function CodingProblemTable({
       ) : all.length === 0 ? (
         <EmptyState title="No problems yet" headingLevel="h3" />
       ) : groups.length === 0 ? (
-        <EmptyState title="No problem matches" headingLevel="h3" />
+        <NoFilterResults title="No problem matches" onClear={clearFilters} />
       ) : (
         groups.map(({ group, rows }) => (
           <div key={group} className="coding-tier">
@@ -164,77 +235,101 @@ export function CodingProblemTable({
             <table className="coding-table" aria-label={`${group} problems`}>
               <thead>
                 <tr>
-                  <th scope="col">No.</th>
-                  <th scope="col">Title</th>
-                  <th scope="col">Tier</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Solved on</th>
+                  {(
+                    [
+                      ['no', 'No.'],
+                      ['title', 'Title'],
+                      ['tier', 'Tier'],
+                      ['status', 'Status'],
+                      ['solved', 'Solved on'],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <SortableHead
+                      key={field}
+                      field={field}
+                      label={label}
+                      sort={sort}
+                      onSort={(next) => setSortValue(formatSort(next))}
+                    />
+                  ))}
                   <th scope="col">Link</th>
-                  <th scope="col">Attempts</th>
+                  <SortableHead
+                    field="attempts"
+                    label="Attempts"
+                    sort={sort}
+                    onSort={(next) => setSortValue(formatSort(next))}
+                  />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => {
                   const key = rowKey(row);
-                  const expanded = open === key;
                   return (
                     <ProblemTableRow
                       key={key}
                       row={row}
                       busy={busy}
-                      expanded={expanded}
-                      onToggle={() => setOpen(expanded ? undefined : key)}
+                      expanded={open === key}
+                      onToggle={() => setOpen(open === key ? undefined : key)}
                       onMark={(result) => void mark(row, result)}
-                    >
-                      <CodingProblemMemo row={row} busy={busy} action={action} change={change} />
-                      {row.problemId === null ? (
-                        <p className="status">No attempts yet. Set a status to start the log.</p>
-                      ) : (
-                        <>
-                          <CodingProblemCode
-                            problem={{ id: row.problemId, title: row.title }}
-                            busy={busy}
-                            action={action}
-                            change={change}
-                          />
-                          <CodingProblemDetail
-                            problem={{ id: row.problemId, title: row.title }}
-                            today={today}
-                            busy={busy}
-                            action={action}
-                            change={change}
-                          />
-                          <ConfirmDialog
-                            title="Delete this problem?"
-                            description="Its attempts are deleted too. Study logs made from them stay."
-                            onConfirm={async () => {
-                              const deleted = await change(
-                                'delete-problem',
-                                { path: `/api/coding/problems/${row.problemId}`, method: 'DELETE' },
-                                'Problem deleted',
-                              );
-                              if (deleted) setOpen(undefined);
-                            }}
-                            trigger={
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={busy}
-                                aria-label={`${row.title} delete`}
-                              >
-                                Delete problem
-                              </Button>
-                            }
-                          />
-                        </>
-                      )}
-                    </ProblemTableRow>
+                    />
                   );
                 })}
               </tbody>
             </table>
           </div>
         ))
+      )}
+      {openRow && (
+        <DetailDrawer
+          open
+          onOpenChange={(next) => !next && setOpen(undefined)}
+          title={openRow.title}
+          description={`${siteLabels[openRow.site]} ${openRow.problemKey}`}
+        >
+          <CodingProblemMemo row={openRow} busy={busy} action={action} change={change} />
+          {openRow.problemId === null ? (
+            <p className="status">No attempts yet. Set a status to start the log.</p>
+          ) : (
+            <>
+              <CodingProblemCode
+                problem={{ id: openRow.problemId, title: openRow.title }}
+                busy={busy}
+                action={action}
+                change={change}
+              />
+              <CodingProblemDetail
+                problem={{ id: openRow.problemId, title: openRow.title }}
+                today={today}
+                busy={busy}
+                action={action}
+                change={change}
+              />
+              <ConfirmDialog
+                title="Delete this problem?"
+                description="Its attempts are deleted too. Study logs made from them stay."
+                onConfirm={async () => {
+                  const deleted = await change(
+                    'delete-problem',
+                    { path: `/api/coding/problems/${openRow.problemId}`, method: 'DELETE' },
+                    'Problem deleted',
+                  );
+                  if (deleted) setOpen(undefined);
+                }}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    aria-label={`${openRow.title} delete`}
+                  >
+                    Delete problem
+                  </Button>
+                }
+              />
+            </>
+          )}
+        </DetailDrawer>
       )}
     </section>
   );
@@ -246,14 +341,12 @@ function ProblemTableRow({
   expanded,
   onToggle,
   onMark,
-  children,
 }: {
   row: TableRow;
   busy: boolean;
   expanded: boolean;
   onToggle: () => void;
   onMark: (result: Result) => void;
-  children: ReactNode;
 }) {
   const name = `${siteLabels[row.site]} ${row.problemKey} ${row.title}`;
   return (
@@ -297,6 +390,7 @@ function ProblemTableRow({
             type="button"
             variant="outline"
             aria-expanded={expanded}
+            aria-haspopup="dialog"
             aria-label={`${row.title} attempts`}
             onClick={onToggle}
           >
@@ -305,11 +399,6 @@ function ProblemTableRow({
           {row.hasCode && <span className="coding-has-code">Code</span>}
         </td>
       </tr>
-      {expanded && (
-        <tr className="coding-open">
-          <td colSpan={7}>{children}</td>
-        </tr>
-      )}
     </>
   );
 }
