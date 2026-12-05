@@ -426,6 +426,29 @@ test('editing a log fills the form and saves it with PUT', async () => {
   expect(field('Start').value).toBe('');
 });
 
+test('cancelling an edit with changes asks first; a clean edit cancels at once (#661)', async () => {
+  await open(serve([morning]));
+  await edit();
+  const cancel = () => fireEvent.click(within(entryForm()).getByRole('button', { name: 'Cancel' }));
+  fill('Memo', '고친 메모');
+  cancel();
+  const dialog = await screen.findByRole('dialog', { name: 'Discard your changes?' });
+  // Keep editing leaves the form as it is.
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(heading()).toHaveTextContent(/Edit the study log/);
+  expect(field('Memo').value).toBe('고친 메모');
+  // Discard goes back to a new entry.
+  cancel();
+  fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(heading()).toHaveTextContent(/Add a study log/));
+  // A second edit with no change cancels without asking.
+  await edit();
+  cancel();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(heading()).toHaveTextContent(/Add a study log/);
+});
+
 test('an edit address for a missing log shows the error and a way back, not a form (#496)', async () => {
   serve([morning]);
   let ended = 0;

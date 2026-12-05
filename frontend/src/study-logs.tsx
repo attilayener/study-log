@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from './components/ui/button';
+import { ConfirmDialog } from './components/ui/confirm-dialog';
 import { Notice } from './components/ui/notice';
 import { useCreateKey } from './create-key';
 import type { RequestError } from './lib/api';
@@ -35,6 +36,8 @@ export function StudyLogs({
   // The unsaved new entry, restored after an edit is saved or cancelled.
   const [draft, setDraft] = useState<StudyLogForm | undefined>(undefined);
   // The saved log an edit started from, to tell whether the form holds changes not saved yet (#588).
+  // Cancel on an edit with unsaved changes asks first (#661).
+  const [discarding, setDiscarding] = useState(false);
   const [baseline, setBaseline] = useState<StudyLogForm | undefined>(undefined);
   const [notice, setNotice] = useState<Notice>(undefined);
   // One request at a time: fields and action buttons are disabled while a save or delete is pending.
@@ -200,7 +203,16 @@ export function StudyLogs({
           dirty={dirty}
           onPatch={patch}
           onSubmit={(event) => void save(event)}
-          onCancel={() => leaveEdit()}
+          onCancel={() => (dirty ? setDiscarding(true) : leaveEdit())}
+        />
+        <ConfirmDialog
+          open={discarding}
+          onOpenChange={setDiscarding}
+          title="Discard your changes?"
+          description="The changes to this study log are not saved yet."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          onConfirm={() => leaveEdit()}
         />
         <Notice notice={noticeOf(notice)} />
       </section>
