@@ -22,6 +22,9 @@ import {
 } from './retrospective';
 import { formatMinutes } from './study-logs-data';
 import { StudyPattern } from './study-pattern';
+import { AutosaveIndicator } from './ui-local/autosave-indicator';
+import { StickyActionBar } from './ui-local/sticky-action-bar';
+import { UnsavedChangesGuard } from './ui-local/unsaved-changes';
 import { useActionBusy } from './use-action-busy';
 
 const periodPath = '/api/retrospectives/period';
@@ -81,6 +84,8 @@ export function Retrospectives({ today }: { today: string }) {
   );
   const draftKey = period && `${period.kind}:${period.from}`;
   const text = draft && draft.key === draftKey ? draft.text : (period?.retrospective?.body ?? '');
+  // Typed or drafted text that differs from what is saved for the shown period.
+  const dirty = text !== (period?.retrospective?.body ?? '');
   const thisPeriod = period && today >= period.from && today <= period.to;
 
   // The date to open in the other kind: a week's Wednesday, so the month is the one most of the
@@ -269,7 +274,7 @@ export function Retrospectives({ today }: { today: string }) {
                   }}
                 />
               </label>
-              <div className="actions wide">
+              <StickyActionBar className="wide">
                 <BusyButton busy={action === 'save'} type="submit" disabled={busy}>
                   {period.retrospective ? 'Save changes' : 'Save'}
                 </BusyButton>
@@ -307,7 +312,9 @@ export function Retrospectives({ today }: { today: string }) {
                     />
                   </>
                 )}
-              </div>
+                <AutosaveIndicator unsaved={dirty} />
+              </StickyActionBar>
+              <UnsavedChangesGuard dirty={dirty} />
             </form>
             {period.retrospective && (
               <p className="status">Last saved {period.retrospective.updatedAt}</p>

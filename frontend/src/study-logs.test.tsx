@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
+import { addDays } from './components/period-nav/periods';
+import { serviceDate } from './date';
 import { StudyLogs } from './study-logs';
 import {
   crossesMidnight,
@@ -344,6 +346,31 @@ test('entering a session previews its duration and saving adds it to the list', 
   expect(field('Start').value).toBe('');
   expect(field('Memo').value).toBe('');
   expect(field('Study date').value).toBe(today);
+});
+
+test('quick date chips set the study date (#588)', async () => {
+  await open(serve());
+  fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
+  expect(field('Study date').value).toBe(addDays(serviceDate(), -1));
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+  expect(field('Study date').value).toBe(serviceDate());
+});
+
+test('typed text shows the draft indicator, and saving clears it (#588)', async () => {
+  await open(serve());
+  const indicator = () =>
+    screen.getByText(/Draft kept on this page/, { selector: '[role=status]' });
+  expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+  // Only the date changing is not unsaved text.
+  fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
+  expect(screen.queryByText(/Draft kept on this page/)).toBeNull();
+  fill('Memo', '미적분 3장');
+  expect(indicator()).toBeInTheDocument();
+  fill('Start', '09:00');
+  fill('End', '10:00');
+  submit();
+  await screen.findByText('Saved');
+  await waitFor(() => expect(screen.queryByText(/Draft kept on this page/)).toBeNull());
 });
 
 test('a rejected save shows the server message and keeps the input', async () => {
