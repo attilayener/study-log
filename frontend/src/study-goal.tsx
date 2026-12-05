@@ -56,7 +56,7 @@ export function StudyGoal() {
           </div>
           {goal.achievementRate >= 100 && (
             <div className="mt-3 flex items-center gap-3" data-goal-reached>
-              <CompletionStamp label="Daily goal reached" />
+              <CompletionStamp />
               <AchievementBadge label="Daily goal reached" />
             </div>
           )}

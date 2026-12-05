@@ -28,3 +28,13 @@ test('plays no animation when reduced motion is set', () => {
   expect(stamp.className).not.toContain('transition');
   expect(stamp.className).toContain('scale-100');
 });
+
+test('without a label it is decorative and hidden from assistive technology', () => {
+  stubMedia(false);
+  const { container } = render(<CompletionStamp />);
+  expect(screen.queryByRole('img')).toBeNull();
+  expect(container.querySelector('[data-slot="completion-stamp"]')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+});

@@ -5,7 +5,8 @@ import { cn } from '../lib/utils';
 import { usePrefersReducedMotion } from './reduced-motion';
 
 // A check mark that stamps in with a short scale-up. With reduced motion it appears at once, with no animation.
-export function CompletionStamp({ label }: { label: string }) {
+// Give it a `label` when it stands alone; without one it is decorative and hidden from assistive technology.
+export function CompletionStamp({ label }: { label?: string }) {
   const reducedMotion = usePrefersReducedMotion();
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -15,8 +16,9 @@ export function CompletionStamp({ label }: { label: string }) {
   const settled = reducedMotion || shown;
   return (
     <span
-      role="img"
+      role={label ? 'img' : undefined}
       aria-label={label}
+      aria-hidden={label ? undefined : true}
       data-slot="completion-stamp"
       data-animated={String(!reducedMotion)}
       className={cn(

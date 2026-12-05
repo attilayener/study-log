@@ -60,7 +60,9 @@ test('a failed load is reported', async () => {
 test('a reached goal shows the stamp and the badge; an open one does not', async () => {
   server({ studiedMinutes: 120, achievementRate: 100, streakDays: 3, bestStreakDays: 8 });
   render(<StudyGoal />);
-  expect(await screen.findByRole('img', { name: 'Daily goal reached' })).toBeInTheDocument();
+  // The stamp only repeats the badge, so the text is announced once.
+  expect(await screen.findAllByText(/Daily goal reached/)).toHaveLength(1);
+  expect(screen.queryByRole('img')).toBeNull();
   expect(document.querySelector('[data-slot="achievement-badge"]')).toHaveTextContent(
     'Daily goal reached',
   );
