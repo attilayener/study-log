@@ -43,6 +43,7 @@ export function studyGoalRoutes(pool: Pool, today: () => string) {
            SELECT day - (row_number() OVER (ORDER BY day))::int AS grp FROM days
          )
          SELECT COALESCE(max(n), 0)::int AS days FROM (SELECT count(*) AS n FROM runs GROUP BY grp) r`,
+        [to],
       );
       const today_ = await db.query(
         "SELECT 1 FROM study_logs WHERE status <> 'planned' AND study_date = $1 LIMIT 1",
