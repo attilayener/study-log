@@ -268,7 +268,7 @@ export function StudyLogFormView({
             Cancel
           </Button>
         )}
-        <AutosaveIndicator unsaved={dirty} />
+        <AutosaveIndicator unsaved={dirty} stored={!editing} />
       </StickyActionBar>
       <UnsavedChangesGuard dirty={dirty} />
     </form>
