@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -54,7 +56,11 @@ test('the daily goal, achievement rate and streak of study days', { skip: !url }
       await add('2098-06-16', '09:00', '10:30');
       await add('2098-06-17', '20:00', '21:00', 'planned'); // today: planned does not count
 
-      const get = async () => (await call('/api/stats/goal')).data as unknown as Goal;
+      const get = async () => {
+        const answer = await call('/api/stats/goal');
+        expectResponse(operations, 'GET /api/stats/goal', answer);
+        return answer.data as unknown as Goal;
+      };
       const before = await get();
       assert.equal(before.date, '2098-06-17');
       assert.equal(before.goalMinutes, 120);

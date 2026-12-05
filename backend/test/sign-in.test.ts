@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { createAuthMiddleware } from '@sirloinbh/auth-client';
 import type { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 // #221: the shared sign-in guards /api. A fake auth service stands in for sirloinbh/shared-auth
 // and a fake pool for PostgreSQL, so these run without either.
@@ -61,6 +63,7 @@ test('with a session the API answers and /api/me returns the user', async () => 
     async (call) => {
       const me = await call('/api/me', signedIn);
       assert.equal(me.status, 200);
+      expectResponse(operations, 'GET /api/me', me);
       assert.deepEqual(me.data, { user });
       assert.equal((await call('/api/textbooks', signedIn)).status, 200);
     },

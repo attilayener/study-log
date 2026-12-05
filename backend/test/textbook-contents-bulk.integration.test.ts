@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -49,6 +51,7 @@ test(
         { level: 0, number: '2', title: '급수' },
         { level: 1, number: '2.1', title: '판정법' },
       ]);
+      expectResponse(operations, 'POST /api/textbooks/:textbookId/contents/bulk', saved);
       assert.equal(saved.status, 201);
       const expected = '0 서론|1 수열[1.1 수렴[ 코시 수열]|1.2 발산]|2 급수[2.1 판정법]';
       assert.equal(outline(saved.data.contents as Node[]), expected);

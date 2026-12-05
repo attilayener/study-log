@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { csvCell, exercisesMarkdown, retrospectivesMarkdown, toCsv } from '../src/export.js';
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const bom = String.fromCharCode(0xfeff);
 
@@ -144,6 +146,7 @@ test('exports are downloads with the right headers, and the range is passed to t
     pool,
     async (call) => {
       const csv = await call('/api/export/study-logs.csv?from=2026-11-01&to=2026-11-30');
+      expectResponse(operations, 'GET /api/export/study-logs.csv', csv);
       assert.equal(csv.status, 200);
       assert.equal(csv.headers.get('content-type'), 'text/csv; charset=utf-8');
       assert.equal(
@@ -159,6 +162,7 @@ test('exports are downloads with the right headers, and the range is passed to t
 
       queries.length = 0;
       const all = await call('/api/export/retrospectives.md');
+      expectResponse(operations, 'GET /api/export/retrospectives.md', all);
       assert.equal(all.status, 200);
       assert.equal(all.headers.get('content-type'), 'text/markdown; charset=utf-8');
       assert.equal(
@@ -170,6 +174,7 @@ test('exports are downloads with the right headers, and the range is passed to t
 
       queries.length = 0;
       const exercises = await call('/api/export/exercises.md?from=2026-11-05');
+      expectResponse(operations, 'GET /api/export/exercises.md', exercises);
       assert.equal(exercises.status, 200);
       assert.deepEqual(queries[0].values, ['2026-11-05']);
       assert.match(queries[0].text, /Asia\/Seoul/);
@@ -187,6 +192,7 @@ test('a bad range is refused before the database is asked', async () => {
   await withApi(pool, async (call) => {
     for (const path of ['study-logs.csv', 'exercises.md', 'retrospectives.md']) {
       const bad = await call(`/api/export/${path}?from=2026/11/01`);
+      expectResponse(operations, `GET /api/export/${path}`, bad);
       assert.equal(bad.status, 400);
       assert.match(String(bad.data.error), /The date must be in YYYY-MM-DD format/);
       const order = await call(`/api/export/${path}?from=2026-11-30&to=2026-11-01`);

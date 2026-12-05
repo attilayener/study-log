@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { Pool } from 'pg';
 
 import { datePlusDays } from '../src/dates.js';
+import { operations } from '../src/openapi.js';
 import {
   bucketFinished,
   completionRate,
@@ -16,6 +17,7 @@ import {
   weekStart,
 } from '../src/stats.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 // A pool whose connections run `query`, and that records the transaction statements (#269).
 const statements: string[] = [];
@@ -103,6 +105,7 @@ test('without any finished entry the counts are zero and the period starts today
     snapshotPool(emptyFinished),
     async (call) => {
       const { status, data } = await call('/api/stats/finished-contents?period=all');
+      expectResponse(operations, 'GET /api/stats/finished-contents', { status, data });
       assert.equal(status, 200);
       assert.equal(data.from, '2026-10-23');
       assert.deepEqual(

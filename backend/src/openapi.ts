@@ -29,6 +29,29 @@ import {
   textbookListQuery,
 } from './exercises/index.js';
 import { exportQuery } from './export.js';
+import { exportFileSchema } from './export-all.js';
+import {
+  finishedContentsResponse,
+  finishedDaysResponse,
+  goalResponse,
+  healthResponse,
+  meResponse,
+  patternsResponse,
+  reviewStatsResponse,
+  textbookStatsResponse,
+} from './responses-stats.js';
+import {
+  answersSavedResponse,
+  contentResponse,
+  contentTreeResponse,
+  exerciseListResponse,
+  exerciseResponse,
+  extractionResponse,
+  keySentencesResponse,
+  textbookDraftResponse,
+  textbookListResponse,
+  textbookResponse,
+} from './responses-textbooks.js';
 import {
   retrospectiveDraftResponse,
   retrospectiveListResponse,
@@ -82,10 +105,15 @@ const idempotencyKey = {
 export const operations: Record<string, Operation> = {
   'GET /api/health': {
     summary: 'Check the server and database connection',
+    response: ['Health', healthResponse],
     status: [200, 500],
     public: true,
   },
-  'GET /api/me': { summary: 'Get the signed-in user', status: [200, 401, 503] },
+  'GET /api/me': {
+    summary: 'Get the signed-in user',
+    response: ['Me', meResponse],
+    status: [200, 401, 503],
+  },
 
   'GET /api/study-logs/calendar': {
     summary: 'Get minutes studied and log count for each day of a month',
@@ -161,6 +189,7 @@ export const operations: Record<string, Operation> = {
   'GET /api/stats/goal': {
     summary:
       'The fixed daily goal of 120 minutes, the minutes studied today, the achievement rate, the streak of study days and the best streak so far',
+    response: ['Goal', goalResponse],
     status: [200],
   },
 
@@ -207,22 +236,26 @@ export const operations: Record<string, Operation> = {
   'GET /api/export/study-logs.csv': {
     summary: 'Download study logs as CSV, with an optional date range',
     query: exportQuery,
+    produces: 'text/csv',
     status: [200, 400],
   },
   'GET /api/export/exercises.md': {
     summary: 'Download exercises with their answers as Markdown, by the date they were added',
     query: exportQuery,
+    produces: 'text/markdown',
     status: [200, 400],
   },
   'GET /api/export/retrospectives.md': {
     summary: 'Download retrospectives as Markdown, by the start of their period',
     query: exportQuery,
+    produces: 'text/markdown',
     status: [200, 400],
   },
 
   'GET /api/export/all.json': {
     summary:
       'Download every study record as one JSON file (all tables, with a schema version), see docs/export-format.md',
+    response: ['ExportFile', exportFileSchema],
     status: [200],
   },
 
@@ -330,27 +363,32 @@ export const operations: Record<string, Operation> = {
     summary:
       'Get chapters and sections finished per day, week and month for a period or one textbook, each entry counted once',
     query: finishedContentsQuery,
+    response: ['FinishedContents', finishedContentsResponse],
     status: [200, 400, 404],
   },
   'GET /api/stats/finished-days': {
     summary:
       'Get chapters and sections finished per day from a start to an end date, all textbooks; by default the last 53 weeks',
     query: patternQuery,
+    response: ['FinishedDays', finishedDaysResponse],
     status: [200, 400],
   },
   'GET /api/stats/reviews': {
     summary: 'Get review completion statistics for a period',
     query: statsPeriodQuery,
+    response: ['ReviewStats', reviewStatsResponse],
     status: [200, 400],
   },
   'GET /api/stats/textbooks': {
     summary: 'Get chapters done and schedule completion per textbook',
     query: textbookQuery,
+    response: ['TextbookStats', textbookStatsResponse],
     status: [200, 400, 404],
   },
   'GET /api/stats/patterns': {
     summary: 'Get the study pattern by weekday and hour; the period is at most 10 years',
     query: patternQuery,
+    response: ['Patterns', patternsResponse],
     status: [200, 400],
   },
 
@@ -422,22 +460,33 @@ export const operations: Record<string, Operation> = {
     status: [200, 400, 404, 409],
   },
 
-  'GET /api/textbooks': { summary: 'List textbooks', status: [200] },
-  'GET /api/textbooks/:id': { summary: 'Get one textbook', status: [200, 400, 404] },
+  'GET /api/textbooks': {
+    summary: 'List textbooks',
+    response: ['TextbookList', textbookListResponse],
+    status: [200],
+  },
+  'GET /api/textbooks/:id': {
+    summary: 'Get one textbook',
+    response: ['TextbookItem', textbookResponse],
+    status: [200, 400, 404],
+  },
   'POST /api/textbooks': {
     summary: 'Add a textbook',
     body: ['Textbook', textbookInput],
+    response: ['TextbookItem', textbookResponse],
     status: [201, 400],
   },
   'POST /api/textbooks/from-link': {
     summary:
       'Read a Yes24 or Kyobo Book Centre product link with Claude and return its title, author and edition without saving; only https links on those stores are fetched',
     body: ['TextbookLink', textbookLinkInput],
+    response: ['TextbookDraft', textbookDraftResponse],
     status: [200, 400, 413, 422, 429, 502, 503, 504],
   },
   'PUT /api/textbooks/:id': {
     summary: 'Replace a textbook',
     body: ['Textbook', textbookInput],
+    response: ['TextbookItem', textbookResponse],
     status: [200, 400, 404],
   },
   'DELETE /api/textbooks/:id': {
@@ -448,26 +497,31 @@ export const operations: Record<string, Operation> = {
 
   'GET /api/textbooks/:textbookId/contents': {
     summary: 'Get the contents tree of a textbook',
+    response: ['ContentTree', contentTreeResponse],
     status: [200, 400, 404],
   },
   'POST /api/textbooks/:textbookId/contents': {
     summary: 'Add a contents entry, last among its siblings',
     body: ['ContentCreate', contentCreateInput],
+    response: ['ContentItem', contentResponse],
     status: [201, 400, 404],
   },
   'POST /api/textbooks/:textbookId/contents/bulk': {
     summary: 'Add pasted contents entries in reading order; returns the whole tree',
     body: ['ContentBulk', contentBulkInput],
+    response: ['ContentTree', contentTreeResponse],
     status: [201, 400, 404, 413],
   },
   'PUT /api/textbooks/:textbookId/contents/order': {
     summary: 'Reorder the children of one contents entry; returns the whole tree',
     body: ['ContentOrder', contentOrderInput],
+    response: ['ContentTree', contentTreeResponse],
     status: [200, 400, 404],
   },
   'PUT /api/textbooks/:textbookId/contents/:id': {
     summary: 'Rename a contents entry',
     body: ['ContentUpdate', contentUpdateInput],
+    response: ['ContentItem', contentResponse],
     status: [200, 400, 404],
   },
   'DELETE /api/textbooks/:textbookId/contents/:id': {
@@ -478,37 +532,44 @@ export const operations: Record<string, Operation> = {
 
   'GET /api/textbooks/:textbookId/contents/:contentId/exercises': {
     summary: 'List the exercises of one chapter',
+    response: ['ExerciseList', exerciseListResponse],
     status: [200, 400, 404],
   },
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises': {
     summary: 'Add an exercise to a chapter',
     body: ['Exercise', exerciseInput],
     headers: { 'Idempotency-Key': idempotencyKey },
+    response: ['ExerciseItem', exerciseResponse],
     status: [201, 400, 404, 409],
   },
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises/extract': {
     summary:
       'Read problems or answers from an uploaded PDF or image with Claude, without saving; multipart/form-data with fields file and kind, header X-Requested-With: study-log',
+    response: ['Extraction', extractionResponse],
     status: [200, 400, 403, 404, 409, 413, 415, 422, 429, 502, 503],
   },
   'POST /api/textbooks/:textbookId/contents/:contentId/key-sentences': {
     summary:
       'Pick the important sentences (definitions, theorems, properties, key claims, summaries, formulas) out of a section with Claude, without saving; multipart/form-data with a file field (PDF, JPEG or PNG) or a text field, header X-Requested-With: study-log',
+    response: ['KeySentences', keySentencesResponse],
     status: [200, 400, 403, 404, 409, 413, 415, 429, 502, 503, 504],
   },
   'POST /api/textbooks/:textbookId/contents/:contentId/exercises/bulk': {
     summary: 'Save reviewed problems with their answers into a chapter, all or nothing',
     body: ['ExerciseBulk', exerciseBulkInput],
+    response: ['ExerciseList', exerciseListResponse],
     status: [201, 400, 404, 413],
   },
   'PUT /api/textbooks/:textbookId/contents/:contentId/exercises/answers': {
     summary: 'Save answers matched to exercises of a chapter, all or nothing',
     body: ['ExerciseAnswers', answersInput],
+    response: ['AnswersSaved', answersSavedResponse],
     status: [200, 400, 404, 413],
   },
   'GET /api/textbooks/:textbookId/exercises': {
     summary: 'List the exercises of a textbook, optionally of one chapter or only important ones',
     query: textbookListQuery,
+    response: ['ExerciseList', exerciseListResponse],
     status: [200, 400, 404],
   },
 

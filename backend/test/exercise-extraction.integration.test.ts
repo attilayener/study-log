@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { Pool } from 'pg';
 
 import { ExtractionError, type ExtractionSource, type Extractor } from '../src/extraction.js';
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -74,6 +76,11 @@ test(
           form(pdf, 'problems'),
           `/api/textbooks/${book.id}/contents/999999999/exercises`,
         );
+        expectResponse(
+          operations,
+          'POST /api/textbooks/:textbookId/contents/:contentId/exercises/extract',
+          missing,
+        );
         assert.deepEqual(
           [missing.status, missing.data],
           [404, { error: 'Contents entry not found' }],
@@ -91,6 +98,11 @@ test(
           ...app,
           'x-request-id': 'req-248',
         });
+        expectResponse(
+          operations,
+          'POST /api/textbooks/:textbookId/contents/:contentId/exercises/extract',
+          read,
+        );
         assert.equal(read.status, 200);
         assert.deepEqual(read.data, {
           items: [{ number: '1.2', body: 'Find the inverse.', answer: null }],
@@ -152,6 +164,11 @@ test(
           { number: '1.1', body: 'Add the vectors.', answer: '(3, 4)' },
           { number: '1.2', body: 'Find the inverse.', answer: null, important: true },
         ]);
+        expectResponse(
+          operations,
+          'POST /api/textbooks/:textbookId/contents/:contentId/exercises/bulk',
+          saved,
+        );
         assert.equal(saved.status, 201);
         const list = saved.data.exercises as Exercise[];
         assert.deepEqual(
@@ -181,6 +198,11 @@ test(
           { exerciseId: first12.id, body: 'A^{-1}' },
           { exerciseId: elsewhere.id, body: 'no' },
         ]);
+        expectResponse(
+          operations,
+          'PUT /api/textbooks/:textbookId/contents/:contentId/exercises/answers',
+          outside,
+        );
         assert.deepEqual(
           [outside.status, outside.data],
           [400, { error: 'Some problems are no longer in this section. Reload and match again' }],
@@ -199,6 +221,11 @@ test(
           { exerciseId: first11.id, body: '(3, 4) again' },
           { exerciseId: first12.id, body: '$A^{-1}$' },
         ]);
+        expectResponse(
+          operations,
+          'PUT /api/textbooks/:textbookId/contents/:contentId/exercises/answers',
+          stored,
+        );
         assert.deepEqual([stored.status, stored.data], [200, { saved: 2 }]);
         assert.deepEqual(await answerOf(first11.id), {
           answer: { exerciseId: first11.id, body: '(3, 4) again' },

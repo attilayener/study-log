@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { Pool } from 'pg';
 
+import { operations } from '../src/openapi.js';
 import { withApi } from './helpers.js';
+import { expectResponse } from './standard/response.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -61,6 +63,11 @@ test(
         method: 'POST',
         body: { number: '3.1', body },
       });
+      expectResponse(
+        operations,
+        'POST /api/textbooks/:textbookId/contents/:contentId/exercises',
+        first,
+      );
       assert.equal(first.status, 201);
       const exercise = first.data.exercise as Exercise;
       assert.deepEqual(
@@ -75,7 +82,13 @@ test(
       await call(path(linear, chapter), { method: 'POST', body: { body: '장 전체 복습 문제' } });
 
       // Listing is per chapter, in the order the exercises were added.
-      const ofSection = (await call(path(linear, section))).data.exercises as Exercise[];
+      const sectionAnswer = await call(path(linear, section));
+      expectResponse(
+        operations,
+        'GET /api/textbooks/:textbookId/contents/:contentId/exercises',
+        sectionAnswer,
+      );
+      const ofSection = sectionAnswer.data.exercises as Exercise[];
       assert.deepEqual(
         ofSection.map((item) => [item.number, item.important]),
         [
@@ -88,6 +101,11 @@ test(
       // A chapter of another textbook is not reachable through this textbook.
       for (const init of [{}, { method: 'POST', body: { body: '문제' } }]) {
         const { status, data } = await call(path(linear, otherChapter), init);
+        expectResponse(
+          operations,
+          `${init.method ?? 'GET'} /api/textbooks/:textbookId/contents/:contentId/exercises`,
+          { status, data },
+        );
         assert.equal(status, 404, init.method ?? 'GET');
         assert.equal(data.error, 'Contents entry not found');
       }
@@ -311,10 +329,11 @@ test(
         'm1번 문제',
       );
 
-      const numbers = async (query: string) =>
-        ((await call(`/api/textbooks/${book}/exercises${query}`)).data.exercises as Exercise[]).map(
-          (e) => e.number,
-        );
+      const numbers = async (query: string) => {
+        const answer = await call(`/api/textbooks/${book}/exercises${query}`);
+        expectResponse(operations, 'GET /api/textbooks/:textbookId/exercises', answer);
+        return (answer.data.exercises as Exercise[]).map((e) => e.number);
+      };
       // Chapter 벡터, its section 내적, then chapter 행렬; nothing from the other textbook.
       assert.deepEqual(await numbers('?important=true'), ['v1', 'd1', 'm1']);
       assert.deepEqual(await numbers(''), ['v1', 'v2', 'd1', 'm1']);
@@ -337,6 +356,7 @@ test(
       assert.equal(otherChapter.status, 404);
       assert.equal(otherChapter.data.error, 'Contents entry not found');
       const missing = await call('/api/textbooks/999999999/exercises');
+      expectResponse(operations, 'GET /api/textbooks/:textbookId/exercises', missing);
       assert.equal(missing.status, 404);
       assert.equal(missing.data.error, 'Textbook not found');
       assert.equal((await mark(999999999, true)).status, 404);
