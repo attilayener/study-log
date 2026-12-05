@@ -102,3 +102,15 @@ export function finishedWeeks(daily: FinishedDay[], today: string): FinishedWeek
     return { start, end: addDays(start, 6), chapters, sections, finishedDays };
   });
 }
+
+// The values behind a KPI card's sparkline (#590), oldest first. `daily` is the picked period's series.
+export type KpiTrends = { cumulative: number[]; recent: number[]; period: number[] };
+
+export function kpiTrends(stats: FinishedStats): KpiTrends {
+  const totals = stats.daily.map(finishedTotal);
+  const sum = totals.reduce((all, n) => all + n, 0);
+  // The running total of everything finished, ending at the cumulative count.
+  let running = stats.cumulativeChapters + stats.cumulativeSections - sum;
+  const cumulative = totals.map((n) => (running += n));
+  return { cumulative, recent: totals.slice(-7), period: totals };
+}

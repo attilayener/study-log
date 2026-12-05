@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { LoadingRegion } from './components/load-state/load-state';
+import { BarChart, ChartBoundary } from './components/chart/chart';
 import { Button } from './components/ui/button';
 import { busiestFinished, finishedBars, finishedLabel, type FinishedStats } from './finished-stats';
 import {
@@ -10,7 +10,6 @@ import {
   defaultChartUnit,
   type StatPeriod,
 } from './study-stats';
-import { useRecharts } from './use-recharts';
 
 // Chapters and sections finished over the picked period as stacked bars by day, week or month
 // (#481). The unit starts at what suits the period; the units picked per period are kept by the
@@ -25,11 +24,10 @@ export function FinishedChart({
   picked: Partial<Record<StatPeriod, ChartUnit>>;
   onPick: (period: StatPeriod, unit: ChartUnit) => void;
 }) {
-  const { charts: R, chartError } = useRecharts();
-
   const unit = picked[stats.period] ?? defaultChartUnit[stats.period];
   const bars = finishedBars(stats, unit);
   const busiest = busiestFinished(bars);
+  const points = bars.map((bar) => ({ label: bar.label, value: bar.total }));
   const [noun, topic] = {
     day: ['days', 'day'],
     week: ['weeks', 'week'],
@@ -64,57 +62,9 @@ export function FinishedChart({
             Most finished in a {topic} of {bars.length} {bars.length === 1 ? topic : noun}:{' '}
             {busiest.label} ({finishedLabel(busiest)}).
           </p>
-          {chartError ? (
-            <p role="alert" className="error">
-              Could not load the chart: {chartError}
-            </p>
-          ) : !R ? (
-            <LoadingRegion label="Loading the chart" shape="card" />
-          ) : (
-            <div
-              className="min-w-0 text-primary [&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground"
-              aria-hidden="true"
-            >
-              <R.ResponsiveContainer width="100%" height={240}>
-                <R.BarChart
-                  accessibilityLayer={false}
-                  data={bars}
-                  margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
-                >
-                  <R.CartesianGrid vertical={false} stroke="var(--border)" />
-                  <R.XAxis dataKey="label" tickLine={false} minTickGap={12} fontSize={13} />
-                  <R.YAxis allowDecimals={false} tickLine={false} fontSize={13} />
-                  <R.Tooltip cursor={{ fill: 'var(--muted)' }} />
-                  <R.Bar
-                    dataKey="chapters"
-                    name="Chapters"
-                    stackId="finished"
-                    fill="currentColor"
-                    maxBarSize={40}
-                  />
-                  <R.Bar
-                    dataKey="sections"
-                    name="Sections"
-                    stackId="finished"
-                    fill="var(--ring)"
-                    radius={[3, 3, 0, 0]}
-                    maxBarSize={40}
-                  />
-                </R.BarChart>
-              </R.ResponsiveContainer>
-              <ul
-                className="m-0 mt-2 flex list-none gap-4 p-0 text-body-sm text-muted-foreground"
-                aria-label="Bar colours"
-              >
-                <li className="flex items-center gap-2">
-                  <span className="size-3 rounded-xs bg-primary" /> Chapters
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="size-3 rounded-xs bg-ring" /> Sections
-                </li>
-              </ul>
-            </div>
-          )}
+          <ChartBoundary title="Finished per bar" data={points} valueLabel="Chapters and sections">
+            <BarChart title="Finished per bar" valueLabel="Chapters and sections" data={points} />
+          </ChartBoundary>
         </>
       )}
     </section>
