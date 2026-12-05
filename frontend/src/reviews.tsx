@@ -231,6 +231,19 @@ export function Reviews({ undoMs = defaultUndoMs }: { undoMs?: number } = {}) {
   flushRef.current = flush;
   // Leaving the page sends what is held, so a finished review is not lost.
   useEffect(() => () => void flushRef.current(), []);
+  // So is a tab that is hidden or closed, a locked phone or another app coming forward (#655).
+  useEffect(() => {
+    const send = () => void flushRef.current();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') send();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', send);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', send);
+    };
+  }, []);
 
   const complete = async (review: Review) => {
     // Without a held completion nothing is awaited, so the rest runs in the click itself.
