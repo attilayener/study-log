@@ -10,6 +10,7 @@ import { Toaster } from './components/ui/sonner';
 import { useServiceDate } from './date';
 import { type Health, healthText, useHealth } from './health';
 import { createQueryClient } from './lib/query';
+import { MobileNav } from './mobile-nav';
 import { preloadPages } from './pages';
 import { ReviewBadge } from './review-badge';
 import { pages, routes } from './routes';
@@ -77,7 +78,10 @@ function AppBody() {
           searchContent={searchContent}
           actions={
             <>
-              <ReviewBadge to={pages.reviews} day={today} />
+              {/* On the phone the Reviews tab carries the count (#587). */}
+              <span className="hidden md:contents">
+                <ReviewBadge to={pages.reviews} day={today} />
+              </span>
               <AccountActions />
             </>
           }
@@ -112,6 +116,7 @@ function AppBody() {
             <Route path="*" element={<Navigate to={pages.logs} replace />} />
           </Routes>
         </AppShell>
+        <MobileNav day={today} />
         <Toaster />
       </SignInGate>
     </BrowserRouter>
