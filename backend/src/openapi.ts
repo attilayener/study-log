@@ -12,9 +12,38 @@ import {
   problemMemoInput,
   problemUpdateInput,
 } from './coding-problems.js';
+import {
+  codingAttemptOne,
+  codingGoalDetail,
+  codingGoalImportResult,
+  codingGoalInspect,
+  codingGoalOverview,
+  codingGoalSummaryImported,
+  codingGoalToday,
+  codingImportCounts,
+  codingProblemCreated,
+  codingProblemDetail,
+  codingProblemList,
+  codingProblemOne,
+  codingSummary,
+  codingTable,
+  solvedAcProblem,
+} from './coding-responses.js';
 import { contentSearchQuery } from './content-search.js';
 import { attemptInput } from './exercise-attempts.js';
 import { feedbackInput } from './exercise-feedback-routes.js';
+import {
+  exerciseAnswerBody,
+  exerciseAnswerSaved,
+  exerciseAttemptList,
+  exerciseAttemptOne,
+  exerciseFeedbackSaved,
+  exerciseFileList,
+  exerciseFileOne,
+  exerciseOne,
+  exerciseTranslation,
+  exerciseTranslationSaved,
+} from './exercise-responses.js';
 import {
   answerInput,
   answersInput,
@@ -182,52 +211,62 @@ export const operations: Record<string, Operation> = {
 
   'GET /api/coding/solvedac/problems/:number': {
     summary: 'Look up a Baekjoon problem on solved.ac (title, tier, tags) to fill in the form',
+    response: ['SolvedAcProblem', solvedAcProblem],
     status: [200, 400, 404, 503],
   },
   'POST /api/coding/solvedac/import': {
     summary:
       'Add the Baekjoon problems the configured solved.ac handle has solved; recorded ones are skipped',
+    response: ['CodingImportCounts', codingImportCounts],
     status: [200, 503],
   },
   'POST /api/coding/leetcode/import': {
     summary:
       'Add the recent accepted LeetCode submissions of the configured user as solved problems; recorded ones are skipped',
+    response: ['CodingImportCounts', codingImportCounts],
     status: [200, 503],
   },
   'GET /api/coding/problems': {
     summary: 'List coding problems with attempt counts; result and dates match the latest attempt',
     query: problemListQuery,
+    response: ['CodingProblemList', codingProblemList],
     status: [200, 400],
   },
   'POST /api/coding/goals/inspect': {
     summary:
       'Read an uploaded .xlsx file (at most 2 MB) and list its sheets with headers, a preview and guessed columns; multipart/form-data with field file, header X-Requested-With: study-log',
+    response: ['CodingGoalInspection', codingGoalInspect],
     status: [200, 400, 413],
   },
   'POST /api/coding/goals/summary': {
     summary:
       'Import the stage summary sheet as topic notes ("learn first"), one per stage and topic, updating notes that exist; multipart/form-data with fields file and sheet, header X-Requested-With: study-log',
+    response: ['CodingGoalSummaryResult', codingGoalSummaryImported],
     status: [200, 400, 413],
   },
   'POST /api/coding/goals/import': {
     summary:
       'Import one sheet as a goal list, or with dryRun only show what would change; a list of the same name is updated, and on the first import only the sheet progress columns become attempts and a note cell becomes the problem memo; multipart/form-data with fields file, sheet, name, site, targetDate, mapping (JSON) and dryRun, header X-Requested-With: study-log',
+    response: ['CodingGoalImportResult', codingGoalImportResult],
     status: [200, 201, 400, 413],
   },
   'GET /api/coding/goals': {
     summary:
       'List the goal lists with their progress (solved, late, due this week) and the next problems to solve',
+    response: ['CodingGoalOverview', codingGoalOverview],
     status: [200],
   },
   'GET /api/coding/goals/today': {
     summary:
       'Per goal list, the problems due on a day (default today), the ones solved on it and the next ones in order',
     query: z.object({ date: z.string().optional() }),
+    response: ['CodingGoalToday', codingGoalToday],
     status: [200, 400],
   },
   'GET /api/coding/goals/:id': {
     summary:
       'Get a goal list with its progress and its items in order, each with its state (solved, late or left), its attempts and the latest solved date',
+    response: ['CodingGoalDetail', codingGoalDetail],
     status: [200, 400, 404],
   },
   'DELETE /api/coding/goals/:id': {
@@ -237,14 +276,17 @@ export const operations: Record<string, Operation> = {
   'GET /api/coding/table': {
     summary:
       'Get every goal list item and recorded problem once with tier, curriculum order, stage, topic, latest status and its day',
+    response: ['CodingTable', codingTable],
     status: [200],
   },
   'GET /api/coding/summary': {
     summary: "Today's and this week's attempts, the practice streak and the language last used",
+    response: ['CodingSummary', codingSummary],
     status: [200],
   },
   'GET /api/coding/problems/:id': {
     summary: 'Get a problem with its attempts',
+    response: ['CodingProblemDetail', codingProblemDetail],
     status: [200, 400, 404],
   },
   'POST /api/coding/problems': {
@@ -252,16 +294,19 @@ export const operations: Record<string, Operation> = {
       'Add a problem (site and ID are unique), with a first attempt and optionally a study log',
     body: ['CodingProblem', problemInput],
     headers: { 'Idempotency-Key': idempotencyKey },
+    response: ['CodingProblemCreated', codingProblemCreated],
     status: [201, 400, 409],
   },
   'PUT /api/coding/problems/:id/memo': {
     summary: 'Replace the memo of a problem (Markdown, up to 50000 characters)',
     body: ['CodingProblemMemo', problemMemoInput],
+    response: ['CodingProblemSaved', codingProblemOne],
     status: [200, 400, 404],
   },
   'PUT /api/coding/problems/:id': {
     summary: 'Change the title and link of a problem',
     body: ['CodingProblemUpdate', problemUpdateInput],
+    response: ['CodingProblemSaved', codingProblemOne],
     status: [200, 400, 404],
   },
   'DELETE /api/coding/problems/:id': {
@@ -271,11 +316,13 @@ export const operations: Record<string, Operation> = {
   'POST /api/coding/problems/:id/attempts': {
     summary: 'Add an attempt',
     body: ['CodingAttempt', codingAttemptInput],
+    response: ['CodingAttemptSaved', codingAttemptOne],
     status: [201, 400, 404],
   },
   'PUT /api/coding/attempts/:id': {
     summary: 'Replace an attempt; a left-out date keeps the stored date',
     body: ['CodingAttemptUpdate', codingAttemptUpdateInput],
+    response: ['CodingAttemptSaved', codingAttemptOne],
     status: [200, 400, 404],
   },
   'DELETE /api/coding/attempts/:id': { summary: 'Delete an attempt', status: [204, 400, 404] },
@@ -452,15 +499,18 @@ export const operations: Record<string, Operation> = {
 
   'GET /api/exercises/:id/files': {
     summary: 'List the files stored for an exercise',
+    response: ['ExerciseFileList', exerciseFileList],
     status: [200, 400, 404],
   },
   'POST /api/exercises/:id/files': {
     summary:
       'Upload one PDF, JPEG or PNG file for an exercise (at most 20 MB); multipart/form-data with fields file and role, header X-Requested-With: study-log',
+    response: ['ExerciseFile', exerciseFileOne],
     status: [201, 400, 403, 404, 413, 415, 502, 503],
   },
   'GET /api/exercise-files/:fileId': {
     summary: 'Get the details of a stored file',
+    response: ['ExerciseFile', exerciseFileOne],
     status: [200, 400, 404],
   },
   'GET /api/exercise-files/:fileId/content': {
@@ -469,18 +519,21 @@ export const operations: Record<string, Operation> = {
   },
   'GET /api/exercises/:id/attempts': {
     summary: 'List the attempts at an exercise, newest first',
+    response: ['ExerciseAttemptList', exerciseAttemptList],
     status: [200, 400, 404],
   },
   'POST /api/exercises/:id/attempts': {
     summary:
       'Record an attempt: correct or wrong, whether a hint was used, on a date (default today)',
     body: ['ExerciseAttempt', attemptInput],
+    response: ['ExerciseAttemptSaved', exerciseAttemptOne],
     status: [201, 400, 404],
   },
   'POST /api/exercise-attempts/:id/feedback': {
     summary:
       'Ask Claude for a hint, a grade or an explanation of a solution (JSON text, or multipart with a JPEG or PNG photo); stored per attempt',
     body: ['ExerciseFeedback', feedbackInput],
+    response: ['ExerciseFeedbackSaved', exerciseFeedbackSaved],
     status: [201, 400, 403, 404, 415, 422, 429, 502, 503, 504],
   },
   'DELETE /api/exercise-attempts/:id': { summary: 'Delete an attempt', status: [204, 400, 404] },
@@ -489,15 +542,21 @@ export const operations: Record<string, Operation> = {
     status: [204, 400, 404, 502, 503],
   },
 
-  'GET /api/exercises/:id': { summary: 'Get one exercise', status: [200, 400, 404] },
+  'GET /api/exercises/:id': {
+    summary: 'Get one exercise',
+    response: ['ExerciseSaved', exerciseOne],
+    status: [200, 400, 404],
+  },
   'PUT /api/exercises/:id': {
     summary: 'Replace an exercise',
     body: ['Exercise', exerciseInput],
+    response: ['ExerciseSaved', exerciseOne],
     status: [200, 400, 404],
   },
   'PATCH /api/exercises/:id/important': {
     summary: 'Set or clear the important mark of an exercise',
     body: ['ExerciseImportant', importantInput],
+    response: ['ExerciseSaved', exerciseOne],
     status: [200, 400, 404],
   },
   'DELETE /api/exercises/:id': {
@@ -506,11 +565,13 @@ export const operations: Record<string, Operation> = {
   },
   'GET /api/exercises/:id/answer': {
     summary: 'Get the answer of an exercise, or null',
+    response: ['ExerciseAnswerResult', exerciseAnswerBody],
     status: [200, 400, 404],
   },
   'PUT /api/exercises/:id/answer': {
     summary: 'Write the answer of an exercise, replacing the existing one',
     body: ['ExerciseAnswer', answerInput],
+    response: ['ExerciseAnswerSaved', exerciseAnswerSaved],
     status: [200, 400, 404],
   },
   'DELETE /api/exercises/:id/answer': {
@@ -519,10 +580,12 @@ export const operations: Record<string, Operation> = {
   },
   'GET /api/exercises/:id/translation': {
     summary: 'Get the saved translation of an exercise, or null',
+    response: ['ExerciseTranslationResult', exerciseTranslation],
     status: [200, 400, 404],
   },
   'POST /api/exercises/:id/translation': {
     summary: 'Translate an exercise and its answer with Claude and save the result',
+    response: ['ExerciseTranslationSaved', exerciseTranslationSaved],
     status: [200, 400, 404, 409, 415, 422, 429, 502, 503],
   },
   // #533: the Level menu routes come with the central module (project-standards#1268).
