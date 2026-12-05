@@ -13,6 +13,7 @@ type Goal = {
   studiedMinutes: number;
   achievementRate: number;
   streakDays: number;
+  bestStreakDays: number;
   studiedToday: boolean;
 };
 
@@ -67,6 +68,8 @@ test('the daily goal, achievement rate and streak of study days', { skip: !url }
       await add('2098-06-17', '07:00', '08:00');
       const today = await get();
       assert.equal(today.streakDays, 3);
+      // The best run is at least the current one.
+      assert.ok(today.bestStreakDays >= today.streakDays);
       assert.equal(today.studiedToday, true);
       assert.equal(today.studiedMinutes, 60);
       assert.equal(today.achievementRate, 50);
@@ -86,6 +89,8 @@ test('the daily goal, achievement rate and streak of study days', { skip: !url }
       assert.equal(next.goalMinutes, 120);
       assert.equal(next.studiedMinutes, 0);
       assert.equal(next.streakDays, 0);
+      // The earlier run of three days is still the best, or beaten by older data.
+      assert.ok(next.bestStreakDays >= 3);
     },
     { today: () => '2098-06-20' },
   );

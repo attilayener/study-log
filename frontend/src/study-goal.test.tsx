@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
 import { StudyGoal } from './study-goal';
@@ -11,6 +11,7 @@ const base = {
   studiedMinutes: 60,
   achievementRate: 50,
   streakDays: 0,
+  bestStreakDays: 0,
   studiedToday: false,
 };
 
@@ -54,4 +55,19 @@ test('a failed load is reported', async () => {
   );
   render(<StudyGoal />);
   expect(await screen.findByText(/Could not load the daily goal: Server error/)).toBeVisible();
+});
+
+test('a reached goal shows the stamp and the badge; an open one does not', async () => {
+  server({ studiedMinutes: 120, achievementRate: 100, streakDays: 3, bestStreakDays: 8 });
+  render(<StudyGoal />);
+  expect(await screen.findByRole('img', { name: 'Daily goal reached' })).toBeInTheDocument();
+  expect(document.querySelector('[data-slot="achievement-badge"]')).toHaveTextContent(
+    'Daily goal reached',
+  );
+  expect(screen.getByText(/Best: 8 days/)).toBeInTheDocument();
+  cleanup();
+  server({ achievementRate: 99 });
+  render(<StudyGoal />);
+  await screen.findByRole('progressbar');
+  expect(document.querySelector('[data-goal-reached]')).toBeNull();
 });
