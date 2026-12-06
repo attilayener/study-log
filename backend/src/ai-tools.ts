@@ -2,9 +2,11 @@
 // standard/tools.ts checks the signed call, the scope, and writes the audit row.
 import { z } from 'zod/v4';
 
+import { codingSites } from './coding-problems.js';
 import { calendarDate } from './dates.js';
 import { HttpError, serviceDate } from './standard/http.js';
 import { defineTool } from './standard/tools.js';
+import { likePattern } from './sql.js';
 import { type Db, listStudyLogs } from './study-logs.js';
 import { todaySummary } from './today-summary.js';
 
@@ -71,6 +73,25 @@ const listInput = z.object({
   limit: z.int().min(1).max(100).default(20),
 });
 
+const problemInput = z.object({
+  site: z.enum(codingSites, { error: 'The site must be baekjoon, leetcode, or other' }).optional(),
+  problemKey: z.string().trim().min(1).max(100).optional(),
+  q: z
+    .string()
+    .trim()
+    .min(1, 'The search term must not be empty')
+    .max(50, 'The search term must be at most 50 characters')
+    .optional(),
+  limit: z.int().min(1).max(100).default(20),
+});
+
+const attemptQuery = z.object({
+  exerciseId: z.int().min(1).optional(),
+  exerciseNumber: z.string().trim().min(1).max(20).optional(),
+  textbookId: z.int().min(1).optional(),
+  limit: z.int().min(1).max(100).default(20),
+});
+
 export const tools = [
   defineTool({
     name: 'today_summary',
@@ -97,6 +118,64 @@ export const tools = [
     }),
   }),
   defineTool({
+    name: 'list_coding_problems',
+    description:
+      'List the algorithm problems (at most 100, default 20), newest first, with id, site, problem key, title, url and memo. Filter by site and/or problem key (exact) or a search term matched against the title and key. Use the id with append_coding_problem_memo.',
+    input: problemInput,
+    access: 'read',
+    action: 'read',
+    entity: 'coding_problem',
+    run: async ({ site, problemKey, q, limit }, { db }: { db: Db }) => {
+      const params: unknown[] = [];
+      const where: string[] = [];
+      if (site) where.push(`p.site = $${params.push(site)}`);
+      if (problemKey)
+        // LeetCode keys are stored in lower case (see problemInput in coding-problems.ts).
+        where.push(
+          `p.problem_key = $${params.push(site === 'leetcode' ? problemKey.toLowerCase() : problemKey)}`,
+        );
+      if (q) {
+        const pattern = `$${params.push(likePattern(q))}`;
+        where.push(`(p.title ILIKE ${pattern} OR p.problem_key ILIKE ${pattern})`);
+      }
+      const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
+      const { rows } = await db.query(
+        `SELECT p.id, p.site, p.problem_key AS "problemKey", p.title, p.url, p.memo
+         FROM coding_problems p ${filter}
+         ORDER BY p.id DESC LIMIT $${params.push(limit)}`,
+        params,
+      );
+      return { result: rows };
+    },
+  }),
+  defineTool({
+    name: 'list_exercise_attempts',
+    description:
+      'List the textbook exercise attempts (at most 100, default 20), newest first, with id, exercise, date, result, hint use and note. Filter by exercise id, exercise number and/or textbook id. Use the id with append_exercise_attempt_note.',
+    input: attemptQuery,
+    access: 'read',
+    action: 'read',
+    entity: 'exercise_attempt',
+    run: async ({ exerciseId, exerciseNumber, textbookId, limit }, { db }: { db: Db }) => {
+      const params: unknown[] = [];
+      const where: string[] = [];
+      if (exerciseId) where.push(`a.exercise_id = $${params.push(exerciseId)}`);
+      if (exerciseNumber) where.push(`e.number = $${params.push(exerciseNumber)}`);
+      if (textbookId) where.push(`e.textbook_id = $${params.push(textbookId)}`);
+      const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
+      const { rows } = await db.query(
+        `SELECT a.id, a.exercise_id AS "exerciseId", e.textbook_id AS "textbookId",
+           e.number AS "exerciseNumber", to_char(a.attempt_date, 'YYYY-MM-DD') AS date,
+           a.result, a.hint_used AS "hintUsed", a.note
+         FROM exercise_attempts a JOIN exercises e ON e.id = a.exercise_id
+         ${filter}
+         ORDER BY a.attempt_date DESC, a.id DESC LIMIT $${params.push(limit)}`,
+        params,
+      );
+      return { result: rows };
+    },
+  }),
+  defineTool({
     name: 'append_study_log_memo',
     description:
       'Append text (an explanation or answer worth keeping) to the end of one study log memo, after a blank line. It never overwrites the memo, and it is refused if the memo would pass 50,000 characters. Find the study log id with list_study_logs first. Ask the user before saving.',
@@ -120,7 +199,7 @@ export const tools = [
   defineTool({
     name: 'append_exercise_attempt_note',
     description:
-      'Append text (a hint, reasoning or worked solution) to the end of the note of one textbook exercise attempt, after a blank line. It never overwrites the note, and it is refused if the note would pass 2,000 characters. The attempt id is the id of a recorded attempt. Ask the user before saving.',
+      'Append text (a hint, reasoning or worked solution) to the end of the note of one textbook exercise attempt, after a blank line. It never overwrites the note, and it is refused if the note would pass 2,000 characters. Find the attempt id with list_exercise_attempts first. Ask the user before saving.',
     input: appendAttemptNoteInput,
     access: 'write',
     action: 'update',
@@ -141,7 +220,7 @@ export const tools = [
   defineTool({
     name: 'append_coding_problem_memo',
     description:
-      'Append text (an explanation, approach or worked solution, in Markdown) to the end of the memo of one algorithm problem, after a blank line. It never overwrites the memo, and it is refused if the memo would pass 50,000 characters. The problem id is the id of a problem on the Algorithms page. Ask the user before saving.',
+      'Append text (an explanation, approach or worked solution, in Markdown) to the end of the memo of one algorithm problem, after a blank line. It never overwrites the memo, and it is refused if the memo would pass 50,000 characters. Find the problem id with list_coding_problems first. Ask the user before saving.',
     input: appendCodingMemoInput,
     access: 'write',
     action: 'update',
