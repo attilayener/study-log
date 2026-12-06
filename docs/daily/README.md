@@ -18,3 +18,4 @@ For each work day in Asia/Seoul, create a new `YYYY-MM-DD.md`, and put additiona
 - [2026-11-30](2026-11-30.md)
 - [2026-12-01](2026-12-01.md)
 - [2026-12-05](2026-12-05.md)
+- [2026-12-06](2026-12-06.md)
